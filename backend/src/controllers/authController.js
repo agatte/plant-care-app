@@ -106,6 +106,7 @@ export const login = async (req, res) => {
         email: user.email,
         name: user.name,
         location: user.location,
+        emailVerified: user.emailVerified,
       },
       token,
     });

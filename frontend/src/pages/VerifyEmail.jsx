@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle, XCircle, Loader, Mail } from 'lucide-react';
 import api from '../utils/api';
+import { useAuth } from '../context/AuthContext';
 
 const VerifyEmail = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { refreshUser } = useAuth();
   const [status, setStatus] = useState('verifying'); // 'verifying', 'success', 'error'
   const [message, setMessage] = useState('');
 
@@ -26,6 +28,9 @@ const VerifyEmail = () => {
       const response = await api.post('/auth/verify-email', { token });
       setStatus('success');
       setMessage(response.data.message || 'Email verified successfully!');
+      
+      // Refresh user data to update emailVerified status
+      await refreshUser();
       
       // Redirect to dashboard after 3 seconds
       setTimeout(() => {
