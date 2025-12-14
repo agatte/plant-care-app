@@ -4,6 +4,7 @@ import { Plus, Droplet, AlertCircle, CheckCircle, Leaf } from 'lucide-react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import PlantCard from '../components/PlantCard';
+import WeatherWidget from '../components/WeatherWidget';
 
 const Dashboard = () => {
   const [plants, setPlants] = useState([]);
@@ -146,6 +147,11 @@ const Dashboard = () => {
               <AlertCircle className="w-10 h-10 text-orange-600" />
             </div>
           </div>
+        </div>
+
+        {/* Weather Widget */}
+        <div className="mb-8">
+          <WeatherWidget />
         </div>
 
         {/* Plants Grid */}

@@ -5,6 +5,7 @@ import fileUpload from 'express-fileupload';
 import dotenv from 'dotenv';
 import authRoutes from './routes/authRoutes.js';
 import plantRoutes from './routes/plantRoutes.js';
+import weatherRoutes from './routes/weatherRoutes.js';
 
 dotenv.config();
 
@@ -28,6 +29,7 @@ app.use(fileUpload({
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/plants', plantRoutes);
+app.use('/api/weather', weatherRoutes);
 
 // Health check
 app.get('/health', (req, res) => {

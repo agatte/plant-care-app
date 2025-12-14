@@ -1,6 +1,7 @@
 import prisma from '../config/database.js';
 import cloudinary from '../config/cloudinary.js';
 import { analyzePlantHealth, calculateWateringSchedule } from '../services/aiService.js';
+import { getCurrentWeather } from '../services/weatherService.js';
 
 export const getAllPlants = async (req, res) => {
   try {
@@ -68,8 +69,18 @@ export const createPlant = async (req, res) => {
       });
     }
 
-    // Calculate initial watering schedule
-    const wateringFrequency = calculateWateringSchedule(type, potSize, location, lightLevel);
+    // Fetch current weather for user's location
+    const weather = await getCurrentWeather(req.user.location);
+    const temperature = weather?.temperature || null;
+
+    // Calculate initial watering schedule with weather
+    const wateringFrequency = calculateWateringSchedule(
+      type, 
+      potSize, 
+      location, 
+      lightLevel, 
+      temperature
+    );
     const nextWateringDate = new Date();
     nextWateringDate.setDate(nextWateringDate.getDate() + wateringFrequency);
 
