@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, Camera, Droplet, Calendar, MapPin, Sun, 
-  Package, AlertCircle, CheckCircle, Upload, Loader, Edit2, X, Save
+  Package, AlertCircle, CheckCircle, Upload, Loader, Edit2, X, Save, Lightbulb
 } from 'lucide-react';
 import api from '../utils/api';
+import { getPlantCareTips } from '../utils/plantCareTips';
 
 const PlantDetail = () => {
   const { id } = useParams();
@@ -540,6 +541,77 @@ const PlantDetail = () => {
                 </div>
               </div>
             )}
+
+            {/* Plant Care Tips */}
+            <div className="card bg-gradient-to-br from-green-50 to-emerald-50 border-green-200">
+              <h3 className="font-semibold text-lg mb-4 flex items-center text-green-900">
+                <Lightbulb className="w-5 h-5 mr-2 text-green-600" />
+                Care Tips for {plant.type}
+              </h3>
+              
+              {(() => {
+                const careTips = getPlantCareTips(plant.type);
+                return (
+                  <div className="space-y-4">
+                    <div>
+                      <h4 className="font-medium text-green-900 text-sm mb-1">💧 Watering</h4>
+                      <p className="text-sm text-gray-700">{careTips.watering}</p>
+                    </div>
+
+                    <div>
+                      <h4 className="font-medium text-green-900 text-sm mb-1">☀️ Light</h4>
+                      <p className="text-sm text-gray-700">{careTips.light}</p>
+                    </div>
+
+                    <div>
+                      <h4 className="font-medium text-green-900 text-sm mb-1">💨 Humidity & Temperature</h4>
+                      <p className="text-sm text-gray-700">{careTips.humidity} {careTips.temperature}</p>
+                    </div>
+
+                    <div>
+                      <h4 className="font-medium text-green-900 text-sm mb-1">🌱 Soil & Fertilizer</h4>
+                      <p className="text-sm text-gray-700">{careTips.soil} {careTips.fertilizer}</p>
+                    </div>
+
+                    {careTips.commonIssues && careTips.commonIssues.length > 0 && (
+                      <div>
+                        <h4 className="font-medium text-green-900 text-sm mb-2">⚠️ Common Issues</h4>
+                        <ul className="space-y-1">
+                          {careTips.commonIssues.map((issue, idx) => (
+                            <li key={idx} className="text-xs text-gray-700 flex items-start">
+                              <span className="mr-2">•</span>
+                              <span>{issue}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {careTips.tips && careTips.tips.length > 0 && (
+                      <div>
+                        <h4 className="font-medium text-green-900 text-sm mb-2">💡 Pro Tips</h4>
+                        <ul className="space-y-1">
+                          {careTips.tips.map((tip, idx) => (
+                            <li key={idx} className="text-xs text-gray-700 flex items-start">
+                              <span className="mr-2">•</span>
+                              <span>{tip}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {careTips.toxicity && (
+                      <div className="pt-3 border-t border-green-200">
+                        <p className="text-xs text-gray-600">
+                          <span className="font-medium">⚠️ Toxicity:</span> {careTips.toxicity}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
           </div>
         </div>
       </div>
