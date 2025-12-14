@@ -12,7 +12,7 @@ export const analyzePlantHealth = async (imageBase64) => {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-3-5-sonnet-20241022',
+        model: 'claude-sonnet-4-20250514',
         max_tokens: 1024,
         messages: [
           {
@@ -53,6 +53,8 @@ Be specific and practical in your recommendations. If the plant looks healthy, s
     });
 
     if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error('Anthropic API error:', response.status, errorData);
       throw new Error(`API request failed: ${response.statusText}`);
     }
 
