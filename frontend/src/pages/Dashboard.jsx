@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Droplet, AlertCircle, CheckCircle, Leaf } from 'lucide-react';
+import { Plus, Droplet, AlertCircle, CheckCircle, Leaf, Moon, Sun } from 'lucide-react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import PlantCard from '../components/PlantCard';
 import WeatherWidget from '../components/WeatherWidget';
 
@@ -17,6 +18,7 @@ const Dashboard = () => {
   });
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { isDarkMode, toggleDarkMode } = useTheme();
 
   useEffect(() => {
     fetchPlants();
@@ -75,9 +77,9 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
+      <header className="bg-white shadow-sm border-b border-gray-200 dark:bg-gray-800 dark:border-gray-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-3">
@@ -85,11 +87,22 @@ const Dashboard = () => {
                 <Leaf className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">Plant Care Dashboard</h1>
-                <p className="text-sm text-gray-600">Welcome back, {user?.name}!</p>
+                <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Plant Care Dashboard</h1>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Welcome back, {user?.name}!</p>
               </div>
             </div>
             <div className="flex items-center space-x-3">
+              <button
+                onClick={toggleDarkMode}
+                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              >
+                {isDarkMode ? (
+                  <Sun className="w-5 h-5 text-yellow-500" />
+                ) : (
+                  <Moon className="w-5 h-5 text-gray-600" />
+                )}
+              </button>
               <button
                 onClick={() => navigate('/add-plant')}
                 className="btn-primary flex items-center space-x-2"
@@ -111,8 +124,8 @@ const Dashboard = () => {
           <div className="card">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-600">Total Plants</p>
-                <p className="text-3xl font-bold text-gray-900 mt-1">{stats.total}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Total Plants</p>
+                <p className="text-3xl font-bold text-gray-900 dark:text-gray-100 mt-1">{stats.total}</p>
               </div>
               <Leaf className="w-10 h-10 text-primary-600" />
             </div>
@@ -121,7 +134,7 @@ const Dashboard = () => {
           <div className="card">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-600">Needs Watering</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Needs Watering</p>
                 <p className="text-3xl font-bold text-blue-600 mt-1">{stats.needsWatering}</p>
               </div>
               <Droplet className="w-10 h-10 text-blue-600" />
@@ -131,7 +144,7 @@ const Dashboard = () => {
           <div className="card">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-600">Healthy</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Healthy</p>
                 <p className="text-3xl font-bold text-green-600 mt-1">{stats.healthy}</p>
               </div>
               <CheckCircle className="w-10 h-10 text-green-600" />
@@ -141,7 +154,7 @@ const Dashboard = () => {
           <div className="card">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-600">Needs Attention</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Needs Attention</p>
                 <p className="text-3xl font-bold text-orange-600 mt-1">{stats.needsAttention}</p>
               </div>
               <AlertCircle className="w-10 h-10 text-orange-600" />
