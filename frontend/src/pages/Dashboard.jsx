@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import PlantCard from '../components/PlantCard';
 import WeatherWidget from '../components/WeatherWidget';
+import EmailVerificationBanner from '../components/EmailVerificationBanner';
 
 const Dashboard = () => {
   const [plants, setPlants] = useState([]);
@@ -117,6 +118,9 @@ const Dashboard = () => {
           </div>
         </div>
       </header>
+
+      {/* Email Verification Banner */}
+      <EmailVerificationBanner user={user} />
 
       {/* Stats */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
