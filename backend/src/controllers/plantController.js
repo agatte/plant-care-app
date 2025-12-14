@@ -267,14 +267,41 @@ export const waterPlant = async (req, res) => {
       wateringDate = new Date();
     }
 
-    // Create watering log with specified date
-    const wateringLog = await prisma.wateringLog.create({
-      data: {
+    // Check if plant was already watered on this date
+    const startOfDay = new Date(wateringDate);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(wateringDate);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const existingLog = await prisma.wateringLog.findFirst({
+      where: {
         plantId: id,
-        wateredAt: wateringDate,
-        notes: notes || null,
+        wateredAt: {
+          gte: startOfDay,
+          lte: endOfDay,
+        },
       },
     });
+
+    // If already watered today, update the existing log instead of creating duplicate
+    if (existingLog) {
+      await prisma.wateringLog.update({
+        where: { id: existingLog.id },
+        data: {
+          wateredAt: wateringDate,
+          notes: notes || existingLog.notes,
+        },
+      });
+    } else {
+      // Create new watering log
+      await prisma.wateringLog.create({
+        data: {
+          plantId: id,
+          wateredAt: wateringDate,
+          notes: notes || null,
+        },
+      });
+    }
 
     // Fetch current weather for updated calculation
     const weather = await getCurrentWeather(req.user.location);
