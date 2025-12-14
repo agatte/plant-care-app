@@ -46,11 +46,13 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
     e.preventDefault();
     if (!customDate) return;
 
+    console.log('Sending custom date:', customDate);
     setLoading(true);
     try {
       const response = await api.post(`/plants/${plant.id}/water`, {
         customDate: customDate,
       });
+      console.log('Response:', response.data);
       setShowDatePicker(false);
       setCustomDate('');
       onRefresh();
@@ -100,8 +102,8 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
         <div className="mb-4">
           <div className="flex justify-between items-start mb-2">
             <div>
-              <h3 className="text-lg font-semibold text-gray-900">{plant.name}</h3>
-              <p className="text-sm text-gray-600">{plant.type}</p>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{plant.name}</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{plant.type}</p>
             </div>
             {latestHealthCheck && (
               <span className={`px-2 py-1 text-xs font-medium rounded-full border ${getStatusColor(latestHealthCheck.status)}`}>
@@ -110,7 +112,7 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
             )}
           </div>
 
-          <div className="space-y-2 text-sm text-gray-600">
+          <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
             <div className="flex items-center space-x-2">
               <MapPin className="w-4 h-4" />
               <span>{plant.location}</span>
@@ -123,18 +125,18 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
         </div>
 
         {/* Watering Info */}
-        <div className={`p-3 rounded-lg mb-4 ${wateringDue ? 'bg-blue-50 border border-blue-200' : 'bg-gray-50'}`}>
+        <div className={`p-3 rounded-lg mb-4 ${wateringDue ? 'bg-blue-50 border border-blue-200 dark:bg-blue-900/30 dark:border-blue-800' : 'bg-gray-50 dark:bg-gray-700/50'}`}>
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <Droplet className={`w-4 h-4 ${wateringDue ? 'text-blue-600' : 'text-gray-600'}`} />
-              <span className="text-sm font-medium text-gray-900">
+              <Droplet className={`w-4 h-4 ${wateringDue ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-400'}`} />
+              <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
                 {wateringDue ? 'Water now!' : `Water in ${daysUntilWatering} days`}
               </span>
             </div>
-            <Calendar className="w-4 h-4 text-gray-400" />
+            <Calendar className="w-4 h-4 text-gray-400 dark:text-gray-500" />
           </div>
           {plant.nextWateringDate && (
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               Next: {new Date(plant.nextWateringDate).toLocaleDateString()}
             </p>
           )}
@@ -150,7 +152,7 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
             className={`flex-1 text-sm ${
               wateringDue 
                 ? 'btn-primary disabled:opacity-50' 
-                : 'bg-gray-300 text-gray-500 px-4 py-2 rounded-lg cursor-not-allowed'
+                : 'bg-gray-300 text-gray-500 px-4 py-2 rounded-lg cursor-not-allowed dark:bg-gray-700 dark:text-gray-400'
             }`}
           >
             {loading ? 'Watering...' : wateringDue ? 'Mark as Watered' : 'Already Watered'}
@@ -160,23 +162,23 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
             className="btn-secondary p-2"
             title="Delete plant"
           >
-            <Trash2 className="w-4 h-4 text-red-600" />
+            <Trash2 className="w-4 h-4 text-red-600 dark:text-red-400" />
           </button>
         </div>
         
         {/* Last Watered Date with Calendar Icon */}
         {latestWatering && (
-          <div className="flex items-center justify-between text-xs text-gray-600">
+          <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
             <span>Last watered: {new Date(latestWatering.wateredAt).toLocaleDateString()}</span>
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 setShowDatePicker(!showDatePicker);
               }}
-              className="p-1 hover:bg-gray-100 rounded"
+              className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
               title="Set custom watering date"
             >
-              <CalendarClock className="w-4 h-4 text-blue-600" />
+              <CalendarClock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             </button>
           </div>
         )}
