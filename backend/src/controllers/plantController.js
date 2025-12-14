@@ -249,8 +249,6 @@ export const waterPlant = async (req, res) => {
     const { id } = req.params;
     const { notes, customDate } = req.body;
 
-    console.log('Received customDate:', customDate);
-
     // Verify ownership
     const plant = await prisma.plant.findFirst({
       where: { id, userId: req.user.id },
@@ -265,10 +263,8 @@ export const waterPlant = async (req, res) => {
     if (customDate) {
       // Parse the date string and set to noon local time to avoid timezone issues
       wateringDate = new Date(customDate + 'T12:00:00');
-      console.log('Parsed wateringDate:', wateringDate);
     } else {
       wateringDate = new Date();
-      console.log('Using current date:', wateringDate);
     }
 
     // Create watering log with specified date
@@ -279,7 +275,6 @@ export const waterPlant = async (req, res) => {
         notes: notes || null,
       },
     });
-    console.log('Created watering log:', wateringLog);
 
     // Fetch current weather for updated calculation
     const weather = await getCurrentWeather(req.user.location);

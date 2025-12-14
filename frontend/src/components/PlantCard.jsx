@@ -46,13 +46,11 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
     e.preventDefault();
     if (!customDate) return;
 
-    console.log('Sending custom date:', customDate);
     setLoading(true);
     try {
       const response = await api.post(`/plants/${plant.id}/water`, {
         customDate: customDate,
       });
-      console.log('Response:', response.data);
       setShowDatePicker(false);
       setCustomDate('');
       onRefresh();
