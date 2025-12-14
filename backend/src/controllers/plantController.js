@@ -247,7 +247,9 @@ export const deletePlant = async (req, res) => {
 export const waterPlant = async (req, res) => {
   try {
     const { id } = req.params;
-    const { notes } = req.body;
+    const { notes, customDate } = req.body;
+
+    console.log('Received customDate:', customDate);
 
     // Verify ownership
     const plant = await prisma.plant.findFirst({
@@ -258,21 +260,50 @@ export const waterPlant = async (req, res) => {
       return res.status(404).json({ error: 'Plant not found' });
     }
 
-    // Create watering log
-    await prisma.wateringLog.create({
+    // Determine watering date (custom or now)
+    let wateringDate;
+    if (customDate) {
+      // Parse the date string and set to noon local time to avoid timezone issues
+      wateringDate = new Date(customDate + 'T12:00:00');
+      console.log('Parsed wateringDate:', wateringDate);
+    } else {
+      wateringDate = new Date();
+      console.log('Using current date:', wateringDate);
+    }
+
+    // Create watering log with specified date
+    const wateringLog = await prisma.wateringLog.create({
       data: {
         plantId: id,
+        wateredAt: wateringDate,
         notes: notes || null,
       },
     });
+    console.log('Created watering log:', wateringLog);
 
-    // Update next watering date
-    const nextWateringDate = new Date();
-    nextWateringDate.setDate(nextWateringDate.getDate() + (plant.wateringFrequency || 7));
+    // Fetch current weather for updated calculation
+    const weather = await getCurrentWeather(req.user.location);
+    const temperature = weather?.temperature || null;
+
+    // Recalculate watering frequency with current weather
+    const wateringFrequency = calculateWateringSchedule(
+      plant.type,
+      plant.potSize,
+      plant.location,
+      plant.lightLevel,
+      temperature
+    );
+
+    // Update next watering date from the custom/actual watering date
+    const nextWateringDate = new Date(wateringDate);
+    nextWateringDate.setDate(nextWateringDate.getDate() + wateringFrequency);
 
     const updatedPlant = await prisma.plant.update({
       where: { id },
-      data: { nextWateringDate },
+      data: { 
+        nextWateringDate,
+        wateringFrequency // Update frequency in case weather changed
+      },
       include: {
         wateringLogs: {
           orderBy: { wateredAt: 'desc' },

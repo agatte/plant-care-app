@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Droplet, Calendar, MapPin, Sun, Trash2, Camera } from 'lucide-react';
+import { Droplet, Calendar, MapPin, Sun, Trash2, Camera, CalendarClock } from 'lucide-react';
 import api from '../utils/api';
 
 const PlantCard = ({ plant, onWater, onRefresh }) => {
   const [loading, setLoading] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [customDate, setCustomDate] = useState('');
   const navigate = useNavigate();
 
   const getStatusColor = (status) => {
@@ -38,6 +40,28 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
     setLoading(true);
     await onWater(plant.id);
     setLoading(false);
+  };
+
+  const handleCustomDateWater = async (e) => {
+    e.preventDefault();
+    if (!customDate) return;
+
+    console.log('Sending custom date:', customDate);
+    setLoading(true);
+    try {
+      const response = await api.post(`/plants/${plant.id}/water`, {
+        customDate: customDate,
+      });
+      console.log('Response:', response.data);
+      setShowDatePicker(false);
+      setCustomDate('');
+      onRefresh();
+    } catch (error) {
+      console.error('Failed to set custom watering date:', error);
+      alert('Failed to set watering date');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDelete = async () => {
@@ -142,10 +166,57 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
           </button>
         </div>
         
-        {/* Last Watered Date */}
+        {/* Last Watered Date with Calendar Icon */}
         {latestWatering && (
-          <div className="text-xs text-gray-600 text-center">
-            Last watered: {new Date(latestWatering.wateredAt).toLocaleDateString()}
+          <div className="flex items-center justify-between text-xs text-gray-600">
+            <span>Last watered: {new Date(latestWatering.wateredAt).toLocaleDateString()}</span>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowDatePicker(!showDatePicker);
+              }}
+              className="p-1 hover:bg-gray-100 rounded"
+              title="Set custom watering date"
+            >
+              <CalendarClock className="w-4 h-4 text-blue-600" />
+            </button>
+          </div>
+        )}
+
+        {/* Custom Date Picker */}
+        {showDatePicker && (
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3" onClick={(e) => e.stopPropagation()}>
+            <p className="text-xs font-medium text-gray-700 mb-2">When did you water this plant?</p>
+            <form onSubmit={handleCustomDateWater} className="space-y-2">
+              <input
+                type="date"
+                value={customDate}
+                onChange={(e) => setCustomDate(e.target.value)}
+                max={new Date().toISOString().split('T')[0]}
+                className="input-field text-sm"
+                required
+              />
+              <div className="flex space-x-2">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn-primary text-xs flex-1 py-1"
+                >
+                  Set Date
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowDatePicker(false);
+                    setCustomDate('');
+                  }}
+                  className="btn-secondary text-xs py-1"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
           </div>
         )}
       </div>
