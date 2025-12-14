@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, Camera, Droplet, Calendar, MapPin, Sun, 
-  Package, AlertCircle, CheckCircle, Upload, Loader 
+  Package, AlertCircle, CheckCircle, Upload, Loader, Edit2, X, Save
 } from 'lucide-react';
 import api from '../utils/api';
 
@@ -15,6 +15,16 @@ const PlantDetail = () => {
   const [wateringPlant, setWateringPlant] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
   const [showAnalysis, setShowAnalysis] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: '',
+    type: '',
+    potSize: '',
+    location: '',
+    lightLevel: '',
+    notes: '',
+  });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     fetchPlant();
@@ -23,7 +33,17 @@ const PlantDetail = () => {
   const fetchPlant = async () => {
     try {
       const response = await api.get(`/plants/${id}`);
-      setPlant(response.data);
+      const plantData = response.data;
+      setPlant(plantData);
+      // Initialize edit form with current plant data
+      setEditForm({
+        name: plantData.name,
+        type: plantData.type,
+        potSize: plantData.potSize,
+        location: plantData.location,
+        lightLevel: plantData.lightLevel,
+        notes: plantData.notes || '',
+      });
     } catch (error) {
       console.error('Failed to fetch plant:', error);
       navigate('/dashboard');
@@ -76,12 +96,9 @@ const PlantDetail = () => {
     const file = e.target.files[0];
     if (!file) return;
 
-// if (!window.confirm('Update plant photo?')) return;
-
     try {
       const formData = new FormData();
       formData.append('image', file);
-      // Add required fields to satisfy backend validation
       formData.append('name', plant.name);
       formData.append('type', plant.type);
       formData.append('potSize', plant.potSize);
@@ -100,6 +117,45 @@ const PlantDetail = () => {
     } catch (error) {
       console.error('Failed to update plant image:', error);
       alert('Failed to update plant image. Please try again.');
+    }
+  };
+
+  const handleEditClick = () => {
+    setIsEditing(true);
+  };
+
+  const handleCancelEdit = () => {
+    // Reset form to current plant data
+    setEditForm({
+      name: plant.name,
+      type: plant.type,
+      potSize: plant.potSize,
+      location: plant.location,
+      lightLevel: plant.lightLevel,
+      notes: plant.notes || '',
+    });
+    setIsEditing(false);
+  };
+
+  const handleFormChange = (field, value) => {
+    setEditForm({
+      ...editForm,
+      [field]: value,
+    });
+  };
+
+  const handleSaveEdit = async () => {
+    setSaving(true);
+    try {
+      await api.put(`/plants/${id}`, editForm);
+      await fetchPlant();
+      setIsEditing(false);
+      alert('Plant updated successfully!');
+    } catch (error) {
+      console.error('Failed to update plant:', error);
+      alert('Failed to update plant. Please try again.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -266,31 +322,127 @@ const PlantDetail = () => {
           <div className="space-y-6">
             {/* Plant Info */}
             <div className="card">
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">{plant.name}</h1>
-              <p className="text-xl text-gray-600 mb-6">{plant.type}</p>
+              <div className="flex justify-between items-start mb-4">
+                <div>
+                  {!isEditing ? (
+                    <>
+                      <h1 className="text-3xl font-bold text-gray-900 mb-2">{plant.name}</h1>
+                      <p className="text-xl text-gray-600">{plant.type}</p>
+                    </>
+                  ) : (
+                    <div className="space-y-3 w-full">
+                      <input
+                        type="text"
+                        value={editForm.name}
+                        onChange={(e) => handleFormChange('name', e.target.value)}
+                        className="input-field text-2xl font-bold"
+                        placeholder="Plant Name"
+                      />
+                      <input
+                        type="text"
+                        value={editForm.type}
+                        onChange={(e) => handleFormChange('type', e.target.value)}
+                        className="input-field text-lg"
+                        placeholder="Plant Type"
+                      />
+                    </div>
+                  )}
+                </div>
+                {!isEditing ? (
+                  <button
+                    onClick={handleEditClick}
+                    className="btn-secondary flex items-center space-x-2 p-2"
+                    title="Edit plant details"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={handleSaveEdit}
+                      disabled={saving}
+                      className="btn-primary flex items-center space-x-1 text-sm px-3 py-2"
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>{saving ? 'Saving...' : 'Save'}</span>
+                    </button>
+                    <button
+                      onClick={handleCancelEdit}
+                      className="btn-secondary p-2"
+                      title="Cancel"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
 
               <div className="space-y-4">
                 <div className="flex items-start space-x-3">
                   <Package className="w-5 h-5 text-gray-400 mt-0.5" />
-                  <div>
+                  <div className="flex-1">
                     <p className="text-sm text-gray-600">Pot Size</p>
-                    <p className="font-medium text-gray-900">{plant.potSize}</p>
+                    {!isEditing ? (
+                      <p className="font-medium text-gray-900">{plant.potSize}</p>
+                    ) : (
+                      <select
+                        value={editForm.potSize}
+                        onChange={(e) => handleFormChange('potSize', e.target.value)}
+                        className="input-field text-sm mt-1"
+                      >
+                        <option value="Small (4-6 inches)">Small (4-6 inches)</option>
+                        <option value="Medium (6-8 inches)">Medium (6-8 inches)</option>
+                        <option value="Large (8-10 inches)">Large (8-10 inches)</option>
+                        <option value="Extra Large (10+ inches)">Extra Large (10+ inches)</option>
+                      </select>
+                    )}
                   </div>
                 </div>
 
                 <div className="flex items-start space-x-3">
                   <MapPin className="w-5 h-5 text-gray-400 mt-0.5" />
-                  <div>
+                  <div className="flex-1">
                     <p className="text-sm text-gray-600">Location</p>
-                    <p className="font-medium text-gray-900">{plant.location}</p>
+                    {!isEditing ? (
+                      <p className="font-medium text-gray-900">{plant.location}</p>
+                    ) : (
+                      <select
+                        value={editForm.location}
+                        onChange={(e) => handleFormChange('location', e.target.value)}
+                        className="input-field text-sm mt-1"
+                      >
+                        <option value="Living room">Living room</option>
+                        <option value="Bedroom">Bedroom</option>
+                        <option value="Kitchen">Kitchen</option>
+                        <option value="Bathroom">Bathroom</option>
+                        <option value="Office">Office</option>
+                        <option value="Dining room">Dining room</option>
+                        <option value="Hallway">Hallway</option>
+                        <option value="Balcony">Balcony</option>
+                        <option value="Patio">Patio</option>
+                      </select>
+                    )}
                   </div>
                 </div>
 
                 <div className="flex items-start space-x-3">
                   <Sun className="w-5 h-5 text-gray-400 mt-0.5" />
-                  <div>
+                  <div className="flex-1">
                     <p className="text-sm text-gray-600">Light Level</p>
-                    <p className="font-medium text-gray-900">{plant.lightLevel}</p>
+                    {!isEditing ? (
+                      <p className="font-medium text-gray-900">{plant.lightLevel}</p>
+                    ) : (
+                      <select
+                        value={editForm.lightLevel}
+                        onChange={(e) => handleFormChange('lightLevel', e.target.value)}
+                        className="input-field text-sm mt-1"
+                      >
+                        <option value="Direct sunlight">Direct sunlight</option>
+                        <option value="Bright indirect light">Bright indirect light</option>
+                        <option value="Medium light">Medium light</option>
+                        <option value="Low light">Low light</option>
+                      </select>
+                    )}
                   </div>
                 </div>
 
@@ -305,10 +457,20 @@ const PlantDetail = () => {
                 </div>
               </div>
 
-              {plant.notes && (
+              {(plant.notes || isEditing) && (
                 <div className="mt-6 pt-6 border-t border-gray-200">
                   <h3 className="font-medium text-gray-900 mb-2">Notes</h3>
-                  <p className="text-gray-600 text-sm">{plant.notes}</p>
+                  {!isEditing ? (
+                    <p className="text-gray-600 text-sm">{plant.notes}</p>
+                  ) : (
+                    <textarea
+                      value={editForm.notes}
+                      onChange={(e) => handleFormChange('notes', e.target.value)}
+                      className="input-field text-sm"
+                      rows="3"
+                      placeholder="Add notes about your plant..."
+                    />
+                  )}
                 </div>
               )}
             </div>
