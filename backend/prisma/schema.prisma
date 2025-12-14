@@ -1,0 +1,67 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  location  String?  // City/state for weather context
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  plants    Plant[]
+}
+
+model Plant {
+  id              String         @id @default(uuid())
+  name            String
+  type            String         // e.g., "Pothos", "Snake Plant"
+  imageUrl        String?        // Cloudinary URL for highlight photo
+  potSize         String         // e.g., "Small (4-6 inches)", "Medium (6-8 inches)", "Large (8+ inches)"
+  location        String         // e.g., "Bright window", "Low light corner"
+  lightLevel      String         // e.g., "Direct sunlight", "Bright indirect", "Low light"
+  acquisitionDate DateTime       @default(now())
+  nextWateringDate DateTime?
+  wateringFrequency Int?         // Days between watering
+  notes           String?
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  wateringLogs    WateringLog[]
+  healthChecks    HealthCheck[]
+
+  @@index([userId])
+}
+
+model WateringLog {
+  id        String   @id @default(uuid())
+  plantId   String
+  plant     Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  wateredAt DateTime @default(now())
+  notes     String?
+  
+  @@index([plantId])
+}
+
+model HealthCheck {
+  id          String   @id @default(uuid())
+  plantId     String
+  plant       Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  imageUrl    String?  // Temporary analysis image
+  status      String   // e.g., "Healthy", "Needs Attention", "Critical"
+  issues      String[] // Array of detected issues
+  recommendations String[] // Array of AI recommendations
+  analyzedAt  DateTime @default(now())
+  
+  @@index([plantId])
+}

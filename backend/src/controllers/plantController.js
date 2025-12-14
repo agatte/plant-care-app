@@ -1,0 +1,344 @@
+import prisma from '../config/database.js';
+import cloudinary from '../config/cloudinary.js';
+import { analyzePlantHealth, calculateWateringSchedule } from '../services/aiService.js';
+
+export const getAllPlants = async (req, res) => {
+  try {
+    const plants = await prisma.plant.findMany({
+      where: { userId: req.user.id },
+      include: {
+        wateringLogs: {
+          orderBy: { wateredAt: 'desc' },
+          take: 1,
+        },
+        healthChecks: {
+          orderBy: { analyzedAt: 'desc' },
+          take: 1,
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    res.json(plants);
+  } catch (error) {
+    console.error('Get plants error:', error);
+    res.status(500).json({ error: 'Failed to fetch plants' });
+  }
+};
+
+export const getPlantById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const plant = await prisma.plant.findFirst({
+      where: {
+        id,
+        userId: req.user.id,
+      },
+      include: {
+        wateringLogs: {
+          orderBy: { wateredAt: 'desc' },
+        },
+        healthChecks: {
+          orderBy: { analyzedAt: 'desc' },
+          take: 5, // Keep last 5 health checks
+        },
+      },
+    });
+
+    if (!plant) {
+      return res.status(404).json({ error: 'Plant not found' });
+    }
+
+    res.json(plant);
+  } catch (error) {
+    console.error('Get plant error:', error);
+    res.status(500).json({ error: 'Failed to fetch plant' });
+  }
+};
+
+export const createPlant = async (req, res) => {
+  try {
+    const { name, type, potSize, location, lightLevel, notes } = req.body;
+
+    // Validate required fields
+    if (!name || !type || !potSize || !location || !lightLevel) {
+      return res.status(400).json({
+        error: 'Name, type, pot size, location, and light level are required',
+      });
+    }
+
+    // Calculate initial watering schedule
+    const wateringFrequency = calculateWateringSchedule(type, potSize, location, lightLevel);
+    const nextWateringDate = new Date();
+    nextWateringDate.setDate(nextWateringDate.getDate() + wateringFrequency);
+
+    // Handle image upload if present
+    let imageUrl = null;
+    if (req.files && req.files.image) {
+      const image = req.files.image;
+      
+      // Upload to Cloudinary
+      const result = await new Promise((resolve, reject) => {
+        cloudinary.uploader.upload_stream(
+          {
+            folder: 'plant-care',
+            resource_type: 'image',
+          },
+          (error, result) => {
+            if (error) reject(error);
+            else resolve(result);
+          }
+        ).end(image.data);
+      });
+
+      imageUrl = result.secure_url;
+    }
+
+    // Create plant
+    const plant = await prisma.plant.create({
+      data: {
+        name,
+        type,
+        potSize,
+        location,
+        lightLevel,
+        notes: notes || null,
+        imageUrl,
+        wateringFrequency,
+        nextWateringDate,
+        userId: req.user.id,
+      },
+    });
+
+    res.status(201).json({
+      message: 'Plant added successfully',
+      plant,
+    });
+  } catch (error) {
+    console.error('Create plant error:', error);
+    res.status(500).json({ error: 'Failed to create plant' });
+  }
+};
+
+export const updatePlant = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, type, potSize, location, lightLevel, notes } = req.body;
+
+    // Verify ownership
+    const existingPlant = await prisma.plant.findFirst({
+      where: { id, userId: req.user.id },
+    });
+
+    if (!existingPlant) {
+      return res.status(404).json({ error: 'Plant not found' });
+    }
+
+    // Handle image upload if present
+    let imageUrl = existingPlant.imageUrl;
+    if (req.files && req.files.image) {
+      const image = req.files.image;
+      
+      // Delete old image from Cloudinary if exists
+      if (existingPlant.imageUrl) {
+        const publicId = existingPlant.imageUrl.split('/').pop().split('.')[0];
+        await cloudinary.uploader.destroy(`plant-care/${publicId}`);
+      }
+
+      // Upload new image
+      const result = await new Promise((resolve, reject) => {
+        cloudinary.uploader.upload_stream(
+          {
+            folder: 'plant-care',
+            resource_type: 'image',
+          },
+          (error, result) => {
+            if (error) reject(error);
+            else resolve(result);
+          }
+        ).end(image.data);
+      });
+
+      imageUrl = result.secure_url;
+    }
+
+    // Recalculate watering schedule if relevant fields changed
+    let updateData = {
+      ...(name && { name }),
+      ...(type && { type }),
+      ...(potSize && { potSize }),
+      ...(location && { location }),
+      ...(lightLevel && { lightLevel }),
+      ...(notes !== undefined && { notes }),
+      ...(imageUrl && { imageUrl }),
+    };
+
+    if (type || potSize || location || lightLevel) {
+      const wateringFrequency = calculateWateringSchedule(
+        type || existingPlant.type,
+        potSize || existingPlant.potSize,
+        location || existingPlant.location,
+        lightLevel || existingPlant.lightLevel
+      );
+      updateData.wateringFrequency = wateringFrequency;
+      
+      // Update next watering date based on new frequency
+      const nextWateringDate = new Date();
+      nextWateringDate.setDate(nextWateringDate.getDate() + wateringFrequency);
+      updateData.nextWateringDate = nextWateringDate;
+    }
+
+    const plant = await prisma.plant.update({
+      where: { id },
+      data: updateData,
+    });
+
+    res.json({
+      message: 'Plant updated successfully',
+      plant,
+    });
+  } catch (error) {
+    console.error('Update plant error:', error);
+    res.status(500).json({ error: 'Failed to update plant' });
+  }
+};
+
+export const deletePlant = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Verify ownership
+    const plant = await prisma.plant.findFirst({
+      where: { id, userId: req.user.id },
+    });
+
+    if (!plant) {
+      return res.status(404).json({ error: 'Plant not found' });
+    }
+
+    // Delete image from Cloudinary if exists
+    if (plant.imageUrl) {
+      const publicId = plant.imageUrl.split('/').pop().split('.')[0];
+      await cloudinary.uploader.destroy(`plant-care/${publicId}`);
+    }
+
+    // Delete plant (cascades to wateringLogs and healthChecks)
+    await prisma.plant.delete({ where: { id } });
+
+    res.json({ message: 'Plant deleted successfully' });
+  } catch (error) {
+    console.error('Delete plant error:', error);
+    res.status(500).json({ error: 'Failed to delete plant' });
+  }
+};
+
+export const waterPlant = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { notes } = req.body;
+
+    // Verify ownership
+    const plant = await prisma.plant.findFirst({
+      where: { id, userId: req.user.id },
+    });
+
+    if (!plant) {
+      return res.status(404).json({ error: 'Plant not found' });
+    }
+
+    // Create watering log
+    await prisma.wateringLog.create({
+      data: {
+        plantId: id,
+        notes: notes || null,
+      },
+    });
+
+    // Update next watering date
+    const nextWateringDate = new Date();
+    nextWateringDate.setDate(nextWateringDate.getDate() + (plant.wateringFrequency || 7));
+
+    const updatedPlant = await prisma.plant.update({
+      where: { id },
+      data: { nextWateringDate },
+      include: {
+        wateringLogs: {
+          orderBy: { wateredAt: 'desc' },
+          take: 1,
+        },
+      },
+    });
+
+    res.json({
+      message: 'Plant watered successfully',
+      plant: updatedPlant,
+    });
+  } catch (error) {
+    console.error('Water plant error:', error);
+    res.status(500).json({ error: 'Failed to water plant' });
+  }
+};
+
+export const analyzeHealth = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Verify ownership
+    const plant = await prisma.plant.findFirst({
+      where: { id, userId: req.user.id },
+    });
+
+    if (!plant) {
+      return res.status(404).json({ error: 'Plant not found' });
+    }
+
+    // Validate image upload
+    if (!req.files || !req.files.image) {
+      return res.status(400).json({ error: 'Image is required for health analysis' });
+    }
+
+    const image = req.files.image;
+
+    // Convert image to base64 for Claude API
+    const imageBase64 = image.data.toString('base64');
+
+    // Analyze with Claude
+    const analysis = await analyzePlantHealth(imageBase64);
+
+    // Optionally upload image to Cloudinary (for temporary storage)
+    let imageUrl = null;
+    const result = await new Promise((resolve, reject) => {
+      cloudinary.uploader.upload_stream(
+        {
+          folder: 'plant-care/health-checks',
+          resource_type: 'image',
+        },
+        (error, result) => {
+          if (error) reject(error);
+          else resolve(result);
+        }
+      ).end(image.data);
+    });
+    imageUrl = result.secure_url;
+
+    // Save health check
+    const healthCheck = await prisma.healthCheck.create({
+      data: {
+        plantId: id,
+        imageUrl,
+        status: analysis.status,
+        issues: analysis.issues,
+        recommendations: analysis.recommendations,
+      },
+    });
+
+    res.json({
+      message: 'Health analysis completed',
+      healthCheck,
+    });
+  } catch (error) {
+    console.error('Analyze health error:', error);
+    res.status(500).json({ error: 'Failed to analyze plant health' });
+  }
+};

@@ -1,0 +1,41 @@
+# API Keys and Secrets
+.env
+.env.local
+.env.*.local
+config.json
+secrets.json
+credentials.json
+*_key.txt
+*_secret.txt
+api_keys.txt
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+*.pyc
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Node.js (if you're using any)
+node_modules/
+npm-debug.log*
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
