@@ -70,8 +70,14 @@ export const createPlant = async (req, res) => {
     }
 
     // Fetch current weather for user's location
-    const weather = await getCurrentWeather(req.user.location);
-    const temperature = weather?.temperature || null;
+    let temperature = null;
+    try {
+      const weather = await getCurrentWeather(req.user.location);
+      temperature = weather?.temperature || null;
+    } catch (weatherError) {
+      console.error('Weather fetch error (non-fatal):', weatherError.message);
+      // Continue without weather data
+    }
 
     // Calculate initial watering schedule with weather
     const wateringFrequency = calculateWateringSchedule(
@@ -128,7 +134,12 @@ export const createPlant = async (req, res) => {
     });
   } catch (error) {
     console.error('Create plant error:', error);
-    res.status(500).json({ error: 'Failed to create plant' });
+    console.error('Error details:', {
+      message: error.message,
+      stack: error.stack,
+      code: error.code,
+    });
+    res.status(500).json({ error: 'Failed to create plant', details: error.message });
   }
 };
 
