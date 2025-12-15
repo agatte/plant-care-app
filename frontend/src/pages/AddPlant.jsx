@@ -16,14 +16,15 @@ const POT_SIZES = [
 ];
 
 const LOCATIONS = [
-  'Bright window',
-  'Medium light area',
-  'Low light corner',
-  'Bathroom',
-  'Kitchen',
-  'Bedroom',
   'Living room',
-  'Office'
+  'Bedroom',
+  'Kitchen',
+  'Bathroom',
+  'Office',
+  'Dining room',
+  'Hallway',
+  'Balcony',
+  'Patio'
 ];
 
 const LIGHT_LEVELS = [
