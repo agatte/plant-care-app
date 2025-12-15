@@ -126,19 +126,19 @@ const AddPlant = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <div className="max-w-2xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
           <button
             onClick={handleBack}
-            className="flex items-center text-gray-600 hover:text-gray-900 mb-4"
+            className="flex items-center text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 mb-4"
           >
             <ArrowLeft className="w-5 h-5 mr-2" />
             {step === 1 ? 'Back to Dashboard' : 'Back'}
           </button>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Add New Plant</h1>
-          <p className="text-gray-600">Step {step} of 4</p>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Add New Plant</h1>
+          <p className="text-gray-600 dark:text-gray-400">Step {step} of 4</p>
         </div>
 
         {/* Progress Bar */}
@@ -148,7 +148,7 @@ const AddPlant = () => {
               <div
                 key={i}
                 className={`flex-1 h-2 rounded-full ${
-                  i <= step ? 'bg-primary-600' : 'bg-gray-200'
+                  i <= step ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
                 }`}
               />
             ))}
@@ -156,7 +156,7 @@ const AddPlant = () => {
         </div>
 
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
+          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg mb-6">
             {error}
           </div>
         )}
@@ -166,13 +166,13 @@ const AddPlant = () => {
           {step === 1 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
                   Let's start with the basics
                 </h2>
                 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Plant Nickname
                     </label>
                     <input
@@ -185,7 +185,7 @@ const AddPlant = () => {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Plant Type
                     </label>
                     <div className="grid grid-cols-2 gap-3">
@@ -195,8 +195,8 @@ const AddPlant = () => {
                           onClick={() => handleChange('type', plant)}
                           className={`p-3 text-left rounded-lg border-2 transition-colors ${
                             formData.type === plant
-                              ? 'border-primary-600 bg-primary-50 text-primary-900'
-                              : 'border-gray-200 hover:border-gray-300'
+                              ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-900 dark:text-primary-100'
+                              : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 dark:bg-gray-800 dark:text-gray-200'
                           }`}
                         >
                           {plant}
@@ -207,7 +207,7 @@ const AddPlant = () => {
 
                   {formData.type === 'Other' && (
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                         Specify Plant Type
                       </label>
                       <input
@@ -228,13 +228,13 @@ const AddPlant = () => {
           {step === 2 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
                   Where is your plant located?
                 </h2>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Pot Size
                     </label>
                     <div className="grid grid-cols-1 gap-3">
@@ -244,8 +244,8 @@ const AddPlant = () => {
                           onClick={() => handleChange('potSize', size)}
                           className={`p-3 text-left rounded-lg border-2 transition-colors ${
                             formData.potSize === size
-                              ? 'border-primary-600 bg-primary-50 text-primary-900'
-                              : 'border-gray-200 hover:border-gray-300'
+                              ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-900 dark:text-primary-100'
+                              : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 dark:bg-gray-800 dark:text-gray-200'
                           }`}
                         >
                           {size}
@@ -255,7 +255,7 @@ const AddPlant = () => {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Location in House
                     </label>
                     <div className="grid grid-cols-2 gap-3">
@@ -265,8 +265,8 @@ const AddPlant = () => {
                           onClick={() => handleChange('location', location)}
                           className={`p-3 text-left rounded-lg border-2 transition-colors ${
                             formData.location === location
-                              ? 'border-primary-600 bg-primary-50 text-primary-900'
-                              : 'border-gray-200 hover:border-gray-300'
+                              ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-900 dark:text-primary-100'
+                              : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 dark:bg-gray-800 dark:text-gray-200'
                           }`}
                         >
                           {location}
@@ -283,7 +283,7 @@ const AddPlant = () => {
           {step === 3 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
                   How much light does it get?
                 </h2>
 
@@ -294,12 +294,12 @@ const AddPlant = () => {
                       onClick={() => handleChange('lightLevel', level)}
                       className={`w-full p-4 text-left rounded-lg border-2 transition-colors ${
                         formData.lightLevel === level
-                          ? 'border-primary-600 bg-primary-50 text-primary-900'
-                          : 'border-gray-200 hover:border-gray-300'
+                          ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-900 dark:text-primary-100'
+                          : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 dark:bg-gray-800'
                       }`}
                     >
-                      <div className="font-medium">{level}</div>
-                      <div className="text-sm text-gray-600 mt-1">
+                      <div className="font-medium dark:text-gray-100">{level}</div>
+                      <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
                         {level === 'Direct sunlight' && 'Gets direct sun for several hours per day'}
                         {level === 'Bright indirect light' && 'Near a window but no direct sun'}
                         {level === 'Medium light' && 'Some natural light but not near windows'}
@@ -316,16 +316,16 @@ const AddPlant = () => {
           {step === 4 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
                   Final touches
                 </h2>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Plant Photo (Optional)
                     </label>
-                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary-400 transition-colors">
+                    <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center hover:border-primary-400 dark:hover:border-primary-500 transition-colors dark:bg-gray-800/50">
                       {imagePreview ? (
                         <div className="relative">
                           <img
@@ -338,18 +338,18 @@ const AddPlant = () => {
                               setImage(null);
                               setImagePreview(null);
                             }}
-                            className="mt-3 text-sm text-red-600 hover:text-red-700"
+                            className="mt-3 text-sm text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
                           >
                             Remove photo
                           </button>
                         </div>
                       ) : (
                         <label className="cursor-pointer">
-                          <Upload className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-                          <p className="text-sm text-gray-600 mb-1">
+                          <Upload className="w-12 h-12 text-gray-400 dark:text-gray-500 mx-auto mb-3" />
+                          <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">
                             Click to upload a photo of your plant
                           </p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-gray-500 dark:text-gray-500">
                             PNG, JPG up to 10MB
                           </p>
                           <input
@@ -364,7 +364,7 @@ const AddPlant = () => {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Notes (Optional)
                     </label>
                     <textarea
@@ -379,12 +379,12 @@ const AddPlant = () => {
               </div>
 
               {/* Summary */}
-              <div className="bg-primary-50 border border-primary-200 rounded-lg p-4">
-                <h3 className="font-medium text-gray-900 mb-2 flex items-center">
-                  <Leaf className="w-5 h-5 text-primary-600 mr-2" />
+              <div className="bg-primary-50 dark:bg-primary-900/20 border border-primary-200 dark:border-primary-800 rounded-lg p-4">
+                <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-2 flex items-center">
+                  <Leaf className="w-5 h-5 text-primary-600 dark:text-primary-400 mr-2" />
                   Summary
                 </h3>
-                <div className="text-sm space-y-1 text-gray-700">
+                <div className="text-sm space-y-1 text-gray-700 dark:text-gray-300">
                   <p><strong>Name:</strong> {formData.name}</p>
                   <p><strong>Type:</strong> {formData.type === 'Other' ? formData.customType : formData.type}</p>
                   <p><strong>Pot Size:</strong> {formData.potSize}</p>
