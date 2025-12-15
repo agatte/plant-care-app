@@ -12,7 +12,11 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio"
   },
-  "keywords": ["plant-care", "api", "express"],
+  "keywords": [
+    "plant-care",
+    "api",
+    "express"
+  ],
   "author": "",
   "license": "MIT",
   "dependencies": {
@@ -24,7 +28,8 @@
     "express": "^4.18.2",
     "express-fileupload": "^1.4.3",
     "jsonwebtoken": "^9.0.2",
-    "morgan": "^1.10.0"
+    "morgan": "^1.10.0",
+    "resend": "^6.6.0"
   },
   "devDependencies": {
     "nodemon": "^3.0.2",
