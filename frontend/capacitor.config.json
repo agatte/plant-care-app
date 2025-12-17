@@ -1,0 +1,12 @@
+{
+  "appId": "com.agatte.plantcare",
+  "appName": "Plant Care",
+  "webDir": "dist",
+  "server": {
+    "url": "https://outstanding-commitment-production.up.railway.app",
+    "cleartext": true
+  },
+  "ios": {
+    "contentInset": "always"
+  }
+}
