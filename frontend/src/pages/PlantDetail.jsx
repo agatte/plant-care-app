@@ -288,7 +288,7 @@ const PlantDetail = () => {
                   {plant.wateringLogs.slice(0, 5).map((log) => (
                     <div
                       key={log.id}
-                      className="flex items-center justify-between py-2 border-b border-gray-200 dark:border-gray-700 last:border-0 group"
+                      className="flex items-center justify-between py-2 border-b border-gray-200 dark:border-gray-700 last:border-0"
                     >
                       <div className="flex items-center space-x-2">
                         <Droplets className="w-4 h-4 text-blue-500" />
@@ -307,10 +307,10 @@ const PlantDetail = () => {
                             }
                           }
                         }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-50 dark:hover:bg-red-900/20 rounded"
+                        className="p-1 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
                         title="Delete watering log"
                       >
-                        <X className="w-4 h-4 text-red-600 dark:text-red-400" />
+                        <Trash2 className="w-4 h-4 text-red-600 dark:text-red-400" />
                       </button>
                     </div>
                   ))}
