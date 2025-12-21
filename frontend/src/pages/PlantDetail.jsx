@@ -1,31 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { 
-  ArrowLeft, Camera, Droplet, Calendar, MapPin, Sun, 
-  Package, AlertCircle, CheckCircle, Upload, Loader, Edit2, X, Save, Lightbulb
-} from 'lucide-react';
+import { ArrowLeft, MapPin, Sun, Calendar, Droplets, Camera, Trash2, Edit, X } from 'lucide-react';
 import api from '../utils/api';
-import { getPlantCareTips } from '../utils/plantCareTips';
 
 const PlantDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [plant, setPlant] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [analyzing, setAnalyzing] = useState(false);
-  const [wateringPlant, setWateringPlant] = useState(false);
-  const [selectedImage, setSelectedImage] = useState(null);
-  const [showAnalysis, setShowAnalysis] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [editForm, setEditForm] = useState({
-    name: '',
-    type: '',
-    potSize: '',
-    location: '',
-    lightLevel: '',
-    notes: '',
-  });
-  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [wateringLoading, setWateringLoading] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [customWateringDate, setCustomWateringDate] = useState('');
 
   useEffect(() => {
     fetchPlant();
@@ -34,584 +20,317 @@ const PlantDetail = () => {
   const fetchPlant = async () => {
     try {
       const response = await api.get(`/plants/${id}`);
-      const plantData = response.data;
-      setPlant(plantData);
-      // Initialize edit form with current plant data
-      setEditForm({
-        name: plantData.name,
-        type: plantData.type,
-        potSize: plantData.potSize,
-        location: plantData.location,
-        lightLevel: plantData.lightLevel,
-        notes: plantData.notes || '',
-      });
-    } catch (error) {
-      console.error('Failed to fetch plant:', error);
-      navigate('/dashboard');
-    } finally {
+      setPlant(response.data);
+      setLoading(false);
+    } catch (err) {
+      setError('Failed to load plant details');
       setLoading(false);
     }
   };
 
-  const handleWater = async () => {
-    setWateringPlant(true);
+  const handleCustomDateWatering = async () => {
+    if (!customWateringDate) return;
+    
+    setWateringLoading(true);
+    setError('');
+    
     try {
-      await api.post(`/plants/${id}/water`);
-      fetchPlant();
-    } catch (error) {
-      console.error('Failed to water plant:', error);
-    } finally {
-      setWateringPlant(false);
-    }
-  };
-
-  const handleAnalyze = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    setAnalyzing(true);
-    setShowAnalysis(false);
-
-    try {
-      const formData = new FormData();
-      formData.append('image', file);
-
-      const response = await api.post(`/plants/${id}/analyze`, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
+      await api.post(`/plants/${id}/water`, {
+        wateredAt: customWateringDate
       });
-
-      // Refresh plant data to get new health check
+      
+      setShowDatePicker(false);
+      setCustomWateringDate('');
       await fetchPlant();
-      setShowAnalysis(true);
-    } catch (error) {
-      console.error('Failed to analyze plant:', error);
-      alert('Failed to analyze plant health. Please try again.');
+    } catch (err) {
+      console.error('Water plant error:', err);
+      setError(err.response?.data?.error || 'Failed to mark as watered');
     } finally {
-      setAnalyzing(false);
+      setWateringLoading(false);
     }
   };
 
-  const handleUpdateImage = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  const handleDelete = async () => {
+    if (!window.confirm(`Are you sure you want to delete ${plant.name}?`)) {
+      return;
+    }
 
     try {
-      const formData = new FormData();
-      formData.append('image', file);
-      formData.append('name', plant.name);
-      formData.append('type', plant.type);
-      formData.append('potSize', plant.potSize);
-      formData.append('location', plant.location);
-      formData.append('lightLevel', plant.lightLevel);
-
-      await api.put(`/plants/${id}`, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-
-      // Refresh plant data to show new image
-      await fetchPlant();
-      alert('Plant image updated successfully!');
-    } catch (error) {
-      console.error('Failed to update plant image:', error);
-      alert('Failed to update plant image. Please try again.');
+      await api.delete(`/plants/${id}`);
+      navigate('/dashboard');
+    } catch (err) {
+      setError('Failed to delete plant');
     }
   };
 
-  const handleEditClick = () => {
-    setIsEditing(true);
-  };
-
-  const handleCancelEdit = () => {
-    // Reset form to current plant data
-    setEditForm({
-      name: plant.name,
-      type: plant.type,
-      potSize: plant.potSize,
-      location: plant.location,
-      lightLevel: plant.lightLevel,
-      notes: plant.notes || '',
-    });
-    setIsEditing(false);
-  };
-
-  const handleFormChange = (field, value) => {
-    setEditForm({
-      ...editForm,
-      [field]: value,
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
     });
   };
 
-  const handleSaveEdit = async () => {
-    setSaving(true);
-    try {
-      await api.put(`/plants/${id}`, editForm);
-      await fetchPlant();
-      setIsEditing(false);
-      alert('Plant updated successfully!');
-    } catch (error) {
-      console.error('Failed to update plant:', error);
-      alert('Failed to update plant. Please try again.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Healthy':
-        return 'text-green-600 bg-green-50 border-green-200';
-      case 'Needs Attention':
-        return 'text-orange-600 bg-orange-50 border-orange-200';
-      case 'Critical':
-        return 'text-red-600 bg-red-50 border-red-200';
-      default:
-        return 'text-gray-600 bg-gray-50 border-gray-200';
-    }
-  };
-
-  const getStatusIcon = (status) => {
-    switch (status) {
-      case 'Healthy':
-        return <CheckCircle className="w-6 h-6" />;
-      case 'Needs Attention':
-      case 'Critical':
-        return <AlertCircle className="w-6 h-6" />;
-      default:
-        return null;
-    }
+  const getDaysUntilWatering = (nextWateringDate) => {
+    const days = Math.ceil((new Date(nextWateringDate) - new Date()) / (1000 * 60 * 60 * 24));
+    return days;
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader className="w-8 h-8 text-primary-600 animate-spin" />
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
       </div>
     );
   }
 
-  if (!plant) return null;
+  if (error && !plant) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 dark:text-red-400 mb-4">{error}</p>
+          <button onClick={() => navigate('/dashboard')} className="btn-primary">
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
 
-  const latestHealthCheck = plant.healthChecks?.[0];
-  const isWateringDue = plant.nextWateringDate && new Date(plant.nextWateringDate) <= new Date();
+  const daysUntilWatering = getDaysUntilWatering(plant.nextWateringDate);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        {/* Header */}
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4">
+      <div className="max-w-4xl mx-auto">
         <button
           onClick={() => navigate('/dashboard')}
-          className="flex items-center text-gray-600 hover:text-gray-900 mb-6"
+          className="flex items-center text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 mb-6"
         >
           <ArrowLeft className="w-5 h-5 mr-2" />
           Back to Dashboard
         </button>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Left Column - Image & Quick Actions */}
-          <div className="space-y-6">
-            {/* Plant Image */}
+        {error && (
+          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg mb-6">
+            {error}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="space-y-4">
             <div className="card">
-              <div className="aspect-square bg-gradient-to-br from-primary-100 to-primary-200 rounded-lg overflow-hidden mb-4">
-                {plant.imageUrl ? (
-                  <img
-                    src={plant.imageUrl}
-                    alt={plant.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Camera className="w-16 h-16 text-primary-300" />
-                  </div>
-                )}
-              </div>
-
-              {/* Quick Actions */}
-              <div className="space-y-3">
-                <label className="btn-secondary w-full cursor-pointer flex items-center justify-center">
-                  <Upload className="w-5 h-5 mr-2" />
-                  {plant.imageUrl ? 'Change Photo' : 'Add Photo'}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleUpdateImage}
-                    className="hidden"
-                  />
-                </label>
-
-                <button
-                  onClick={handleWater}
-                  disabled={wateringPlant || !isWateringDue}
-                  className={`w-full ${
-                    isWateringDue 
-                      ? 'btn-primary animate-pulse' 
-                      : 'bg-gray-300 text-gray-500 px-4 py-2 rounded-lg cursor-not-allowed'
-                  }`}
-                >
-                  <Droplet className="w-5 h-5 inline mr-2" />
-                  {wateringPlant ? 'Watering...' : isWateringDue ? 'Water Now!' : 'Already Watered'}
-                </button>
-
-                {plant.wateringLogs && plant.wateringLogs.length > 0 && (
-                  <div className="text-xs text-gray-600 text-center">
-                    Last watered: {new Date(plant.wateringLogs[0].wateredAt).toLocaleDateString()}
-                  </div>
-                )}
-
-                <label className="btn-secondary w-full cursor-pointer flex items-center justify-center">
-                  <Camera className="w-5 h-5 mr-2" />
-                  {analyzing ? 'Analyzing...' : 'Analyze Health'}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleAnalyze}
-                    className="hidden"
-                    disabled={analyzing}
-                  />
-                </label>
-              </div>
+              {plant.imageUrl ? (
+                <img
+                  src={plant.imageUrl}
+                  alt={plant.name}
+                  className="w-full h-96 object-cover rounded-lg"
+                />
+              ) : (
+                <div className="w-full h-96 bg-gray-200 dark:bg-gray-700 rounded-lg flex items-center justify-center">
+                  <Camera className="w-16 h-16 text-gray-400 dark:text-gray-500" />
+                </div>
+              )}
+              <button className="btn-secondary w-full mt-4">
+                <Camera className="w-5 h-5 mr-2" />
+                Change Photo
+              </button>
             </div>
 
-            {/* Latest Health Check */}
-            {latestHealthCheck && (
-              <div className={`card border-2 ${getStatusColor(latestHealthCheck.status)}`}>
-                <div className="flex items-center space-x-3 mb-4">
-                  {getStatusIcon(latestHealthCheck.status)}
-                  <div>
-                    <h3 className="font-semibold text-lg">Health Status</h3>
-                    <p className="text-sm opacity-75">
-                      {new Date(latestHealthCheck.analyzedAt).toLocaleDateString()}
-                    </p>
+            <div className="card space-y-3">
+              {!showDatePicker ? (
+                <button
+                  onClick={() => setShowDatePicker(true)}
+                  className="w-full flex items-center justify-center px-4 py-2 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg border-2 border-gray-200 dark:border-gray-600 hover:border-primary-500 dark:hover:border-primary-500 transition-colors"
+                >
+                  <Droplets className="w-5 h-5 mr-2" />
+                  Already Watered
+                </button>
+              ) : (
+                <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg border border-gray-200 dark:border-gray-700 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      When did you water?
+                    </label>
+                    <button
+                      onClick={() => {
+                        setShowDatePicker(false);
+                        setCustomWateringDate('');
+                      }}
+                      className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
                   </div>
-                </div>
-
-                {latestHealthCheck.issues.length > 0 && (
-                  <div className="mb-4">
-                    <h4 className="font-medium mb-2">Issues Detected:</h4>
-                    <ul className="space-y-1 text-sm">
-                      {latestHealthCheck.issues.map((issue, idx) => (
-                        <li key={idx} className="flex items-start">
-                          <span className="mr-2">•</span>
-                          <span>{issue}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {latestHealthCheck.recommendations.length > 0 && (
-                  <div>
-                    <h4 className="font-medium mb-2">Recommendations:</h4>
-                    <ul className="space-y-1 text-sm">
-                      {latestHealthCheck.recommendations.map((rec, idx) => (
-                        <li key={idx} className="flex items-start">
-                          <span className="mr-2">•</span>
-                          <span>{rec}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Right Column - Details */}
-          <div className="space-y-6">
-            {/* Plant Info */}
-            <div className="card">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  {!isEditing ? (
-                    <>
-                      <h1 className="text-3xl font-bold text-gray-900 mb-2">{plant.name}</h1>
-                      <p className="text-xl text-gray-600">{plant.type}</p>
-                    </>
-                  ) : (
-                    <div className="space-y-3 w-full">
-                      <input
-                        type="text"
-                        value={editForm.name}
-                        onChange={(e) => handleFormChange('name', e.target.value)}
-                        className="input-field text-2xl font-bold"
-                        placeholder="Plant Name"
-                      />
-                      <input
-                        type="text"
-                        value={editForm.type}
-                        onChange={(e) => handleFormChange('type', e.target.value)}
-                        className="input-field text-lg"
-                        placeholder="Plant Type"
-                      />
-                    </div>
-                  )}
-                </div>
-                {!isEditing ? (
-                  <button
-                    onClick={handleEditClick}
-                    className="btn-secondary flex items-center space-x-2 p-2"
-                    title="Edit plant details"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
-                ) : (
+                  
+                  <input
+                    type="date"
+                    value={customWateringDate}
+                    onChange={(e) => setCustomWateringDate(e.target.value)}
+                    max={new Date().toISOString().split('T')[0]}
+                    className="input-field w-full"
+                  />
+                  
                   <div className="flex space-x-2">
                     <button
-                      onClick={handleSaveEdit}
-                      disabled={saving}
-                      className="btn-primary flex items-center space-x-1 text-sm px-3 py-2"
+                      onClick={() => {
+                        setShowDatePicker(false);
+                        setCustomWateringDate('');
+                      }}
+                      className="flex-1 px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
                     >
-                      <Save className="w-4 h-4" />
-                      <span>{saving ? 'Saving...' : 'Save'}</span>
+                      Cancel
                     </button>
                     <button
-                      onClick={handleCancelEdit}
-                      className="btn-secondary p-2"
-                      title="Cancel"
+                      onClick={handleCustomDateWatering}
+                      disabled={!customWateringDate || wateringLoading}
+                      className="flex-1 btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      <X className="w-4 h-4" />
+                      {wateringLoading ? 'Saving...' : 'Confirm'}
                     </button>
                   </div>
-                )}
-              </div>
-
-              <div className="space-y-4">
-                <div className="flex items-start space-x-3">
-                  <Package className="w-5 h-5 text-gray-400 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-sm text-gray-600">Pot Size</p>
-                    {!isEditing ? (
-                      <p className="font-medium text-gray-900">{plant.potSize}</p>
-                    ) : (
-                      <select
-                        value={editForm.potSize}
-                        onChange={(e) => handleFormChange('potSize', e.target.value)}
-                        className="input-field text-sm mt-1"
-                      >
-                        <option value="Small (4-6 inches)">Small (4-6 inches)</option>
-                        <option value="Medium (6-8 inches)">Medium (6-8 inches)</option>
-                        <option value="Large (8-10 inches)">Large (8-10 inches)</option>
-                        <option value="Extra Large (10+ inches)">Extra Large (10+ inches)</option>
-                      </select>
-                    )}
-                  </div>
                 </div>
+              )}
 
-                <div className="flex items-start space-x-3">
-                  <MapPin className="w-5 h-5 text-gray-400 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-sm text-gray-600">Location</p>
-                    {!isEditing ? (
-                      <p className="font-medium text-gray-900">{plant.location}</p>
-                    ) : (
-                      <select
-                        value={editForm.location}
-                        onChange={(e) => handleFormChange('location', e.target.value)}
-                        className="input-field text-sm mt-1"
-                      >
-                        <option value="Living room">Living room</option>
-                        <option value="Bedroom">Bedroom</option>
-                        <option value="Kitchen">Kitchen</option>
-                        <option value="Bathroom">Bathroom</option>
-                        <option value="Office">Office</option>
-                        <option value="Dining room">Dining room</option>
-                        <option value="Hallway">Hallway</option>
-                        <option value="Balcony">Balcony</option>
-                        <option value="Patio">Patio</option>
-                      </select>
-                    )}
-                  </div>
+              <button className="btn-secondary w-full">
+                <Camera className="w-5 h-5 mr-2" />
+                Analyze Health
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div className="card">
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-1">
+                    {plant.name}
+                  </h1>
+                  <p className="text-gray-600 dark:text-gray-400">{plant.type}</p>
                 </div>
-
-                <div className="flex items-start space-x-3">
-                  <Sun className="w-5 h-5 text-gray-400 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-sm text-gray-600">Light Level</p>
-                    {!isEditing ? (
-                      <p className="font-medium text-gray-900">{plant.lightLevel}</p>
-                    ) : (
-                      <select
-                        value={editForm.lightLevel}
-                        onChange={(e) => handleFormChange('lightLevel', e.target.value)}
-                        className="input-field text-sm mt-1"
-                      >
-                        <option value="Direct sunlight">Direct sunlight</option>
-                        <option value="Bright indirect light">Bright indirect light</option>
-                        <option value="Medium light">Medium light</option>
-                        <option value="Low light">Low light</option>
-                      </select>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-3">
-                  <Calendar className="w-5 h-5 text-gray-400 mt-0.5" />
-                  <div>
-                    <p className="text-sm text-gray-600">Added</p>
-                    <p className="font-medium text-gray-900">
-                      {new Date(plant.acquisitionDate).toLocaleDateString()}
-                    </p>
-                  </div>
+                <div className="flex space-x-2">
+                  <button
+                    onClick={() => navigate(`/plants/${id}/edit`)}
+                    className="p-2 text-gray-600 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400"
+                  >
+                    <Edit className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={handleDelete}
+                    className="p-2 text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400"
+                  >
+                    <Trash2 className="w-5 h-5" />
+                  </button>
                 </div>
               </div>
 
-              {(plant.notes || isEditing) && (
-                <div className="mt-6 pt-6 border-t border-gray-200">
-                  <h3 className="font-medium text-gray-900 mb-2">Notes</h3>
-                  {!isEditing ? (
-                    <p className="text-gray-600 text-sm">{plant.notes}</p>
-                  ) : (
-                    <textarea
-                      value={editForm.notes}
-                      onChange={(e) => handleFormChange('notes', e.target.value)}
-                      className="input-field text-sm"
-                      rows="3"
-                      placeholder="Add notes about your plant..."
-                    />
-                  )}
+              <div className="space-y-3">
+                <div className="flex items-center text-gray-700 dark:text-gray-300">
+                  <MapPin className="w-5 h-5 mr-3 text-gray-400 dark:text-gray-500" />
+                  <span>{plant.location}</span>
+                </div>
+                <div className="flex items-center text-gray-700 dark:text-gray-300">
+                  <Sun className="w-5 h-5 mr-3 text-gray-400 dark:text-gray-500" />
+                  <span>{plant.lightLevel}</span>
+                </div>
+                <div className="flex items-center text-gray-700 dark:text-gray-300">
+                  <Calendar className="w-5 h-5 mr-3 text-gray-400 dark:text-gray-500" />
+                  <span>Pot Size: {plant.potSize}</span>
+                </div>
+              </div>
+
+              {plant.notes && (
+                <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400">{plant.notes}</p>
                 </div>
               )}
             </div>
 
-            {/* Watering Schedule */}
             <div className="card">
-              <h3 className="font-semibold text-lg mb-4 flex items-center">
-                <Droplet className="w-5 h-5 mr-2 text-blue-600" />
-                Watering Schedule
-              </h3>
+              <div className="flex items-center mb-3">
+                <Droplets className="w-5 h-5 text-primary-600 dark:text-primary-400 mr-2" />
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                  Watering Schedule
+                </h2>
+              </div>
 
-              <div className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Frequency</span>
-                  <span className="font-medium">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Frequency</p>
+                  <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">
                     Every {plant.wateringFrequency} days
-                  </span>
+                  </p>
                 </div>
-
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Next Watering</span>
-                  <span className={`font-medium ${isWateringDue ? 'text-blue-600' : 'text-gray-900'}`}>
-                    {plant.nextWateringDate 
-                      ? new Date(plant.nextWateringDate).toLocaleDateString()
-                      : 'Not scheduled'}
-                  </span>
+                <div>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Next Watering</p>
+                  <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                    {formatDate(plant.nextWateringDate)}
+                  </p>
                 </div>
+              </div>
 
-                {plant.wateringLogs && plant.wateringLogs.length > 0 && (
-                  <div className="pt-3 border-t border-gray-200">
-                    <p className="text-sm text-gray-600 mb-2">Recent Watering History</p>
-                    <div className="space-y-2">
-                      {plant.wateringLogs.slice(0, 5).map((log) => (
-                        <div key={log.id} className="text-sm text-gray-700 flex items-center space-x-2">
-                          <Droplet className="w-3 h-3 text-blue-400" />
-                          <span>{new Date(log.wateredAt).toLocaleDateString()}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+              <div className="mt-4 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                <p className="text-sm text-primary-800 dark:text-primary-200">
+                  {daysUntilWatering > 0
+                    ? `Water in ${daysUntilWatering} day${daysUntilWatering !== 1 ? 's' : ''}`
+                    : daysUntilWatering === 0
+                    ? 'Water today!'
+                    : `Overdue by ${Math.abs(daysUntilWatering)} day${Math.abs(daysUntilWatering) !== 1 ? 's' : ''}!`}
+                </p>
               </div>
             </div>
 
-            {/* Health History */}
-            {plant.healthChecks && plant.healthChecks.length > 1 && (
+            {plant.wateringLogs && plant.wateringLogs.length > 0 && (
               <div className="card">
-                <h3 className="font-semibold text-lg mb-4">Health History</h3>
-                <div className="space-y-3">
-                  {plant.healthChecks.slice(1).map((check) => (
-                    <div key={check.id} className="pb-3 border-b border-gray-200 last:border-0">
-                      <div className="flex justify-between items-center mb-2">
-                        <span className={`text-sm font-medium px-2 py-1 rounded ${getStatusColor(check.status)}`}>
-                          {check.status}
-                        </span>
-                        <span className="text-sm text-gray-600">
-                          {new Date(check.analyzedAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                      {check.issues.length > 0 && (
-                        <p className="text-sm text-gray-600">
-                          {check.issues.join(', ')}
-                        </p>
-                      )}
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
+                  Watering History
+                </h2>
+                <div className="space-y-2">
+                  {plant.wateringLogs.slice(0, 5).map((log, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between py-2 border-b border-gray-200 dark:border-gray-700 last:border-0"
+                    >
+                      <span className="text-sm text-gray-600 dark:text-gray-400">
+                        {formatDate(log.wateredAt)}
+                      </span>
+                      <Droplets className="w-4 h-4 text-blue-500" />
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Plant Care Tips */}
-            <div className="card bg-gradient-to-br from-green-50 to-emerald-50 border-green-200">
-              <h3 className="font-semibold text-lg mb-4 flex items-center text-green-900">
-                <Lightbulb className="w-5 h-5 mr-2 text-green-600" />
-                Care Tips for {plant.type}
-              </h3>
-              
-              {(() => {
-                const careTips = getPlantCareTips(plant.type);
-                return (
-                  <div className="space-y-4">
-                    <div>
-                      <h4 className="font-medium text-green-900 text-sm mb-1">💧 Watering</h4>
-                      <p className="text-sm text-gray-700">{careTips.watering}</p>
-                    </div>
-
-                    <div>
-                      <h4 className="font-medium text-green-900 text-sm mb-1">☀️ Light</h4>
-                      <p className="text-sm text-gray-700">{careTips.light}</p>
-                    </div>
-
-                    <div>
-                      <h4 className="font-medium text-green-900 text-sm mb-1">💨 Humidity & Temperature</h4>
-                      <p className="text-sm text-gray-700">{careTips.humidity} {careTips.temperature}</p>
-                    </div>
-
-                    <div>
-                      <h4 className="font-medium text-green-900 text-sm mb-1">🌱 Soil & Fertilizer</h4>
-                      <p className="text-sm text-gray-700">{careTips.soil} {careTips.fertilizer}</p>
-                    </div>
-
-                    {careTips.commonIssues && careTips.commonIssues.length > 0 && (
-                      <div>
-                        <h4 className="font-medium text-green-900 text-sm mb-2">⚠️ Common Issues</h4>
-                        <ul className="space-y-1">
-                          {careTips.commonIssues.map((issue, idx) => (
-                            <li key={idx} className="text-xs text-gray-700 flex items-start">
-                              <span className="mr-2">•</span>
-                              <span>{issue}</span>
-                            </li>
+            {plant.healthChecks && plant.healthChecks.length > 0 && (
+              <div className="card">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
+                  Recent Health Checks
+                </h2>
+                <div className="space-y-3">
+                  {plant.healthChecks.slice(0, 3).map((check, index) => (
+                    <div
+                      key={index}
+                      className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-medium text-gray-900 dark:text-gray-100">
+                          {check.status}
+                        </span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                          {formatDate(check.analyzedAt)}
+                        </span>
+                      </div>
+                      {check.issues && check.issues.length > 0 && (
+                        <ul className="text-sm text-gray-600 dark:text-gray-400 list-disc list-inside">
+                          {check.issues.map((issue, i) => (
+                            <li key={i}>{issue}</li>
                           ))}
                         </ul>
-                      </div>
-                    )}
-
-                    {careTips.tips && careTips.tips.length > 0 && (
-                      <div>
-                        <h4 className="font-medium text-green-900 text-sm mb-2">💡 Pro Tips</h4>
-                        <ul className="space-y-1">
-                          {careTips.tips.map((tip, idx) => (
-                            <li key={idx} className="text-xs text-gray-700 flex items-start">
-                              <span className="mr-2">•</span>
-                              <span>{tip}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    {careTips.toxicity && (
-                      <div className="pt-3 border-t border-green-200">
-                        <p className="text-xs text-gray-600">
-                          <span className="font-medium">⚠️ Toxicity:</span> {careTips.toxicity}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-            </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

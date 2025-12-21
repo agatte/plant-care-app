@@ -46,13 +46,11 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
     e.preventDefault();
     if (!customDate) return;
 
-    console.log('Sending custom date:', customDate);
     setLoading(true);
     try {
-      const response = await api.post(`/plants/${plant.id}/water`, {
-        customDate: customDate,
+      await api.post(`/plants/${plant.id}/water`, {
+        wateredAt: customDate,
       });
-      console.log('Response:', response.data);
       setShowDatePicker(false);
       setCustomDate('');
       onRefresh();
@@ -147,15 +145,14 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
       <div className="space-y-2">
         <div className="flex space-x-2">
           <button
-            onClick={handleWater}
-            disabled={loading || !wateringDue}
-            className={`flex-1 text-sm ${
-              wateringDue 
-                ? 'btn-primary disabled:opacity-50' 
-                : 'bg-gray-300 text-gray-500 px-4 py-2 rounded-lg cursor-not-allowed dark:bg-gray-700 dark:text-gray-400'
-            }`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowDatePicker(!showDatePicker);
+            }}
+            disabled={loading}
+            className="flex-1 text-sm btn-secondary disabled:opacity-50"
           >
-            {loading ? 'Watering...' : wateringDue ? 'Mark as Watered' : 'Already Watered'}
+            {loading ? 'Loading...' : 'Already Watered'}
           </button>
           <button
             onClick={handleDelete}
@@ -166,34 +163,17 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
           </button>
         </div>
         
-        {/* Last Watered Date with Calendar Icon */}
-        {latestWatering && (
-          <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
-            <span>Last watered: {new Date(latestWatering.wateredAt).toLocaleDateString()}</span>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowDatePicker(!showDatePicker);
-              }}
-              className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
-              title="Set custom watering date"
-            >
-              <CalendarClock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            </button>
-          </div>
-        )}
-
         {/* Custom Date Picker */}
         {showDatePicker && (
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3" onClick={(e) => e.stopPropagation()}>
-            <p className="text-xs font-medium text-gray-700 mb-2">When did you water this plant?</p>
+          <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3" onClick={(e) => e.stopPropagation()}>
+            <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">When did you water this plant?</p>
             <form onSubmit={handleCustomDateWater} className="space-y-2">
               <input
                 type="date"
                 value={customDate}
                 onChange={(e) => setCustomDate(e.target.value)}
                 max={new Date().toISOString().split('T')[0]}
-                className="input-field text-sm"
+                className="input-field text-sm w-full"
                 required
               />
               <div className="flex space-x-2">
