@@ -258,7 +258,7 @@ export const deletePlant = async (req, res) => {
 export const waterPlant = async (req, res) => {
   try {
     const { id } = req.params;
-    const { notes, customDate } = req.body;
+    const { notes, wateredAt, customDate } = req.body;
 
     // Verify ownership
     const plant = await prisma.plant.findFirst({
@@ -270,10 +270,12 @@ export const waterPlant = async (req, res) => {
     }
 
     // Determine watering date (custom or now)
+    // Accept both wateredAt (new) and customDate (old) for backwards compatibility
     let wateringDate;
-    if (customDate) {
+    const dateInput = wateredAt || customDate;
+    if (dateInput) {
       // Parse the date string and set to noon local time to avoid timezone issues
-      wateringDate = new Date(customDate + 'T12:00:00');
+      wateringDate = new Date(dateInput + 'T12:00:00');
     } else {
       wateringDate = new Date();
     }
