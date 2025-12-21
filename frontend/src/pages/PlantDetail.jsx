@@ -285,15 +285,33 @@ const PlantDetail = () => {
                   Watering History
                 </h2>
                 <div className="space-y-2">
-                  {plant.wateringLogs.slice(0, 5).map((log, index) => (
+                  {plant.wateringLogs.slice(0, 5).map((log) => (
                     <div
-                      key={index}
-                      className="flex items-center justify-between py-2 border-b border-gray-200 dark:border-gray-700 last:border-0"
+                      key={log.id}
+                      className="flex items-center justify-between py-2 border-b border-gray-200 dark:border-gray-700 last:border-0 group"
                     >
-                      <span className="text-sm text-gray-600 dark:text-gray-400">
-                        {formatDate(log.wateredAt)}
-                      </span>
-                      <Droplets className="w-4 h-4 text-blue-500" />
+                      <div className="flex items-center space-x-2">
+                        <Droplets className="w-4 h-4 text-blue-500" />
+                        <span className="text-sm text-gray-600 dark:text-gray-400">
+                          {formatDate(log.wateredAt)}
+                        </span>
+                      </div>
+                      <button
+                        onClick={async () => {
+                          if (window.confirm('Delete this watering log?')) {
+                            try {
+                              await api.delete(`/plants/${id}/watering/${log.id}`);
+                              await fetchPlant();
+                            } catch (err) {
+                              setError('Failed to delete watering log');
+                            }
+                          }
+                        }}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-50 dark:hover:bg-red-900/20 rounded"
+                        title="Delete watering log"
+                      >
+                        <X className="w-4 h-4 text-red-600 dark:text-red-400" />
+                      </button>
                     </div>
                   ))}
                 </div>

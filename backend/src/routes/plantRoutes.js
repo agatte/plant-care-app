@@ -7,6 +7,7 @@ import {
   deletePlant,
   waterPlant,
   analyzeHealth,
+  deleteWateringLog,
 } from '../controllers/plantController.js';
 import { authenticate } from '../middleware/auth.js';
 
@@ -21,6 +22,7 @@ router.post('/', createPlant);
 router.put('/:id', updatePlant);
 router.delete('/:id', deletePlant);
 router.post('/:id/water', waterPlant);
+router.delete('/:id/watering/:logId', deleteWateringLog);
 router.post('/:id/analyze', analyzeHealth);
 
 export default router;

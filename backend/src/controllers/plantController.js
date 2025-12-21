@@ -419,3 +419,71 @@ export const analyzeHealth = async (req, res) => {
     res.status(500).json({ error: 'Failed to analyze plant health' });
   }
 };
+
+// Delete watering log
+export const deleteWateringLog = async (req, res) => {
+  try {
+    const { id, logId } = req.params;
+
+    // Verify plant ownership
+    const plant = await prisma.plant.findFirst({
+      where: { id, userId: req.user.id },
+    });
+
+    if (!plant) {
+      return res.status(404).json({ error: 'Plant not found' });
+    }
+
+    // Verify watering log belongs to this plant
+    const wateringLog = await prisma.wateringLog.findFirst({
+      where: { id: logId, plantId: id },
+    });
+
+    if (!wateringLog) {
+      return res.status(404).json({ error: 'Watering log not found' });
+    }
+
+    // Delete the watering log
+    await prisma.wateringLog.delete({
+      where: { id: logId },
+    });
+
+    // Recalculate next watering date based on remaining logs
+    const remainingLogs = await prisma.wateringLog.findMany({
+      where: { plantId: id },
+      orderBy: { wateredAt: 'desc' },
+      take: 1,
+    });
+
+    if (remainingLogs.length > 0) {
+      // Get weather for updated calculation
+      const weather = await getCurrentWeather(req.user.location);
+      const temperature = weather?.temperature || null;
+
+      const nextWateringDate = calculateNextWatering(
+        plant.wateringFrequency,
+        remainingLogs[0].wateredAt,
+        temperature
+      );
+
+      await prisma.plant.update({
+        where: { id },
+        data: { nextWateringDate },
+      });
+    } else {
+      // No watering logs left, set next watering to original frequency from today
+      const nextWateringDate = new Date();
+      nextWateringDate.setDate(nextWateringDate.getDate() + plant.wateringFrequency);
+
+      await prisma.plant.update({
+        where: { id },
+        data: { nextWateringDate },
+      });
+    }
+
+    res.json({ message: 'Watering log deleted successfully' });
+  } catch (error) {
+    console.error('Delete watering log error:', error);
+    res.status(500).json({ error: 'Failed to delete watering log' });
+  }
+};
