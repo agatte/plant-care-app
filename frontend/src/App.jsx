@@ -1,11 +1,4 @@
 import { useEffect } from 'react';
-import { checkVersion } from './utils/version';
-
-function App() {
-  useEffect(() => {
-    checkVersion();
-  }, []);
-
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -16,8 +9,13 @@ import VerifyEmail from './pages/VerifyEmail';
 import Dashboard from './pages/Dashboard';
 import AddPlant from './pages/AddPlant';
 import PlantDetail from './pages/PlantDetail';
+import { checkVersion } from './utils/version';
 
 function App() {
+  useEffect(() => {
+    checkVersion();
+  }, []);
+
   return (
     <ThemeProvider>
       <AuthProvider>
@@ -59,4 +57,3 @@ function App() {
 }
 
 export default App;
-}
