@@ -449,36 +449,43 @@ export const deleteWateringLog = async (req, res) => {
     });
 
     // Recalculate next watering date based on remaining logs
-    const remainingLogs = await prisma.wateringLog.findMany({
-      where: { plantId: id },
-      orderBy: { wateredAt: 'desc' },
-      take: 1,
-    });
+    try {
+      const remainingLogs = await prisma.wateringLog.findMany({
+        where: { plantId: id },
+        orderBy: { wateredAt: 'desc' },
+        take: 1,
+      });
 
-    if (remainingLogs.length > 0) {
-      // Get weather for updated calculation
-      const weather = await getCurrentWeather(req.user.location);
-      const temperature = weather?.temperature || null;
+      let nextWateringDate;
 
-      const nextWateringDate = calculateNextWatering(
-        plant.wateringFrequency,
-        remainingLogs[0].wateredAt,
-        temperature
-      );
+      if (remainingLogs.length > 0) {
+        // Get weather for updated calculation (but don't fail if weather unavailable)
+        let temperature = null;
+        try {
+          const weather = await getCurrentWeather(req.user.location);
+          temperature = weather?.temperature || null;
+        } catch (weatherError) {
+          console.warn('Weather fetch failed during delete, using null temperature:', weatherError.message);
+        }
+
+        nextWateringDate = calculateNextWatering(
+          plant.wateringFrequency,
+          remainingLogs[0].wateredAt,
+          temperature
+        );
+      } else {
+        // No watering logs left, set next watering to original frequency from today
+        nextWateringDate = new Date();
+        nextWateringDate.setDate(nextWateringDate.getDate() + plant.wateringFrequency);
+      }
 
       await prisma.plant.update({
         where: { id },
         data: { nextWateringDate },
       });
-    } else {
-      // No watering logs left, set next watering to original frequency from today
-      const nextWateringDate = new Date();
-      nextWateringDate.setDate(nextWateringDate.getDate() + plant.wateringFrequency);
-
-      await prisma.plant.update({
-        where: { id },
-        data: { nextWateringDate },
-      });
+    } catch (recalcError) {
+      console.error('Error recalculating watering date after delete:', recalcError);
+      // Don't fail the whole operation - log was still deleted
     }
 
     res.json({ message: 'Watering log deleted successfully' });

@@ -1,3 +1,11 @@
+import { useEffect } from 'react';
+import { checkVersion } from './utils/version';
+
+function App() {
+  useEffect(() => {
+    checkVersion();
+  }, []);
+
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -51,3 +59,4 @@ function App() {
 }
 
 export default App;
+}
