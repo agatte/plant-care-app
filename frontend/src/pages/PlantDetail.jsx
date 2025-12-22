@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, MapPin, Sun, Calendar, Droplets, Camera, Trash2, Edit, X } from 'lucide-react';
+import { ArrowLeft, MapPin, Sun, Calendar, Droplets, Camera, Trash2, Edit, X, Lightbulb } from 'lucide-react';
 import api from '../utils/api';
+import { plantCareTips } from '../utils/plantCareTips';
 
 const PlantDetail = () => {
   const { id } = useParams();
@@ -12,6 +13,8 @@ const PlantDetail = () => {
   const [wateringLoading, setWateringLoading] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [customWateringDate, setCustomWateringDate] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     fetchPlant();
@@ -47,6 +50,44 @@ const PlantDetail = () => {
       setError(err.response?.data?.error || 'Failed to mark as watered');
     } finally {
       setWateringLoading(false);
+    }
+  };
+
+  const handlePhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setError('Please select an image file');
+      return;
+    }
+
+    // Validate file size (10MB max)
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Image must be less than 10MB');
+      return;
+    }
+
+    setUploadingPhoto(true);
+    setError('');
+
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+
+      await api.put(`/plants/${id}/photo`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      await fetchPlant();
+    } catch (err) {
+      console.error('Photo upload error:', err);
+      setError(err.response?.data?.error || 'Failed to upload photo');
+    } finally {
+      setUploadingPhoto(false);
     }
   };
 
@@ -130,9 +171,20 @@ const PlantDetail = () => {
                   <Camera className="w-16 h-16 text-gray-400 dark:text-gray-500" />
                 </div>
               )}
-              <button className="btn-secondary w-full mt-4">
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handlePhotoUpload}
+                accept="image/*"
+                className="hidden"
+              />
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingPhoto}
+                className="btn-secondary w-full mt-4 disabled:opacity-50"
+              >
                 <Camera className="w-5 h-5 mr-2" />
-                Change Photo
+                {uploadingPhoto ? 'Uploading...' : 'Change Photo'}
               </button>
             </div>
 
@@ -278,6 +330,66 @@ const PlantDetail = () => {
                 </p>
               </div>
             </div>
+
+            {/* Plant Care Tips */}
+            {(() => {
+              const plantType = plant.type.toLowerCase();
+              const tips = plantCareTips[plantType];
+              
+              if (tips) {
+                return (
+                  <div className="card">
+                    <div className="flex items-center mb-3">
+                      <Lightbulb className="w-5 h-5 text-yellow-600 dark:text-yellow-400 mr-2" />
+                      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                        Care Tips for {plant.type}
+                      </h2>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                        <p className="text-xs font-semibold text-blue-900 dark:text-blue-300 mb-1">💧 Watering</p>
+                        <p className="text-sm text-gray-700 dark:text-gray-300">{tips.watering}</p>
+                      </div>
+                      
+                      <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
+                        <p className="text-xs font-semibold text-yellow-900 dark:text-yellow-300 mb-1">☀️ Light</p>
+                        <p className="text-sm text-gray-700 dark:text-gray-300">{tips.light}</p>
+                      </div>
+                      
+                      {tips.commonIssues && tips.commonIssues.length > 0 && (
+                        <div className="p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800">
+                          <p className="text-xs font-semibold text-orange-900 dark:text-orange-300 mb-2">⚠️ Common Issues</p>
+                          <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-1">
+                            {tips.commonIssues.slice(0, 3).map((issue, index) => (
+                              <li key={index} className="flex items-start">
+                                <span className="mr-2">•</span>
+                                <span>{issue}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      
+                      {tips.tips && tips.tips.length > 0 && (
+                        <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                          <p className="text-xs font-semibold text-green-900 dark:text-green-300 mb-2">💡 Pro Tips</p>
+                          <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-1">
+                            {tips.tips.slice(0, 3).map((tip, index) => (
+                              <li key={index} className="flex items-start">
+                                <span className="mr-2">•</span>
+                                <span>{tip}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              }
+              return null;
+            })()}
 
             {plant.wateringLogs && plant.wateringLogs.length > 0 && (
               <div className="card">
