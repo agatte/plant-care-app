@@ -331,7 +331,7 @@ const PlantDetail = () => {
               </div>
             </div>
 
-           {/* Plant Care Tips */}
+            {/* Plant Care Tips */}
             {(() => {
               const plantType = plant.type.toLowerCase();
               const tips = plantCareTips[plantType];
