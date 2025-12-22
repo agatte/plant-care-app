@@ -494,3 +494,69 @@ export const deleteWateringLog = async (req, res) => {
     res.status(500).json({ error: 'Failed to delete watering log' });
   }
 };
+
+// Update plant photo
+export const updatePlantPhoto = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Verify ownership
+    const plant = await prisma.plant.findFirst({
+      where: { id, userId: req.user.id },
+    });
+
+    if (!plant) {
+      return res.status(404).json({ error: 'Plant not found' });
+    }
+
+    // Check if image was uploaded
+    if (!req.files || !req.files.image) {
+      return res.status(400).json({ error: 'No image provided' });
+    }
+
+    const image = req.files.image;
+
+    // Validate file type
+    if (!image.mimetype.startsWith('image/')) {
+      return res.status(400).json({ error: 'File must be an image' });
+    }
+
+    // Validate file size (10MB max)
+    if (image.size > 10 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Image must be less than 10MB' });
+    }
+
+    // Upload to Cloudinary
+    const result = await cloudinary.uploader.upload(image.tempFilePath, {
+      folder: 'plant-care',
+      transformation: [
+        { width: 800, height: 800, crop: 'limit' },
+        { quality: 'auto' },
+      ],
+    });
+
+    // Update plant with new image URL
+    const updatedPlant = await prisma.plant.update({
+      where: { id },
+      data: { imageUrl: result.secure_url },
+      include: {
+        wateringLogs: {
+          orderBy: { wateredAt: 'desc' },
+          take: 5,
+        },
+        healthChecks: {
+          orderBy: { analyzedAt: 'desc' },
+          take: 3,
+        },
+      },
+    });
+
+    res.json({
+      message: 'Photo updated successfully',
+      plant: updatedPlant,
+    });
+  } catch (error) {
+    console.error('Update photo error:', error);
+    res.status(500).json({ error: 'Failed to update photo' });
+  }
+};
