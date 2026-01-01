@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, MapPin, Sun, Calendar, Droplets, Camera, Trash2, Edit, X, Lightbulb } from 'lucide-react';
 import api from '../utils/api';
 import { plantCareTips } from '../utils/plantCareTips';
+import PlantStatistics from '../components/PlantStatistics';
 
 const PlantDetail = () => {
   const { id } = useParams();
@@ -595,6 +596,9 @@ const PlantDetail = () => {
               </div>
             )}
           </div>
+
+          {/* Plant Statistics */}
+          <PlantStatistics plant={plant} />
 
           {/* Recent Health Checks */}
           {plant.healthChecks && plant.healthChecks.length > 0 && (
