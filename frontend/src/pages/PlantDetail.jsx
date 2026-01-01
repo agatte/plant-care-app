@@ -14,7 +14,11 @@ const PlantDetail = () => {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [customWateringDate, setCustomWateringDate] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [analyzingHealth, setAnalyzingHealth] = useState(false);
+  const [showHealthAnalysis, setShowHealthAnalysis] = useState(false);
+  const [healthAnalysisResult, setHealthAnalysisResult] = useState(null);
   const fileInputRef = useRef(null);
+  const healthImageInputRef = useRef(null);
 
   useEffect(() => {
     fetchPlant();
@@ -91,6 +95,51 @@ const PlantDetail = () => {
     }
   };
 
+  const handleHealthAnalysis = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setError('Please select an image file');
+      return;
+    }
+
+    // Validate file size (10MB max)
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Image must be less than 10MB');
+      return;
+    }
+
+    setAnalyzingHealth(true);
+    setError('');
+    setHealthAnalysisResult(null);
+
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const response = await api.post(`/plants/${id}/analyze`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      setHealthAnalysisResult(response.data.healthCheck);
+      setShowHealthAnalysis(true);
+      await fetchPlant(); // Refresh to show new health check
+    } catch (err) {
+      console.error('Health analysis error:', err);
+      setError(err.response?.data?.error || 'Failed to analyze plant health');
+    } finally {
+      setAnalyzingHealth(false);
+      // Reset the file input
+      if (healthImageInputRef.current) {
+        healthImageInputRef.current.value = '';
+      }
+    }
+  };
+
   const handleDelete = async () => {
     if (!window.confirm(`Are you sure you want to delete ${plant.name}?`)) {
       return;
@@ -154,6 +203,101 @@ const PlantDetail = () => {
         {error && (
           <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg mb-6">
             {error}
+          </div>
+        )}
+
+        {/* Health Analysis Results Modal */}
+        {showHealthAnalysis && healthAnalysisResult && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white dark:bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                    🏥 Health Analysis Results
+                  </h2>
+                  <button
+                    onClick={() => setShowHealthAnalysis(false)}
+                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                  >
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+
+                {/* Analysis Image */}
+                {healthAnalysisResult.imageUrl && (
+                  <img
+                    src={healthAnalysisResult.imageUrl}
+                    alt="Plant health analysis"
+                    className="w-full h-64 object-cover rounded-lg mb-4"
+                  />
+                )}
+
+                {/* Status Badge */}
+                <div className="mb-4">
+                  <span
+                    className={`inline-block px-4 py-2 rounded-full text-sm font-semibold ${
+                      healthAnalysisResult.status === 'Healthy'
+                        ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                        : healthAnalysisResult.status === 'Needs Attention'
+                        ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400'
+                        : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+                    }`}
+                  >
+                    {healthAnalysisResult.status}
+                  </span>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                    Analyzed on {new Date(healthAnalysisResult.analyzedAt).toLocaleDateString()}
+                  </p>
+                </div>
+
+                {/* Issues Found */}
+                {healthAnalysisResult.issues && healthAnalysisResult.issues.length > 0 && (
+                  <div className="mb-4">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center">
+                      <span className="text-orange-600 dark:text-orange-400 mr-2">⚠️</span>
+                      Issues Detected
+                    </h3>
+                    <ul className="space-y-2">
+                      {healthAnalysisResult.issues.map((issue, index) => (
+                        <li
+                          key={index}
+                          className="p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800"
+                        >
+                          <p className="text-sm text-gray-700 dark:text-gray-300">{issue}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Recommendations */}
+                {healthAnalysisResult.recommendations && healthAnalysisResult.recommendations.length > 0 && (
+                  <div className="mb-4">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center">
+                      <span className="text-green-600 dark:text-green-400 mr-2">💡</span>
+                      Recommendations
+                    </h3>
+                    <ul className="space-y-2">
+                      {healthAnalysisResult.recommendations.map((rec, index) => (
+                        <li
+                          key={index}
+                          className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800"
+                        >
+                          <p className="text-sm text-gray-700 dark:text-gray-300">{rec}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <button
+                  onClick={() => setShowHealthAnalysis(false)}
+                  className="btn-primary w-full"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -243,9 +387,20 @@ const PlantDetail = () => {
                 </div>
               )}
 
-              <button className="btn-secondary w-full">
+              <input
+                type="file"
+                ref={healthImageInputRef}
+                onChange={handleHealthAnalysis}
+                accept="image/*"
+                className="hidden"
+              />
+              <button
+                onClick={() => healthImageInputRef.current?.click()}
+                disabled={analyzingHealth}
+                className="btn-secondary w-full disabled:opacity-50"
+              >
                 <Camera className="w-5 h-5 mr-2" />
-                Analyze Health
+                {analyzingHealth ? 'Analyzing...' : 'Analyze Health'}
               </button>
             </div>
           </div>
