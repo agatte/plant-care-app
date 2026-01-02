@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Droplet, AlertCircle, CheckCircle, Leaf, Moon, Sun, Settings, Search, X, Filter, SlidersHorizontal } from 'lucide-react';
+import { Plus, Droplet, AlertCircle, CheckCircle, Leaf, Moon, Sun, Settings, Search, X, Filter, SlidersHorizontal, TrendingUp } from 'lucide-react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -8,6 +8,7 @@ import PlantCard from '../components/PlantCard';
 import WeatherWidget from '../components/WeatherWidget';
 import EmailVerificationBanner from '../components/EmailVerificationBanner';
 import NotificationSettings from '../components/NotificationSettings';
+import EnhancedStatistics from '../components/EnhancedStatistics';
 import notificationService from '../utils/notificationService';
 
 const Dashboard = () => {
@@ -15,6 +16,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [showStatistics, setShowStatistics] = useState(false);
   
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
@@ -211,6 +213,18 @@ const Dashboard = () => {
               </button>
 
               <button
+                onClick={() => setShowStatistics(!showStatistics)}
+                className={`p-2 rounded-lg transition-colors ${
+                  showStatistics
+                    ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400'
+                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
+                }`}
+                title="View Statistics"
+              >
+                <TrendingUp className="w-5 h-5" />
+              </button>
+
+              <button
                 onClick={() => setShowSettings(!showSettings)}
                 className="p-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                 title="Notification Settings"
@@ -234,6 +248,13 @@ const Dashboard = () => {
         {showSettings && (
           <div className="mb-6">
             <NotificationSettings />
+          </div>
+        )}
+
+        {/* Enhanced Statistics (collapsible) */}
+        {showStatistics && (
+          <div className="mb-6">
+            <EnhancedStatistics plants={plants} />
           </div>
         )}
 
