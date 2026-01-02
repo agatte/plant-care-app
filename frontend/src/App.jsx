@@ -9,6 +9,7 @@ import VerifyEmail from './pages/VerifyEmail';
 import Dashboard from './pages/Dashboard';
 import AddPlant from './pages/AddPlant';
 import PlantDetail from './pages/PlantDetail';
+import EditPlant from './pages/EditPlant';
 import { checkVersion } from './utils/version';
 
 function App() {
@@ -41,10 +42,18 @@ function App() {
               }
             />
             <Route
-              path="/plant/:id"
+              path="/plants/:id"
               element={
                 <PrivateRoute>
                   <PlantDetail />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/plants/:id/edit"
+              element={
+                <PrivateRoute>
+                  <EditPlant />
                 </PrivateRoute>
               }
             />
