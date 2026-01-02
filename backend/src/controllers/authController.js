@@ -292,3 +292,50 @@ export const updateProfile = async (req, res) => {
     res.status(500).json({ error: 'Failed to update profile' });
   }
 };
+
+export const updateNotificationSettings = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { emailNotifications, notificationTime, notificationFrequency } = req.body;
+
+    // Validate inputs
+    if (typeof emailNotifications !== 'boolean') {
+      return res.status(400).json({ error: 'Invalid emailNotifications value' });
+    }
+
+    if (notificationTime !== undefined && (notificationTime < 0 || notificationTime > 23)) {
+      return res.status(400).json({ error: 'Invalid notification time (must be 0-23)' });
+    }
+
+    if (notificationFrequency && !['daily', 'weekly', 'off'].includes(notificationFrequency)) {
+      return res.status(400).json({ error: 'Invalid notification frequency' });
+    }
+
+    // Update user settings
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        emailNotifications,
+        notificationTime: notificationTime ?? 9,
+        notificationFrequency: notificationFrequency ?? 'daily',
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        emailNotifications: true,
+        notificationTime: true,
+        notificationFrequency: true,
+      },
+    });
+
+    res.json({
+      message: 'Notification settings updated successfully',
+      user,
+    });
+  } catch (error) {
+    console.error('Update notification settings error:', error);
+    res.status(500).json({ error: 'Failed to update notification settings' });
+  }
+};
+

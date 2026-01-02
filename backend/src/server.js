@@ -6,7 +6,7 @@ import dotenv from 'dotenv';
 import authRoutes from './routes/authRoutes.js';
 import plantRoutes from './routes/plantRoutes.js';
 import weatherRoutes from './routes/weatherRoutes.js';
-import notificationRoutes from './routes/notificationRoutes.js';
+import cronRoutes from './routes/cronRoutes.js';
 
 dotenv.config();
 
@@ -33,7 +33,7 @@ app.use(fileUpload({
 app.use('/api/auth', authRoutes);
 app.use('/api/plants', plantRoutes);
 app.use('/api/weather', weatherRoutes);
-app.use('/api/notifications', notificationRoutes);
+app.use('/api/cron', cronRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
@@ -52,6 +52,6 @@ app.use((req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🌱 Server running on port ${PORT}`);
-  console.log(`📡 Environment: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`ðŸŒ± Server running on port ${PORT}`);
+  console.log(`ðŸ“¡ Environment: ${process.env.NODE_ENV || 'development'}`);
 });
