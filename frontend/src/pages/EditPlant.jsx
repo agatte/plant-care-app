@@ -72,17 +72,13 @@ const EditPlant = () => {
     notes: '',
   });
 
-  console.log('EditPlant mounted, plant ID:', id);
-
   useEffect(() => {
     fetchPlant();
   }, [id]);
 
   const fetchPlant = async () => {
-    console.log('Fetching plant data for ID:', id);
     try {
       const response = await api.get(`/plants/${id}`);
-      console.log('Plant data received:', response.data);
       const plant = response.data;
       
       // Pre-fill form with existing data
@@ -98,11 +94,9 @@ const EditPlant = () => {
         notes: plant.notes || '',
       });
       
-      console.log('Form data set successfully');
       setLoading(false);
     } catch (err) {
-      console.error('Fetch plant error:', err);
-      console.error('Error details:', err.response?.data);
+      console.error('Failed to load plant:', err);
       setError('Failed to load plant details');
       setLoading(false);
     }
