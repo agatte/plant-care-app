@@ -637,6 +637,7 @@ const PlantDetail = () => {
                         </div>
                       )}
                     </div>
+                    </div>
                 );
               }
               return null;
