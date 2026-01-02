@@ -29,7 +29,8 @@
     "express-fileupload": "^1.4.3",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
-    "resend": "^6.6.0"
+    "resend": "^6.6.0",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "nodemon": "^3.0.2",

@@ -1,5 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// This is your Prisma schema file
 
 generator client {
   provider = "prisma-client-js"
@@ -11,60 +10,79 @@ datasource db {
 }
 
 model User {
-  id                    String   @id @default(uuid())
-  email                 String   @unique
-  password              String
-  name                  String
-  location              String?  // City/state for weather context
-  emailVerified         Boolean  @default(false)
-  verificationToken     String?  @unique
-  verificationExpires   DateTime?
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
-  plants                Plant[]
+  id                String             @id @default(uuid())
+  email             String             @unique
+  password          String
+  name              String?
+  location          String?
+  emailVerified     Boolean            @default(false)
+  verificationToken String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  plants            Plant[]
+  pushSubscriptions PushSubscription[] // NEW
+
+  @@map("users")
 }
 
 model Plant {
-  id              String         @id @default(uuid())
-  name            String
-  type            String         // e.g., "Pothos", "Snake Plant"
-  imageUrl        String?        // Cloudinary URL for highlight photo
-  potSize         String         // e.g., "Small (4-6 inches)", "Medium (6-8 inches)", "Large (8+ inches)"
-  location        String         // e.g., "Bright window", "Low light corner"
-  lightLevel      String         // e.g., "Direct sunlight", "Bright indirect", "Low light"
-  acquisitionDate DateTime       @default(now())
-  nextWateringDate DateTime?
-  wateringFrequency Int?         // Days between watering
-  notes           String?
-  userId          String
-  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  wateringLogs    WateringLog[]
-  healthChecks    HealthCheck[]
+  id                 String         @id @default(uuid())
+  userId             String
+  name               String
+  type               String
+  potSize            String
+  location           String
+  lightLevel         String
+  imageUrl           String?
+  notes              String?
+  wateringFrequency  Int            // in days
+  nextWateringDate   DateTime
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  user               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wateringLogs       WateringLog[]
+  healthChecks       HealthCheck[]
 
-  @@index([userId])
+  @@map("plants")
 }
 
 model WateringLog {
-  id        String   @id @default(uuid())
-  plantId   String
-  plant     Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
-  wateredAt DateTime @default(now())
-  notes     String?
-  
-  @@index([plantId])
+  id          String   @id @default(uuid())
+  plantId     String
+  wateredAt   DateTime
+  notes       String?
+  temperature Float?
+  createdAt   DateTime @default(now())
+  plant       Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
+
+  @@map("watering_logs")
 }
 
 model HealthCheck {
-  id          String   @id @default(uuid())
-  plantId     String
-  plant       Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
-  imageUrl    String?  // Temporary analysis image
-  status      String   // e.g., "Healthy", "Needs Attention", "Critical"
-  issues      String[] // Array of detected issues
-  recommendations String[] // Array of AI recommendations
-  analyzedAt  DateTime @default(now())
-  
-  @@index([plantId])
+  id              String   @id @default(uuid())
+  plantId         String
+  imageUrl        String?
+  status          String   // Healthy, Needs Attention, Critical
+  issues          String[] // Array of issues found
+  recommendations String[] // Array of recommendations
+  analyzedAt      DateTime @default(now())
+  createdAt       DateTime @default(now())
+  plant           Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
+
+  @@map("health_checks")
+}
+
+// NEW MODEL for push notifications
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  endpoint  String
+  auth      String
+  p256dh    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, endpoint])
+  @@map("push_subscriptions")
 }
