@@ -239,7 +239,7 @@ const PlantDetail = () => {
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                    ðŸ¥ Health Analysis Results
+                    🏥 Health Analysis Results
                   </h2>
                   <button
                     onClick={() => setShowHealthAnalysis(false)}
@@ -300,7 +300,7 @@ const PlantDetail = () => {
                 {healthAnalysisResult.recommendations && healthAnalysisResult.recommendations.length > 0 && (
                   <div className="mb-4">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center">
-                      <span className="text-green-600 dark:text-green-400 mr-2">ðŸ’¡</span>
+                      <span className="text-green-600 dark:text-green-400 mr-2">💡</span>
                       Recommendations
                     </h3>
                     <ul className="space-y-2">
@@ -600,18 +600,18 @@ const PlantDetail = () => {
                     
                     <div className="space-y-3">
                       <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                        <p className="text-xs font-semibold text-blue-900 dark:text-blue-300 mb-1">ðŸ’§ Watering</p>
+                        <p className="text-xs font-semibold text-blue-900 dark:text-blue-300 mb-1">💧 Watering</p>
                         <p className="text-sm text-gray-700 dark:text-gray-300">{tips.watering}</p>
                       </div>
                       
                       <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
-                        <p className="text-xs font-semibold text-yellow-900 dark:text-yellow-300 mb-1">â˜€ï¸ Light</p>
+                        <p className="text-xs font-semibold text-yellow-900 dark:text-yellow-300 mb-1">☀️ Light</p>
                         <p className="text-sm text-gray-700 dark:text-gray-300">{tips.light}</p>
                       </div>
                       
                       {tips.commonIssues && tips.commonIssues.length > 0 && (
                         <div className="p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800">
-                          <p className="text-xs font-semibold text-orange-900 dark:text-orange-300 mb-2">âš ï¸ Common Issues</p>
+                          <p className="text-xs font-semibold text-orange-900 dark:text-orange-300 mb-2">⚠️ Common Issues</p>
                           <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-1">
                             {tips.commonIssues.slice(0, 2).map((issue, index) => (
                               <li key={index} className="flex items-start">
@@ -625,7 +625,7 @@ const PlantDetail = () => {
                       
                       {tips.tips && tips.tips.length > 0 && (
                         <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
-                          <p className="text-xs font-semibold text-green-900 dark:text-green-300 mb-2">ðŸ’¡ Pro Tips</p>
+                          <p className="text-xs font-semibold text-green-900 dark:text-green-300 mb-2">💡 Pro Tips</p>
                           <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-1">
                             {tips.tips.slice(0, 2).map((tip, index) => (
                               <li key={index} className="flex items-start">
@@ -719,7 +719,7 @@ const PlantDetail = () => {
                       <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
                         {check.issues.slice(0, 2).map((issue, i) => (
                           <li key={i} className="flex items-start">
-                            <span className="mr-1">â€¢</span>
+                            <span className="mr-1">•</span>
                             <span>{issue}</span>
                           </li>
                         ))}
