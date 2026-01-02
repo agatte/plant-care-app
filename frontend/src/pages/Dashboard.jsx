@@ -53,6 +53,15 @@ const Dashboard = () => {
     try {
       const response = await api.get('/plants');
       const plantsData = response.data;
+      
+      // Safety check
+      if (!Array.isArray(plantsData)) {
+        console.error('Invalid plants data:', plantsData);
+        setPlants([]);
+        setLoading(false);
+        return;
+      }
+      
       setPlants(plantsData);
       
       // Calculate stats
@@ -72,6 +81,7 @@ const Dashboard = () => {
       setLoading(false);
     } catch (error) {
       console.error('Error fetching plants:', error);
+      setPlants([]); // Set empty array on error
       setLoading(false);
     }
   };

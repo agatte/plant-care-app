@@ -1,11 +1,29 @@
 import { useState, useEffect, useMemo } from 'react';
 import { TrendingUp, Award, Droplet, Calendar, Target, Flame, Star, Trophy } from 'lucide-react';
 
-const EnhancedStatistics = ({ plants }) => {
+const EnhancedStatistics = ({ plants = [] }) => {
   const [selectedPeriod, setSelectedPeriod] = useState('week'); // week, month, all
 
   // Calculate comprehensive statistics
   const stats = useMemo(() => {
+    // Safety check
+    if (!Array.isArray(plants) || plants.length === 0) {
+      return {
+        totalPlants: 0,
+        totalWaterings: 0,
+        needsWatering: 0,
+        overduePlants: 0,
+        currentStreak: 0,
+        longestStreak: 0,
+        last7Days: [],
+        weekSuccessRate: 0,
+        topWateredPlants: [],
+        avgWateringFrequency: 0,
+        avgDaysCaring: 0,
+        achievements: [],
+      };
+    }
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
