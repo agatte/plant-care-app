@@ -239,7 +239,7 @@ const PlantDetail = () => {
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                    ðŸ¥ Health Analysis Results
+                    🏥 Health Analysis Results
                   </h2>
                   <button
                     onClick={() => setShowHealthAnalysis(false)}
@@ -280,7 +280,7 @@ const PlantDetail = () => {
                 {healthAnalysisResult.issues && healthAnalysisResult.issues.length > 0 && (
                   <div className="mb-4">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center">
-                      <span className="text-orange-600 dark:text-orange-400 mr-2">âš ï¸</span>
+                      <span className="text-orange-600 dark:text-orange-400 mr-2">⚠️</span>
                       Issues Detected
                     </h3>
                     <ul className="space-y-2">
@@ -300,7 +300,7 @@ const PlantDetail = () => {
                 {healthAnalysisResult.recommendations && healthAnalysisResult.recommendations.length > 0 && (
                   <div className="mb-4">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center">
-                      <span className="text-green-600 dark:text-green-400 mr-2">ðŸ’¡</span>
+                      <span className="text-green-600 dark:text-green-400 mr-2">💡</span>
                       Recommendations
                     </h3>
                     <ul className="space-y-2">
@@ -718,7 +718,7 @@ const PlantDetail = () => {
                       <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
                         {check.issues.slice(0, 2).map((issue, i) => (
                           <li key={i} className="flex items-start">
-                            <span className="mr-1">â€¢</span>
+                            <span className="mr-1">•</span>
                             <span>{issue}</span>
                           </li>
                         ))}
