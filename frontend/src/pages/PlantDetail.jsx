@@ -239,7 +239,7 @@ const PlantDetail = () => {
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                    🏥 Health Analysis Results
+                    ðŸ¥ Health Analysis Results
                   </h2>
                   <button
                     onClick={() => setShowHealthAnalysis(false)}
@@ -280,7 +280,7 @@ const PlantDetail = () => {
                 {healthAnalysisResult.issues && healthAnalysisResult.issues.length > 0 && (
                   <div className="mb-4">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center">
-                      <span className="text-orange-600 dark:text-orange-400 mr-2">⚠️</span>
+                      <span className="text-orange-600 dark:text-orange-400 mr-2">âš ï¸</span>
                       Issues Detected
                     </h3>
                     <ul className="space-y-2">
@@ -300,7 +300,7 @@ const PlantDetail = () => {
                 {healthAnalysisResult.recommendations && healthAnalysisResult.recommendations.length > 0 && (
                   <div className="mb-4">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center">
-                      <span className="text-green-600 dark:text-green-400 mr-2">💡</span>
+                      <span className="text-green-600 dark:text-green-400 mr-2">ðŸ’¡</span>
                       Recommendations
                     </h3>
                     <ul className="space-y-2">
@@ -400,7 +400,7 @@ const PlantDetail = () => {
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadingPhoto}
-                className="btn-secondary w-full mt-4 disabled:opacity-50"
+                className="btn-secondary w-full mt-4 disabled:opacity-50 flex items-center justify-center"
               >
                 <Camera className="w-5 h-5 mr-2" />
                 {uploadingPhoto ? 'Uploading...' : 'Change Photo'}
@@ -510,7 +510,7 @@ const PlantDetail = () => {
                 <button
                   onClick={() => healthImageInputRef.current?.click()}
                   disabled={analyzingHealth}
-                  className="w-full btn-secondary disabled:opacity-50"
+                  className="w-full btn-secondary disabled:opacity-50 flex items-center justify-center"
                 >
                   <Camera className="w-5 h-5 mr-2" />
                   {analyzingHealth ? 'Analyzing...' : 'Analyze Health'}
@@ -549,7 +549,7 @@ const PlantDetail = () => {
                           
                           <button
                             onClick={() => setShowLightMeter(true)}
-                            className="w-full btn-secondary text-sm"
+                            className="w-full btn-secondary text-sm flex items-center justify-center"
                           >
                             Remeasure Light
                           </button>
@@ -561,7 +561,7 @@ const PlantDetail = () => {
                           </p>
                           <button
                             onClick={() => setShowLightMeter(true)}
-                            className="w-full btn-primary"
+                            className="w-full btn-primary flex items-center justify-center"
                           >
                             <Sun className="w-5 h-5 mr-2" />
                             Measure Light
@@ -600,22 +600,22 @@ const PlantDetail = () => {
                     
                     <div className="space-y-3">
                       <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                        <p className="text-xs font-semibold text-blue-900 dark:text-blue-300 mb-1">💧 Watering</p>
+                        <p className="text-xs font-semibold text-blue-900 dark:text-blue-300 mb-1">ðŸ’§ Watering</p>
                         <p className="text-sm text-gray-700 dark:text-gray-300">{tips.watering}</p>
                       </div>
                       
                       <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
-                        <p className="text-xs font-semibold text-yellow-900 dark:text-yellow-300 mb-1">☀️ Light</p>
+                        <p className="text-xs font-semibold text-yellow-900 dark:text-yellow-300 mb-1">â˜€ï¸ Light</p>
                         <p className="text-sm text-gray-700 dark:text-gray-300">{tips.light}</p>
                       </div>
                       
                       {tips.commonIssues && tips.commonIssues.length > 0 && (
                         <div className="p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800">
-                          <p className="text-xs font-semibold text-orange-900 dark:text-orange-300 mb-2">⚠️ Common Issues</p>
+                          <p className="text-xs font-semibold text-orange-900 dark:text-orange-300 mb-2">âš ï¸ Common Issues</p>
                           <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-1">
                             {tips.commonIssues.slice(0, 2).map((issue, index) => (
                               <li key={index} className="flex items-start">
-                                <span className="mr-2">•</span>
+                                <span className="mr-2">â€¢</span>
                                 <span>{issue}</span>
                               </li>
                             ))}
@@ -625,11 +625,11 @@ const PlantDetail = () => {
                       
                       {tips.tips && tips.tips.length > 0 && (
                         <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
-                          <p className="text-xs font-semibold text-green-900 dark:text-green-300 mb-2">💡 Pro Tips</p>
+                          <p className="text-xs font-semibold text-green-900 dark:text-green-300 mb-2">ðŸ’¡ Pro Tips</p>
                           <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-1">
                             {tips.tips.slice(0, 2).map((tip, index) => (
                               <li key={index} className="flex items-start">
-                                <span className="mr-2">•</span>
+                                <span className="mr-2">â€¢</span>
                                 <span>{tip}</span>
                               </li>
                             ))}
@@ -719,7 +719,7 @@ const PlantDetail = () => {
                       <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
                         {check.issues.slice(0, 2).map((issue, i) => (
                           <li key={i} className="flex items-start">
-                            <span className="mr-1">•</span>
+                            <span className="mr-1">â€¢</span>
                             <span>{issue}</span>
                           </li>
                         ))}
