@@ -1,0 +1,297 @@
+═══════════════════════════════════════════════════════════════════════════════
+PLANT CARE APP - PROJECT STRUCTURE
+Version 1.0.9 - January 2, 2026
+═══════════════════════════════════════════════════════════════════════════════
+
+F:\plant-care-app\
+│
+├── backend/
+│   ├── src/
+│   │   ├── config/
+│   │   │   ├── cloudinary.js              # Cloudinary image upload configuration
+│   │   │   └── database.js                # Prisma database client
+│   │   │
+│   │   ├── controllers/
+│   │   │   ├── authController.js          # User auth (register, login, verify)
+│   │   │   ├── plantController.js         # Plant CRUD + watering + health + photo
+│   │   │   └── weatherController.js       # Weather data endpoints
+│   │   │
+│   │   ├── middleware/
+│   │   │   └── auth.js                    # JWT authentication middleware
+│   │   │
+│   │   ├── routes/
+│   │   │   ├── authRoutes.js              # /api/auth endpoints
+│   │   │   ├── plantRoutes.js             # /api/plants endpoints
+│   │   │   ├── weatherRoutes.js           # /api/weather endpoint
+│   │   │   └── notificationRoutes.js      # /api/notifications (push) ⭐ v1.0.8
+│   │   │
+│   │   ├── services/
+│   │   │   ├── aiService.js               # Claude AI + watering calculations
+│   │   │   ├── emailService.js            # Resend email verification
+│   │   │   └── weatherService.js          # OpenWeatherMap integration
+│   │   │
+│   │   └── server.js                      # Express server entry point
+│   │
+│   ├── prisma/
+│   │   ├── schema.prisma                  # Database schema (5 models)
+│   │   │                                  #   - User (with verificationExpires)
+│   │   │                                  #   - Plant
+│   │   │                                  #   - WateringLog
+│   │   │                                  #   - HealthCheck
+│   │   │                                  #   - PushSubscription ⭐ v1.0.8
+│   │   └── migrations/                    # Database migration files
+│   │       ├── 20260102020522_add_push_subscriptions/
+│   │       └── 20260102020613_add_verification_expires/
+│   │
+│   ├── package.json                       # Dependencies (includes web-push)
+│   ├── package-lock.json
+│   └── .env                               # Environment variables (NOT in git)
+│                                          #   Includes VAPID keys
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── EmailVerificationBanner.jsx   # Yellow banner for unverified
+│   │   │   ├── PlantCard.jsx                 # Card with date picker
+│   │   │   ├── PlantStatistics.jsx           # Charts & stats ⭐ v1.0.6
+│   │   │   ├── NotificationSettings.jsx      # Push toggle ⭐ v1.0.7
+│   │   │   ├── PrivateRoute.jsx              # Auth protection
+│   │   │   ├── ThemeToggle.jsx               # Dark mode
+│   │   │   └── WeatherWidget.jsx             # Weather display
+│   │   │
+│   │   ├── context/
+│   │   │   ├── AuthContext.jsx               # Global auth state
+│   │   │   └── ThemeContext.jsx              # Dark mode state
+│   │   │
+│   │   ├── pages/
+│   │   │   ├── AddPlant.jsx                  # 4-step wizard (24+ plants) ⭐ v1.0.9
+│   │   │   ├── Dashboard.jsx                 # Main dashboard + notifications
+│   │   │   ├── Login.jsx                     # Login with validation
+│   │   │   ├── PlantDetail.jsx               # Stats + tips + health + photo
+│   │   │   ├── Register.jsx                  # Registration + password validation
+│   │   │   └── VerifyEmail.jsx               # Email verification
+│   │   │
+│   │   ├── utils/
+│   │   │   ├── api.js                        # Axios instance
+│   │   │   ├── notificationService.js        # Service Worker + Push ⭐ v1.0.8
+│   │   │   ├── plantCareTips.js              # Care tips (24+ plants) ⭐ v1.0.9
+│   │   │   └── version.js                    # Cache busting (v1.0.9)
+│   │   │
+│   │   ├── App.jsx                           # Main app + routing + version check
+│   │   ├── index.css                         # Tailwind + custom styles
+│   │   └── main.jsx                          # React entry point
+│   │
+│   ├── public/
+│   │   ├── vite.svg                          # Vite logo
+│   │   └── service-worker.js                 # Background notifications ⭐ v1.0.8
+│   │
+│   ├── ios/                                  # Capacitor iOS project
+│   │   └── App/
+│   │       ├── App/                          # iOS app files
+│   │       ├── App.xcodeproj/                # Xcode project
+│   │       └── CapApp-SPM/                   # Swift Package Manager
+│   │
+│   ├── dist/                                 # Production build (generated)
+│   ├── node_modules/                         # Dependencies (not in git)
+│   │
+│   ├── capacitor.config.json                 # Capacitor config
+│   ├── index.html                            # HTML entry
+│   ├── package.json                          # Frontend dependencies
+│   ├── package-lock.json
+│   ├── postcss.config.js                     # PostCSS config
+│   ├── tailwind.config.js                    # Tailwind config
+│   ├── vite.config.js                        # Vite config
+│   └── .env.local                            # Local env vars (NOT in git)
+│
+├── .gitignore                                # Git ignore rules
+├── .env.example                              # Example environment variables
+├── PROJECT_STRUCTURE.txt                     # This file
+├── COMPLETE_PROJECT_CONTEXT.md               # Full project documentation
+├── SERVICE_WORKER_SETUP_GUIDE.md             # Push notification setup ⭐
+├── README.md                                 # Project README
+├── DEPLOYMENT.md                             # Deployment guide
+└── FEATURES.md                               # Feature list
+
+═══════════════════════════════════════════════════════════════════════════════
+KEY FEATURES BY VERSION
+═══════════════════════════════════════════════════════════════════════════════
+
+v1.0.9 (CURRENT - January 2, 2026)
+──────────────────────────────────
+✅ Expanded to 24+ plant types (ZZ Plant, Fiddle Leaf Fig, Aloe, Jade, etc.)
+✅ Added comprehensive care tips for new plants
+✅ Fixed database schema (verificationExpires field)
+✅ Production deployment stable
+
+v1.0.8 (January 2, 2026)
+────────────────────────
+✅ Service Worker for background tasks
+✅ True push notifications (browser can be closed)
+✅ Periodic background sync (every 24 hours)
+✅ Push subscription management (database)
+✅ VAPID authentication
+✅ Offline caching support
+
+v1.0.7 (January 1, 2026)
+────────────────────────
+✅ Browser notifications
+✅ Notification settings panel
+✅ Auto-check plants on dashboard
+
+v1.0.6 (January 1, 2026)
+────────────────────────
+✅ Plant statistics component
+✅ Watering frequency charts
+✅ Consistency scoring
+✅ Time range selector
+
+v1.0.5 (December 31, 2025)
+──────────────────────────
+✅ Photo upload route fixes
+✅ Route order corrections
+
+v1.0.2-1.0.4
+────────────
+✅ AI health analysis
+✅ Improved PlantDetail layout
+✅ Better responsive design
+
+v1.0.1
+──────
+✅ Version checking system
+✅ Plant care tips
+✅ Photo upload
+✅ Delete watering logs
+✅ Custom watering dates
+
+═══════════════════════════════════════════════════════════════════════════════
+SUPPORTED PLANT TYPES (24+)
+═══════════════════════════════════════════════════════════════════════════════
+
+1.  Pothos
+2.  Snake Plant
+3.  ZZ Plant ⭐ NEW
+4.  Spider Plant
+5.  Peace Lily
+6.  Monstera
+7.  Philodendron ⭐ NEW
+8.  Rubber Plant ⭐ NEW
+9.  Fiddle Leaf Fig ⭐ NEW
+10. Aloe Vera ⭐ NEW
+11. Jade Plant ⭐ NEW
+12. String of Pearls
+13. Bird of Paradise
+14. Calathea
+15. Prayer Plant
+16. Boston Fern
+17. Dracaena
+18. Chinese Evergreen
+19. Anthurium
+20. Bromeliad
+21. Succulent (generic)
+22. Cactus (generic)
+23. Fern (generic)
+24. Other (custom)
+
+⭐ = Added in v1.0.9 with full care tips
+
+═══════════════════════════════════════════════════════════════════════════════
+PRODUCTION INFORMATION
+═══════════════════════════════════════════════════════════════════════════════
+
+CURRENT VERSION: 1.0.9
+
+URLS:
+- Frontend: https://outstanding-commitment-production.up.railway.app
+- Backend:  https://plant-care-app-production-c265.up.railway.app
+
+DEPLOYMENT:
+- Platform: Railway
+- Auto-deploy: On git push to main
+- Services: PostgreSQL + Backend + Frontend
+
+REPOSITORY:
+- GitHub: https://github.com/agatte/plant-care-app
+- Branch: main
+- User: agatte
+
+ENVIRONMENTS:
+- Windows PC: F:\plant-care-app\ (primary development)
+- macOS: ~/plant-care-app (iOS development)
+
+═══════════════════════════════════════════════════════════════════════════════
+DEPLOYMENT WORKFLOW
+═══════════════════════════════════════════════════════════════════════════════
+
+1. Make changes locally (Windows)
+2. Update frontend/src/utils/version.js (increment version)
+3. Test locally if needed
+4. git add .
+5. git commit -m "descriptive message (vX.X.X)"
+6. git push origin main
+7. Railway auto-deploys (both services)
+8. Users auto-reload (version checking)
+
+REMEMBER: Always increment version.js before deploying!
+
+═══════════════════════════════════════════════════════════════════════════════
+IMPORTANT FILES
+═══════════════════════════════════════════════════════════════════════════════
+
+NOT IN GIT (.gitignore):
+- backend/.env (VAPID keys, API keys, DATABASE_URL)
+- frontend/.env.local (VITE_API_URL)
+- node_modules/
+- dist/
+- .DS_Store
+- *.log
+
+CRITICAL CONFIG:
+- backend/prisma/schema.prisma (5 models, includes PushSubscription)
+- frontend/src/utils/version.js (current: 1.0.9)
+- frontend/src/utils/plantCareTips.js (24+ plant types)
+- frontend/public/service-worker.js (background notifications)
+
+═══════════════════════════════════════════════════════════════════════════════
+NEXT FEATURES TO IMPLEMENT
+═══════════════════════════════════════════════════════════════════════════════
+
+High Priority:
+1. Test iOS app on physical iPhone
+2. Add edit plant UI (backend exists)
+3. Scheduled push notifications (daily cron job)
+
+Medium Priority:
+4. Add notes to watering logs
+5. Plant growth photo timeline
+6. Export watering history as PDF
+
+Future:
+7. Social features (share plants)
+8. Android app build
+9. Offline mode with data sync
+10. Home screen widgets (iOS/Android)
+11. More plant types (100+ goal)
+
+═══════════════════════════════════════════════════════════════════════════════
+DEVELOPER NOTES
+═══════════════════════════════════════════════════════════════════════════════
+
+- Version checking prevents cached code (auto-reload on version change)
+- Service Worker enables true background notifications
+- VAPID keys stored in Railway environment variables
+- Database migrations handled by Prisma automatically on Railway
+- All API routes protected by JWT authentication
+- Dark mode uses Tailwind's class-based system
+- Images stored on Cloudinary (not in database)
+- Email verification required for full access
+- Push subscriptions stored per-user in database
+
+═══════════════════════════════════════════════════════════════════════════════
+
+Last Updated: January 2, 2026
+Version: 1.0.9
+Developer: Anthony Gatte
+Email: anthonygatte@gmail.com
+
+🌱 Happy Plant Caring!

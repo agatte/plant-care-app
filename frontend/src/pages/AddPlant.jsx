@@ -4,8 +4,30 @@ import { ArrowLeft, Upload, Leaf } from 'lucide-react';
 import api from '../utils/api';
 
 const COMMON_PLANTS = [
-  'Pothos', 'Snake Plant', 'Spider Plant', 'Peace Lily', 'Monstera',
-  'Succulent', 'Cactus', 'Fern', 'Rubber Plant', 'Philodendron', 'Other'
+  'Pothos', 
+  'Snake Plant', 
+  'ZZ Plant',
+  'Spider Plant', 
+  'Peace Lily', 
+  'Monstera',
+  'Philodendron',
+  'Rubber Plant',
+  'Fiddle Leaf Fig',
+  'Aloe Vera',
+  'Jade Plant',
+  'String of Pearls',
+  'Bird of Paradise',
+  'Calathea',
+  'Prayer Plant',
+  'Boston Fern',
+  'Dracaena',
+  'Chinese Evergreen',
+  'Anthurium',
+  'Bromeliad',
+  'Succulent', 
+  'Cactus', 
+  'Fern',
+  'Other'
 ];
 
 const POT_SIZES = [
