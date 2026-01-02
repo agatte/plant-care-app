@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Upload, Leaf, Sun } from 'lucide-react';
+import { ArrowLeft, Upload, Leaf } from 'lucide-react';
 import api from '../utils/api';
-import LightMeter from '../components/LightMeter';
-import lightMeterService from '../utils/lightMeterService';
 
 const COMMON_PLANTS = [
   'Pothos', 
@@ -68,14 +66,11 @@ const AddPlant = () => {
     location: '',
     lightLevel: '',
     notes: '',
-    measuredLight: null, // NEW: Store measured light data
   });
   const [image, setImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [showLightMeter, setShowLightMeter] = useState(false);
-  const hasCameraSupport = lightMeterService.isCameraSupported();
   const navigate = useNavigate();
 
   const handleChange = (field, value) => {
@@ -95,15 +90,6 @@ const AddPlant = () => {
       };
       reader.readAsDataURL(file);
     }
-  };
-
-  const handleLightMeasurementComplete = (lightData) => {
-    setFormData({
-      ...formData,
-      lightLevel: lightData.lightLevel,
-      measuredLight: lightData,
-    });
-    setShowLightMeter(false);
   };
 
   const handleNext = () => {
@@ -130,9 +116,6 @@ const AddPlant = () => {
       submitData.append('location', formData.location);
       submitData.append('lightLevel', formData.lightLevel);
       if (formData.notes) submitData.append('notes', formData.notes);
-      if (formData.measuredLight) {
-        submitData.append('measuredLightData', JSON.stringify(formData.measuredLight));
-      }
       if (image) submitData.append('image', image);
 
       await api.post('/plants', submitData, {
@@ -321,87 +304,39 @@ const AddPlant = () => {
           {/* Step 3: Light Level */}
           {step === 3 && (
             <div className="space-y-6">
-              {!showLightMeter ? (
-                <div>
-                  <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                    How much light does it get?
-                  </h2>
+              <div>
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
+                  How much light does it get?
+                </h2>
 
-                  {/* Measure Light Button (Camera-enabled devices) */}
-                  {hasCameraSupport && (
-                    <div className="mb-6 p-4 bg-gradient-to-r from-primary-50 to-primary-100 dark:from-primary-900/20 dark:to-primary-800/20 rounded-lg border-2 border-primary-200 dark:border-primary-800">
-                      <div className="flex items-center justify-between mb-3">
-                        <div>
-                          <h3 className="font-semibold text-gray-900 dark:text-gray-100 flex items-center">
-                            <Sun className="w-5 h-5 text-primary-600 dark:text-primary-400 mr-2" />
-                            Measure Light Scientifically
-                          </h3>
-                          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                            Use your camera to measure actual light levels throughout the day
-                          </p>
-                        </div>
+                <div className="space-y-3">
+                  {LIGHT_LEVELS.map((level) => (
+                    <button
+                      key={level}
+                      onClick={() => handleChange('lightLevel', level)}
+                      className={`w-full p-4 text-left rounded-lg border-2 transition-colors ${
+                        formData.lightLevel === level
+                          ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-900 dark:text-primary-100'
+                          : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 dark:bg-gray-800'
+                      }`}
+                    >
+                      <div className="font-medium dark:text-gray-100">{level}</div>
+                      <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                        {level === 'Direct sunlight' && 'Gets direct sun for several hours per day'}
+                        {level === 'Bright indirect light' && 'Near a window but no direct sun'}
+                        {level === 'Medium light' && 'Some natural light but not near windows'}
+                        {level === 'Low light' && 'Away from windows, minimal natural light'}
                       </div>
-                      <button
-                        onClick={() => setShowLightMeter(true)}
-                        className="btn-primary w-full"
-                      >
-                        <Sun className="w-5 h-5 mr-2" />
-                        Measure Light
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Show selected measurement if available */}
-                  {formData.measuredLight && (
-                    <div className="mb-4 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-semibold text-green-900 dark:text-green-300">
-                          ✓ Light Measured
-                        </span>
-                        <button
-                          onClick={() => setShowLightMeter(true)}
-                          className="text-sm text-primary-600 dark:text-primary-400 hover:underline"
-                        >
-                          Remeasure
-                        </button>
-                      </div>
-                      <p className="text-sm text-gray-700 dark:text-gray-300">
-                        <strong>{formData.measuredLight.lightLevel}</strong>
-                        <br />
-                        Average: {formData.measuredLight.analysis.average.averageLux} lux
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="space-y-3">
-                    {LIGHT_LEVELS.map((level) => (
-                      <button
-                        key={level}
-                        onClick={() => handleChange('lightLevel', level)}
-                        className={`w-full p-4 text-left rounded-lg border-2 transition-colors ${
-                          formData.lightLevel === level
-                            ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-900 dark:text-primary-100'
-                            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 dark:bg-gray-800'
-                        }`}
-                      >
-                        <div className="font-medium dark:text-gray-100">{level}</div>
-                        <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                          {level === 'Direct sunlight' && 'Gets direct sun for several hours per day'}
-                          {level === 'Bright indirect light' && 'Near a window but no direct sun'}
-                          {level === 'Medium light' && 'Some natural light but not near windows'}
-                          {level === 'Low light' && 'Away from windows, minimal natural light'}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
+                    </button>
+                  ))}
                 </div>
-              ) : (
-                <LightMeter
-                  plantId={null}
-                  onComplete={handleLightMeasurementComplete}
-                  onCancel={() => setShowLightMeter(false)}
-                />
-              )}
+
+                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                  <p className="text-xs text-blue-900 dark:text-blue-300">
+                    💡 Tip: You can measure exact light levels from the plant detail page after adding it!
+                  </p>
+                </div>
+              </div>
             </div>
           )}
 
