@@ -10,17 +10,18 @@ datasource db {
 }
 
 model User {
-  id                String             @id @default(uuid())
-  email             String             @unique
-  password          String
-  name              String?
-  location          String?
-  emailVerified     Boolean            @default(false)
-  verificationToken String?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-  plants            Plant[]
-  pushSubscriptions PushSubscription[] // NEW
+  id                   String             @id @default(uuid())
+  email                String             @unique
+  password             String
+  name                 String?
+  location             String?
+  emailVerified        Boolean            @default(false)
+  verificationToken    String?
+  verificationExpires  DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  plants               Plant[]
+  pushSubscriptions    PushSubscription[]
 
   @@map("users")
 }
