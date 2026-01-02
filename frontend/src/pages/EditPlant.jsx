@@ -72,13 +72,17 @@ const EditPlant = () => {
     notes: '',
   });
 
+  console.log('EditPlant mounted, plant ID:', id);
+
   useEffect(() => {
     fetchPlant();
   }, [id]);
 
   const fetchPlant = async () => {
+    console.log('Fetching plant data for ID:', id);
     try {
       const response = await api.get(`/plants/${id}`);
+      console.log('Plant data received:', response.data);
       const plant = response.data;
       
       // Pre-fill form with existing data
@@ -94,9 +98,11 @@ const EditPlant = () => {
         notes: plant.notes || '',
       });
       
+      console.log('Form data set successfully');
       setLoading(false);
     } catch (err) {
       console.error('Fetch plant error:', err);
+      console.error('Error details:', err.response?.data);
       setError('Failed to load plant details');
       setLoading(false);
     }
@@ -173,7 +179,23 @@ const EditPlant = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-400">Loading plant details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error && !formData.name) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 dark:text-red-400 mb-4">{error}</p>
+          <button onClick={() => navigate(`/plants/${id}`)} className="btn-primary">
+            Back to Plant
+          </button>
+        </div>
       </div>
     );
   }

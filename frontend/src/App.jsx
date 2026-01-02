@@ -42,18 +42,18 @@ function App() {
               }
             />
             <Route
-              path="/plants/:id"
-              element={
-                <PrivateRoute>
-                  <PlantDetail />
-                </PrivateRoute>
-              }
-            />
-            <Route
               path="/plants/:id/edit"
               element={
                 <PrivateRoute>
                   <EditPlant />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/plants/:id"
+              element={
+                <PrivateRoute>
+                  <PlantDetail />
                 </PrivateRoute>
               }
             />
