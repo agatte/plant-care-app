@@ -33,6 +33,8 @@ npm-debug.log*
 # IDEs
 .vscode/
 .idea/
+.claude/
+CLAUDE.md
 *.swp
 
 # OS

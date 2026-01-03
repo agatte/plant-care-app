@@ -21,9 +21,10 @@ F:\plant-care-app\
 │   │   │
 │   │   ├── routes/
 │   │   │   ├── authRoutes.js              # /api/auth endpoints
+│   │   │   ├── cronRoutes.js              # Scheduled emails ⭐ v1.3.0
+│   │   │   ├── notificationRoutes.js      # /api/notifications (push) ⭐ v1.0.8
 │   │   │   ├── plantRoutes.js             # /api/plants endpoints
-│   │   │   ├── weatherRoutes.js           # /api/weather endpoint
-│   │   │   └── notificationRoutes.js      # /api/notifications (push) ⭐ v1.0.8
+│   │   │   └── weatherRoutes.js           # /api/weather endpoint
 │   │   │
 │   │   ├── services/
 │   │   │   ├── aiService.js               # Claude AI + watering calculations
@@ -52,12 +53,15 @@ F:\plant-care-app\
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── EmailVerificationBanner.jsx   # Yellow banner for unverified
-│   │   │   ├── PlantCard.jsx                 # Card with date picker
-│   │   │   ├── PlantStatistics.jsx           # Charts & stats ⭐ v1.0.6
+│   │   │   ├── EnhancedStatistics.jsx        # Stats dashboard ⭐ v1.4.0
+│   │   │   ├── LightMeter.jsx                # Light measurement ⭐ v1.1.0
 │   │   │   ├── NotificationSettings.jsx      # Push toggle ⭐ v1.0.7
+│   │   │   ├── NotificationSettingsModal.jsx # Push settings modal ⭐ v1.0.8
+│   │   │   ├── PlantCard.jsx                 # Card with date picker
+│   │   │   ├── PlantStatistics.jsx           # Charts & graphs ⭐ v1.0.6
 │   │   │   ├── PrivateRoute.jsx              # Auth protection
-│   │   │   ├── ThemeToggle.jsx               # Dark mode
-│   │   │   └── WeatherWidget.jsx             # Weather display
+│   │   │   ├── ThemeToggle.jsx               # Dark mode switch
+│   │   │   └── WeatherWidget.jsx             # Weather display ⭐ v1.0.5
 │   │   │
 │   │   ├── context/
 │   │   │   ├── AuthContext.jsx               # Global auth state
@@ -65,9 +69,10 @@ F:\plant-care-app\
 │   │   │
 │   │   ├── pages/
 │   │   │   ├── AddPlant.jsx                  # 4-step wizard (24+ plants) ⭐ v1.0.9
-│   │   │   ├── Dashboard.jsx                 # Main dashboard + notifications
+│   │   │   ├── Dashboard.jsx                 # Search/filter/stats ⭐ v1.3.0/v1.4.0
+│   │   │   ├── EditPlant.jsx                 # Edit plant UI ⭐ v1.2.0
 │   │   │   ├── Login.jsx                     # Login with validation
-│   │   │   ├── PlantDetail.jsx               # Stats + tips + health + photo
+│   │   │   ├── PlantDetail.jsx               # Health/history/tips + AI analysis
 │   │   │   ├── Register.jsx                  # Registration + password validation
 │   │   │   └── VerifyEmail.jsx               # Email verification
 │   │   │
@@ -119,45 +124,100 @@ KEY FEATURES BY VERSION
 v1.0.9 (CURRENT - January 2, 2026)
 ──────────────────────────────────
 ✅ Expanded to 24+ plant types (ZZ Plant, Fiddle Leaf Fig, Aloe, Jade, etc.)
-✅ Added comprehensive care tips for new plants
+✅ Added comprehensive care tips for all plant types
 ✅ Fixed database schema (verificationExpires field)
+✅ Bug fixes for plant card navigation
+✅ Email verification banner improvements
 ✅ Production deployment stable
 
-v1.0.8 (January 2, 2026)
-────────────────────────
+v1.4.0 (Enhanced Statistics Dashboard)
+───────────────────────────────────────
+✅ Achievement badges system (streak, success rate, milestones)
+✅ 4 key metric cards with streak tracking
+✅ 7-day watering calendar visualization
+✅ Top 5 most watered plants leaderboard
+✅ Quick insights (avg frequency, overdue count)
+✅ Watering success rate calculation
+✅ Longest streak tracking
+✅ Collapsible statistics panel
+✅ Color-coded metrics (orange/green/blue/purple)
+✅ Visual calendar with success indicators
+✅ Achievement badge display
+✅ Responsive grid layouts
+✅ Gamification elements (5 achievement types)
+
+v1.3.0 (Search, Filter & Email Notifications)
+──────────────────────────────────────────────
+✅ Real-time plant search by name, type, location
+✅ Advanced filters: status, location, light, type
+✅ Multiple sort options: next watering, overdue, name, date
+✅ Collapsible filter panel
+✅ Active filter count badges
+✅ Clear all filters button
+✅ Results count display
+✅ Empty state handling
+✅ Mobile responsive
+✅ Email notification system with cron jobs
+✅ Daily watering reminder emails
+✅ Weekly summary emails
+✅ Beautiful HTML email templates
+✅ Notification preferences (daily/weekly/off)
+✅ Customizable notification time (0-23 hours)
+
+v1.2.0 (Edit Plant Feature)
+───────────────────────────
+✅ Full edit plant UI
+✅ Edit all plant attributes
+✅ Change plant photos
+✅ Update watering schedules
+✅ Complete CRUD operations working
+✅ Form validation
+✅ Success/error handling
+
+v1.1.0 (Light Meter)
+────────────────────
+✅ Light meter component
+✅ Lux measurements
+✅ Light level guidance on plant detail page
+
+v1.0.8 (Background Push Notifications)
+───────────────────────────────────────
 ✅ Service Worker for background tasks
 ✅ True push notifications (browser can be closed)
 ✅ Periodic background sync (every 24 hours)
 ✅ Push subscription management (database)
 ✅ VAPID authentication
 ✅ Offline caching support
+✅ Settings modal
 
-v1.0.7 (January 1, 2026)
-────────────────────────
+v1.0.7 (Browser Notifications)
+──────────────────────────────
 ✅ Browser notifications
 ✅ Notification settings panel
 ✅ Auto-check plants on dashboard
 
-v1.0.6 (January 1, 2026)
-────────────────────────
+v1.0.6 (Statistics & Charts)
+────────────────────────────
 ✅ Plant statistics component
 ✅ Watering frequency charts
 ✅ Consistency scoring
 ✅ Time range selector
 
-v1.0.5 (December 31, 2025)
-──────────────────────────
+v1.0.5 (Weather Integration)
+────────────────────────────
 ✅ Photo upload route fixes
 ✅ Route order corrections
+✅ OpenWeatherMap integration
+✅ Weather widget
 
-v1.0.2-1.0.4
-────────────
-✅ AI health analysis
+v1.0.2-1.0.4 (AI Features)
+──────────────────────────
+✅ AI health analysis (Claude Vision)
 ✅ Improved PlantDetail layout
 ✅ Better responsive design
 
-v1.0.1
-──────
+v1.0.1 (Core Features)
+──────────────────────
 ✅ Version checking system
 ✅ Plant care tips
 ✅ Photo upload
@@ -257,35 +317,78 @@ NEXT FEATURES TO IMPLEMENT
 ═══════════════════════════════════════════════════════════════════════════════
 
 High Priority:
-1. Test iOS app on physical iPhone
-2. Add edit plant UI (backend exists)
-3. Scheduled push notifications (daily cron job)
+1. Test iOS app on physical iPhone (deploy to TestFlight)
+2. ✅ COMPLETED - Add edit plant UI (v1.2.0)
+3. ✅ COMPLETED - Enhanced statistics dashboard (v1.4.0)
+4. ✅ COMPLETED - Search and filter functionality (v1.3.0)
+5. ✅ COMPLETED - Email notification system (v1.3.0)
+6. Scheduled push notifications (daily cron job for push alerts)
 
 Medium Priority:
-4. Add notes to watering logs
-5. Plant growth photo timeline
-6. Export watering history as PDF
+7. Watering log notes UI (add notes field to watering logs interface)
+8. Plant growth photo timeline (track growth with dated photos)
+9. Export watering history as PDF (download reports)
+10. Plant categories/tags (custom organization system)
+11. Bulk actions (water multiple plants at once)
 
-Future:
-7. Social features (share plants)
-8. Android app build
-9. Offline mode with data sync
-10. Home screen widgets (iOS/Android)
-11. More plant types (100+ goal)
+Future Enhancements:
+12. Social features (share plants, community gardens)
+13. Android app build (Capacitor for Play Store)
+14. Enhanced offline mode (PWA with full data sync)
+15. Home screen widgets (iOS and Android widgets)
+16. 100+ plant types (expand comprehensive database)
+17. AI plant identification (identify unknown plants from photos)
+18. Community forums (user discussions, tips, Q&A)
+19. Premium features (subscription model with advanced analytics)
+20. Smart home integration (moisture sensors, automated watering)
+21. Multi-language support (internationalization)
 
 ═══════════════════════════════════════════════════════════════════════════════
 DEVELOPER NOTES
 ═══════════════════════════════════════════════════════════════════════════════
 
+Architecture & Performance:
 - Version checking prevents cached code (auto-reload on version change)
 - Service Worker enables true background notifications
+- Lazy loading for routes
+- Image optimization via Cloudinary
+- Database indexes on frequently queried fields
+- Debounced search inputs for better performance
+
+Security:
+- JWT tokens in localStorage
+- Passwords hashed with bcryptjs (10 rounds)
+- Email verification required for notifications
+- CORS configured for production domains
+- Environment variables never committed to git
+- All API routes protected by JWT authentication (except public auth routes)
 - VAPID keys stored in Railway environment variables
+
+Data Management:
 - Database migrations handled by Prisma automatically on Railway
-- All API routes protected by JWT authentication
-- Dark mode uses Tailwind's class-based system
 - Images stored on Cloudinary (not in database)
-- Email verification required for full access
 - Push subscriptions stored per-user in database
+- Cascade deletes configured for related data
+
+UI/UX:
+- Dark mode uses Tailwind's class-based system
+- Color-coded metrics: orange (water needed), green (healthy), blue (info), purple (special)
+- Smooth animations and transitions
+- Mobile-responsive grid layouts
+- Empty state handling
+- Loading states for async operations
+
+AI Integration:
+- Claude Sonnet 4 for health analysis (Vision API)
+- AI calculates watering schedules based on 5 factors
+- Weather data integrated from OpenWeatherMap
+- Smart watering recommendations
+
+Notifications:
+- Email notifications via Resend (daily/weekly cron jobs)
+- Push notifications via web-push (VAPID)
+- Service Worker periodic sync (every 24 hours)
+- User preferences stored in database
 
 ═══════════════════════════════════════════════════════════════════════════════
 
