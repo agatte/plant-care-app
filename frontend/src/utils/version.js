@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.4.1'; // Increment this with each deployment
+export const APP_VERSION = '1.4.2'; // Increment this with each deployment
 
 export const checkVersion = () => {
   const currentVersion = localStorage.getItem('app_version');
