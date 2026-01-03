@@ -4,7 +4,7 @@ export const plantCareTips = {
     watering: 'Water when top 1-2 inches of soil are dry. Pothos prefer slightly moist soil but tolerate some neglect.',
     light: 'Thrives in medium to bright indirect light, but tolerates low light. Avoid direct sunlight which can scorch leaves.',
     humidity: 'Average household humidity is fine. Tolerates dry air well.',
-    temperature: 'Prefers 65-85Â°F. Keep away from drafts and heating vents.',
+    temperature: 'Prefers 65-85°F. Keep away from drafts and heating vents.',
     soil: 'Well-draining potting mix. Can grow in water indefinitely.',
     fertilizer: 'Feed monthly during spring and summer with diluted liquid fertilizer.',
     commonIssues: [
@@ -25,7 +25,7 @@ export const plantCareTips = {
     watering: 'Water every 2-3 weeks. Allow soil to dry completely between waterings. Very drought-tolerant.',
     light: 'Tolerates low light but grows best in indirect bright light. Avoid direct sun.',
     humidity: 'Low humidity is fine. Does not need misting.',
-    temperature: 'Prefers 60-85Â°F. Very adaptable.',
+    temperature: 'Prefers 60-85°F. Very adaptable.',
     soil: 'Well-draining cactus or succulent mix.',
     fertilizer: 'Feed 2-3 times during growing season with diluted fertilizer.',
     commonIssues: [
@@ -46,7 +46,7 @@ export const plantCareTips = {
     watering: 'Water when top 2-3 inches of soil are dry. Likes consistently moist but not soggy soil.',
     light: 'Bright, indirect light is ideal. Can tolerate some direct morning sun.',
     humidity: 'Prefers 60%+ humidity. Mist regularly or use a humidifier.',
-    temperature: 'Prefers 65-85Â°F. Keep away from cold drafts.',
+    temperature: 'Prefers 65-85°F. Keep away from cold drafts.',
     soil: 'Rich, well-draining mix with peat moss or coco coir.',
     fertilizer: 'Feed monthly during spring and summer with balanced fertilizer.',
     commonIssues: [
@@ -67,7 +67,7 @@ export const plantCareTips = {
     watering: 'Water when top inch of soil is dry. Prefers evenly moist soil during growing season.',
     light: 'Bright, indirect light is best. Tolerates some shade.',
     humidity: 'Average humidity is fine. Tolerates dry air.',
-    temperature: 'Prefers 60-75Â°F. Tolerates temperature fluctuations.',
+    temperature: 'Prefers 60-75°F. Tolerates temperature fluctuations.',
     soil: 'Well-draining potting mix.',
     fertilizer: 'Feed monthly during spring and summer with diluted fertilizer.',
     commonIssues: [
@@ -88,7 +88,7 @@ export const plantCareTips = {
     watering: 'Water when leaves start to droop slightly. Prefers consistently moist soil.',
     light: 'Low to medium indirect light. Can tolerate low light well.',
     humidity: 'Prefers high humidity (50%+). Mist regularly.',
-    temperature: 'Prefers 65-80Â°F. Keep away from cold drafts.',
+    temperature: 'Prefers 65-80°F. Keep away from cold drafts.',
     soil: 'Rich, well-draining potting mix.',
     fertilizer: 'Feed every 6 weeks during growing season with diluted fertilizer.',
     commonIssues: [
@@ -109,7 +109,7 @@ export const plantCareTips = {
     watering: 'Water deeply but infrequently. Allow soil to dry completely between waterings.',
     light: 'Bright light with some direct sun. South or west-facing window is ideal.',
     humidity: 'Low humidity preferred. Does not need misting.',
-    temperature: 'Prefers 60-80Â°F. Can tolerate cooler temps.',
+    temperature: 'Prefers 60-80°F. Can tolerate cooler temps.',
     soil: 'Cactus or succulent mix with excellent drainage.',
     fertilizer: 'Feed 2-3 times during spring/summer with diluted cactus fertilizer.',
     commonIssues: [
@@ -130,7 +130,7 @@ export const plantCareTips = {
     watering: 'Water every 2-4 weeks in growing season, monthly in winter. Soil should dry completely.',
     light: 'Bright light with several hours of direct sun daily.',
     humidity: 'Low humidity preferred. Excellent for dry climates.',
-    temperature: 'Prefers 65-90Â°F during day, cooler at night.',
+    temperature: 'Prefers 65-90°F during day, cooler at night.',
     soil: 'Cactus mix with excellent drainage. Add perlite or sand.',
     fertilizer: 'Feed monthly during spring/summer with diluted cactus fertilizer.',
     commonIssues: [
@@ -151,7 +151,7 @@ export const plantCareTips = {
     watering: 'Keep soil consistently moist but not soggy. Water frequently, especially in warm weather.',
     light: 'Bright, indirect light. Avoid direct sun which can scorch leaves.',
     humidity: 'High humidity essential (60%+). Mist daily or use humidifier.',
-    temperature: 'Prefers 60-75Â°F. Avoid temperature extremes.',
+    temperature: 'Prefers 60-75°F. Avoid temperature extremes.',
     soil: 'Rich, well-draining mix with peat moss.',
     fertilizer: 'Feed monthly during growing season with diluted liquid fertilizer.',
     commonIssues: [
@@ -172,7 +172,7 @@ export const plantCareTips = {
     watering: 'Water when top inch of soil is dry. Prefers evenly moist soil but tolerates some dryness.',
     light: 'Bright, indirect light is ideal. Can tolerate some direct morning sun.',
     humidity: 'Moderate humidity (40-50%). Wipe leaves regularly.',
-    temperature: 'Prefers 60-75Â°F. Keep away from cold drafts.',
+    temperature: 'Prefers 60-75°F. Keep away from cold drafts.',
     soil: 'Well-draining potting mix.',
     fertilizer: 'Feed monthly during spring and summer with diluted fertilizer.',
     commonIssues: [
@@ -193,7 +193,7 @@ export const plantCareTips = {
     watering: 'Water when top inch of soil is dry. Prefers consistently moist but not soggy soil.',
     light: 'Medium to bright indirect light. Tolerates low light.',
     humidity: 'Prefers 50%+ humidity but adapts to average.',
-    temperature: 'Prefers 65-80Â°F. Keep away from cold drafts.',
+    temperature: 'Prefers 65-80°F. Keep away from cold drafts.',
     soil: 'Well-draining, rich potting mix.',
     fertilizer: 'Feed monthly during spring and summer with balanced fertilizer.',
     commonIssues: [
@@ -361,7 +361,7 @@ export const plantCareTips = {
     watering: 'Water when top inch of soil is dry. Most houseplants prefer evenly moist soil.',
     light: 'Most houseplants prefer bright, indirect light. Avoid direct midday sun.',
     humidity: 'Average household humidity (40-50%) is suitable for most plants.',
-    temperature: 'Most houseplants prefer 65-75Â°F. Avoid cold drafts and heating vents.',
+    temperature: 'Most houseplants prefer 65-75°F. Avoid cold drafts and heating vents.',
     soil: 'Use well-draining potting mix appropriate for your plant type.',
     fertilizer: 'Feed during growing season (spring/summer) with diluted fertilizer.',
     commonIssues: [
