@@ -37,6 +37,10 @@ npm-debug.log*
 CLAUDE.md
 *.swp
 
+# Project Documentation (Generated)
+COMPLETE_PROJECT_CONTEXT*.md
+PROJECT_STRUCTURE*.txt
+
 # OS
 .DS_Store
 Thumbs.db
