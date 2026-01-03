@@ -615,7 +615,7 @@ const PlantDetail = () => {
                           <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-1">
                             {tips.commonIssues.slice(0, 2).map((issue, index) => (
                               <li key={index} className="flex items-start">
-                                <span className="mr-2">â€¢</span>
+                                <span className="mr-2">•</span>
                                 <span>{issue}</span>
                               </li>
                             ))}
@@ -629,7 +629,7 @@ const PlantDetail = () => {
                           <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-1">
                             {tips.tips.slice(0, 2).map((tip, index) => (
                               <li key={index} className="flex items-start">
-                                <span className="mr-2">â€¢</span>
+                                <span className="mr-2">•</span>
                                 <span>{tip}</span>
                               </li>
                             ))}
