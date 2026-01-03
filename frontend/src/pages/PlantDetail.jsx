@@ -600,13 +600,19 @@ const PlantDetail = () => {
                     
                     <div className="space-y-3">
                       <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                        <p className="text-xs font-semibold text-blue-900 dark:text-blue-300 mb-1">💧 Watering</p>
-                        <p className="text-sm text-gray-700 dark:text-gray-300">{tips.watering}</p>
+                        <p className="text-xs font-semibold text-blue-900 dark:text-blue-300 mb-2">💧 Watering</p>
+                        <div className="flex items-start">
+                          <span className="mr-2 text-sm text-gray-700 dark:text-gray-300">•</span>
+                          <p className="text-sm text-gray-700 dark:text-gray-300">{tips.watering}</p>
+                        </div>
                       </div>
-                      
+
                       <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
-                        <p className="text-xs font-semibold text-yellow-900 dark:text-yellow-300 mb-1">☀️ Light</p>
-                        <p className="text-sm text-gray-700 dark:text-gray-300">{tips.light}</p>
+                        <p className="text-xs font-semibold text-yellow-900 dark:text-yellow-300 mb-2">☀️ Light</p>
+                        <div className="flex items-start">
+                          <span className="mr-2 text-sm text-gray-700 dark:text-gray-300">•</span>
+                          <p className="text-sm text-gray-700 dark:text-gray-300">{tips.light}</p>
+                        </div>
                       </div>
                       
                       {tips.commonIssues && tips.commonIssues.length > 0 && (
