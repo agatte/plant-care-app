@@ -80,7 +80,7 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
 
   return (
     <div className="card hover:shadow-md transition-shadow cursor-pointer group relative">
-      <div onClick={() => navigate(`/plant/${plant.id}`)}>
+      <div onClick={() => navigate(`/plants/${plant.id}`)}>
         {/* Plant Image */}
         <div className="aspect-video bg-gradient-to-br from-primary-100 to-primary-200 rounded-lg mb-4 overflow-hidden">
           {plant.imageUrl ? (

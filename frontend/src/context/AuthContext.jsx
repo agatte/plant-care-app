@@ -12,19 +12,36 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    // Check for existing auth on mount
-    const token = localStorage.getItem('token');
-    const savedUser = localStorage.getItem('user');
-    
-    if (token && savedUser) {
-      setUser(JSON.parse(savedUser));
-    }
-    setLoading(false);
-  }, []);
+    const refreshUserSilently = async () => {
+      try {
+        const response = await api.get('/auth/profile');
+        const updatedUser = response.data;
+        setUser(updatedUser);
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+      } catch (error) {
+        console.error('Failed to refresh user:', error);
+        // If refresh fails, keep using cached user
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    useEffect(() => {
+      // Check for existing auth on mount
+      const token = localStorage.getItem('token');
+      const savedUser = localStorage.getItem('user');
+
+      if (token && savedUser) {
+        setUser(JSON.parse(savedUser));
+        // Refresh user data from server to get latest emailVerified status
+        refreshUserSilently();
+      } else {
+        setLoading(false);
+      }
+    }, []);
 
   const login = async (email, password) => {
     const response = await api.post('/auth/login', { email, password });
