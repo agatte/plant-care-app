@@ -214,7 +214,7 @@ export const plantCareTips = {
     watering: 'Water every 2-3 weeks. Very drought-tolerant. Let soil dry completely between waterings.',
     light: 'Tolerates low light but prefers bright, indirect light.',
     humidity: 'Low humidity is fine. Very adaptable.',
-    temperature: 'Prefers 60-75Â°F. Very adaptable.',
+    temperature: 'Prefers 60-75°F. Very adaptable.',
     soil: 'Well-draining potting mix or cactus mix.',
     fertilizer: 'Feed 2-3 times during growing season with diluted fertilizer.',
     commonIssues: [
