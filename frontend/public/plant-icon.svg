@@ -1,14 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- Rounded green background -->
+  <!-- Green rounded square background (matches navbar icon) -->
   <rect width="32" height="32" rx="7" fill="#16a34a"/>
-  <!-- Leaf body -->
-  <path d="M16 25 C16 25 7 21 7 14 C7 8 11 5 16 5 C21 5 25 8 25 14 C25 21 16 25 16 25Z" fill="white"/>
-  <!-- Center vein -->
-  <path d="M16 8 L16 23" stroke="#16a34a" stroke-width="1.5" stroke-linecap="round" opacity="0.4"/>
-  <!-- Left vein -->
-  <path d="M16 14 Q13 13 11 11" stroke="#16a34a" stroke-width="1" stroke-linecap="round" opacity="0.3"/>
-  <!-- Right vein -->
-  <path d="M16 14 Q19 13 21 11" stroke="#16a34a" stroke-width="1" stroke-linecap="round" opacity="0.3"/>
-  <!-- Stem -->
-  <path d="M16 25 L16 29" stroke="white" stroke-width="2" stroke-linecap="round"/>
+  <!-- Lucide Leaf icon, scaled to ~20px and centered in the 32px square -->
+  <g transform="translate(6, 6) scale(0.833)" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/>
+    <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+  </g>
 </svg>
