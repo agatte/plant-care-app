@@ -191,39 +191,49 @@ const Dashboard = () => {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {user && user.emailVerified === false && <EmailVerificationBanner user={user} />}
       
-      <header className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
+      <header className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <Leaf className="w-8 h-8 text-primary-600 dark:text-primary-400" />
+              <div className="w-10 h-10 bg-primary-600 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
+                <Leaf className="w-5 h-5 text-white" />
+              </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 leading-tight">
                   Plant Care
                 </h1>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
+                <p className="text-xs text-gray-500 dark:text-gray-400">
                   Welcome back, {user?.name || 'there'}!
                 </p>
               </div>
             </div>
-            
-            <div className="flex items-center space-x-2">
+
+            <div className="flex items-center space-x-1">
               <button
                 onClick={toggleDarkMode}
-                className="p-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                className="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               >
                 {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
               </button>
 
               <button
                 onClick={() => setShowSettings(!showSettings)}
-                className="p-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                className={`p-2 rounded-lg transition-colors ${
+                  showSettings
+                    ? 'text-primary-600 bg-primary-50 dark:bg-primary-900/30 dark:text-primary-400'
+                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
+                }`}
+                title="Settings"
               >
                 <Settings className="w-5 h-5" />
               </button>
 
+              <div className="w-px h-6 bg-gray-200 dark:bg-gray-700 mx-1" />
+
               <button
                 onClick={logout}
-                className="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 px-4 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                className="text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 px-3 py-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
               >
                 Logout
               </button>
@@ -244,43 +254,59 @@ const Dashboard = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+          {/* Total Plants — green */}
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary-400 to-emerald-500 rounded-t-xl" />
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Total Plants</p>
-                <p className="text-3xl font-bold text-gray-900 dark:text-gray-100">{stats.total}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">Total Plants</p>
+                <p className="text-4xl font-bold text-gray-900 dark:text-gray-100">{stats.total}</p>
               </div>
-              <Leaf className="w-12 h-12 text-green-500" />
+              <div className="w-14 h-14 bg-primary-50 dark:bg-primary-900/30 rounded-2xl flex items-center justify-center flex-shrink-0">
+                <Leaf className="w-7 h-7 text-primary-600 dark:text-primary-400" />
+              </div>
             </div>
           </div>
 
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+          {/* Needs Watering — blue */}
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-400 to-cyan-500 rounded-t-xl" />
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Needs Watering</p>
-                <p className="text-3xl font-bold text-blue-600 dark:text-blue-400">{stats.needsWatering}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">Needs Watering</p>
+                <p className="text-4xl font-bold text-blue-600 dark:text-blue-400">{stats.needsWatering}</p>
               </div>
-              <Droplet className="w-12 h-12 text-blue-500" />
+              <div className="w-14 h-14 bg-blue-50 dark:bg-blue-900/30 rounded-2xl flex items-center justify-center flex-shrink-0">
+                <Droplet className="w-7 h-7 text-blue-600 dark:text-blue-400" />
+              </div>
             </div>
           </div>
 
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+          {/* Healthy — emerald */}
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-t-xl" />
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Healthy</p>
-                <p className="text-3xl font-bold text-green-600 dark:text-green-400">{stats.healthy}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">Healthy</p>
+                <p className="text-4xl font-bold text-emerald-600 dark:text-emerald-400">{stats.healthy}</p>
               </div>
-              <CheckCircle className="w-12 h-12 text-green-500" />
+              <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-900/30 rounded-2xl flex items-center justify-center flex-shrink-0">
+                <CheckCircle className="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
+              </div>
             </div>
           </div>
 
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+          {/* Showing — violet */}
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-violet-400 to-purple-500 rounded-t-xl" />
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Showing</p>
-                <p className="text-3xl font-bold text-gray-900 dark:text-gray-100">{filteredAndSortedPlants.length}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">Showing</p>
+                <p className="text-4xl font-bold text-violet-600 dark:text-violet-400">{filteredAndSortedPlants.length}</p>
               </div>
-              <Filter className="w-12 h-12 text-gray-400" />
+              <div className="w-14 h-14 bg-violet-50 dark:bg-violet-900/30 rounded-2xl flex items-center justify-center flex-shrink-0">
+                <Filter className="w-7 h-7 text-violet-600 dark:text-violet-400" />
+              </div>
             </div>
           </div>
         </div>
@@ -440,22 +466,30 @@ const Dashboard = () => {
         )}
 
         {plants.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-12 text-center">
-            <Leaf className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">No plants yet</h3>
-            <p className="text-gray-600 dark:text-gray-400 mb-6">Get started by adding your first plant!</p>
-            <button onClick={() => navigate('/add-plant')} className="btn-primary inline-flex items-center">
-              <Plus className="w-5 h-5 mr-2" />
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-16 text-center">
+            <div className="w-24 h-24 bg-primary-50 dark:bg-primary-900/20 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Leaf className="w-12 h-12 text-primary-400 dark:text-primary-500" />
+            </div>
+            <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">Your garden awaits</h3>
+            <p className="text-gray-500 dark:text-gray-400 mb-8 max-w-sm mx-auto">
+              Start building your plant collection and never miss a watering again.
+            </p>
+            <button onClick={() => navigate('/add-plant')} className="btn-primary inline-flex items-center gap-2 px-6 py-3">
+              <Plus className="w-5 h-5" />
               Add Your First Plant
             </button>
           </div>
         ) : filteredAndSortedPlants.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-12 text-center">
-            <Filter className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">No plants match</h3>
-            <p className="text-gray-600 dark:text-gray-400 mb-6">Try adjusting your filters</p>
-            <button onClick={clearFilters} className="btn-secondary inline-flex items-center">
-              <X className="w-5 h-5 mr-2" />
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-16 text-center">
+            <div className="w-24 h-24 bg-gray-50 dark:bg-gray-700/50 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Search className="w-12 h-12 text-gray-300 dark:text-gray-600" />
+            </div>
+            <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">No plants found</h3>
+            <p className="text-gray-500 dark:text-gray-400 mb-8">
+              No plants match your current search or filters.
+            </p>
+            <button onClick={clearFilters} className="btn-secondary inline-flex items-center gap-2">
+              <X className="w-4 h-4" />
               Clear Filters
             </button>
           </div>

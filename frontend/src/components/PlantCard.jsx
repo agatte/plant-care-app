@@ -79,10 +79,10 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
   const wateringDue = isWateringDue();
 
   return (
-    <div className="card hover:shadow-md transition-shadow cursor-pointer group relative">
+    <div className="card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group relative">
       <div onClick={() => navigate(`/plants/${plant.id}`)}>
         {/* Plant Image */}
-        <div className="aspect-video bg-gradient-to-br from-primary-100 to-primary-200 rounded-lg mb-4 overflow-hidden">
+        <div className="h-52 bg-gradient-to-br from-primary-100 to-primary-200 dark:from-primary-900/30 dark:to-primary-800/30 rounded-xl mb-4 overflow-hidden relative">
           {plant.imageUrl ? (
             <img
               src={plant.imageUrl}
@@ -90,54 +90,58 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <Camera className="w-12 h-12 text-primary-300" />
+            <div className="w-full h-full flex flex-col items-center justify-center gap-1">
+              <Camera className="w-10 h-10 text-primary-300 dark:text-primary-600" />
+              <p className="text-xs text-primary-400 dark:text-primary-500">No photo</p>
+            </div>
+          )}
+          {/* Health badge overlaid on image */}
+          {latestHealthCheck && (
+            <div className={`absolute top-3 right-3 px-2.5 py-1 text-xs font-semibold rounded-full border backdrop-blur-sm ${getStatusColor(latestHealthCheck.status)}`}>
+              {latestHealthCheck.status}
             </div>
           )}
         </div>
 
         {/* Plant Info */}
         <div className="mb-4">
-          <div className="flex justify-between items-start mb-2">
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{plant.name}</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">{plant.type}</p>
-            </div>
-            {latestHealthCheck && (
-              <span className={`px-2 py-1 text-xs font-medium rounded-full border ${getStatusColor(latestHealthCheck.status)}`}>
-                {latestHealthCheck.status}
-              </span>
-            )}
+          <div className="mb-2">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 leading-tight">{plant.name}</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{plant.type}</p>
           </div>
 
-          <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-            <div className="flex items-center space-x-2">
-              <MapPin className="w-4 h-4" />
+          <div className="flex items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
+            <div className="flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5" />
               <span>{plant.location}</span>
             </div>
-            <div className="flex items-center space-x-2">
-              <Sun className="w-4 h-4" />
+            <div className="flex items-center gap-1.5">
+              <Sun className="w-3.5 h-3.5" />
               <span>{plant.lightLevel}</span>
             </div>
           </div>
         </div>
 
         {/* Watering Info */}
-        <div className={`p-3 rounded-lg mb-4 ${wateringDue ? 'bg-blue-50 border border-blue-200 dark:bg-blue-900/30 dark:border-blue-800' : 'bg-gray-50 dark:bg-gray-700/50'}`}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <Droplet className={`w-4 h-4 ${wateringDue ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-400'}`} />
-              <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                {wateringDue ? 'Water now!' : `Water in ${daysUntilWatering} days`}
-              </span>
+        <div className={`flex items-center justify-between px-3 py-2.5 rounded-xl mb-4 ${
+          wateringDue
+            ? 'bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800'
+            : 'bg-gray-50 dark:bg-gray-700/50 border border-gray-100 dark:border-gray-700'
+        }`}>
+          <div className="flex items-center gap-2">
+            <Droplet className={`w-4 h-4 flex-shrink-0 ${wateringDue ? 'text-blue-500 dark:text-blue-400' : 'text-gray-400 dark:text-gray-500'}`} />
+            <div>
+              <p className={`text-sm font-semibold leading-tight ${wateringDue ? 'text-blue-700 dark:text-blue-300' : 'text-gray-700 dark:text-gray-300'}`}>
+                {wateringDue ? '💧 Water now!' : `${daysUntilWatering}d until watering`}
+              </p>
+              {plant.nextWateringDate && (
+                <p className="text-xs text-gray-400 dark:text-gray-500">
+                  {new Date(plant.nextWateringDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                </p>
+              )}
             </div>
-            <Calendar className="w-4 h-4 text-gray-400 dark:text-gray-500" />
           </div>
-          {plant.nextWateringDate && (
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              Next: {new Date(plant.nextWateringDate).toLocaleDateString()}
-            </p>
-          )}
+          <Calendar className="w-4 h-4 text-gray-300 dark:text-gray-600 flex-shrink-0" />
         </div>
       </div>
 
