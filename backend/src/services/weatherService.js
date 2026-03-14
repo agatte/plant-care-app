@@ -1,6 +1,22 @@
+import https from 'https';
 import dotenv from 'dotenv';
 
 dotenv.config();
+
+/**
+ * Minimal HTTPS GET helper that avoids Node 18's experimental fetch
+ */
+const httpsGet = (url) => {
+  return new Promise((resolve, reject) => {
+    https.get(url, (res) => {
+      let data = '';
+      res.on('data', (chunk) => { data += chunk; });
+      res.on('end', () => {
+        resolve({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode, data });
+      });
+    }).on('error', reject);
+  });
+};
 
 /**
  * Fetch current weather data for a location
@@ -24,14 +40,14 @@ export const getCurrentWeather = async (location) => {
 
     const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${apiKey}&units=imperial`;
 
-    const response = await fetch(url);
+    const response = await httpsGet(url);
 
     if (!response.ok) {
-      console.error(`Weather API error: ${response.status} ${response.statusText}`);
+      console.error(`Weather API error: ${response.status}`, response.data);
       return null;
     }
 
-    const data = await response.json();
+    const data = JSON.parse(response.data);
 
     return {
       temperature: Math.round(data.main.temp), // Fahrenheit
