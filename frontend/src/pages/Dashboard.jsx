@@ -191,28 +191,30 @@ const Dashboard = () => {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {user && user.emailVerified === false && <EmailVerificationBanner user={user} />}
       
-      <header className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-primary-600 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
+      <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            {/* Logo */}
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-primary-600 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
                 <Leaf className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 leading-tight">
+                <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100 leading-none tracking-tight">
                   Plant Care
                 </h1>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Welcome back, {user?.name || 'there'}!
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-none">
+                  {user?.name ? `Hey, ${user.name.split(' ')[0]}!` : 'Welcome back!'}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center space-x-1">
+            {/* Right actions */}
+            <div className="flex items-center gap-1">
               <button
                 onClick={toggleDarkMode}
                 className="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={isDarkMode ? 'Light mode' : 'Dark mode'}
               >
                 {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
               </button>
@@ -224,18 +226,24 @@ const Dashboard = () => {
                     ? 'text-primary-600 bg-primary-50 dark:bg-primary-900/30 dark:text-primary-400'
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
                 }`}
-                title="Settings"
+                title="Notification Settings"
               >
                 <Settings className="w-5 h-5" />
               </button>
 
-              <div className="w-px h-6 bg-gray-200 dark:bg-gray-700 mx-1" />
+              <div className="w-px h-5 bg-gray-200 dark:bg-gray-700 mx-1" />
 
               <button
                 onClick={logout}
-                className="text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 px-3 py-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                className="flex items-center gap-2 pl-1 pr-3 py-1.5 rounded-lg text-gray-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                title="Sign out"
               >
-                Logout
+                <div className="w-7 h-7 bg-primary-100 dark:bg-primary-900/40 rounded-full flex items-center justify-center flex-shrink-0">
+                  <span className="text-xs font-bold text-primary-700 dark:text-primary-300">
+                    {user?.name?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?'}
+                  </span>
+                </div>
+                <span className="text-sm font-medium hidden sm:block">Sign out</span>
               </button>
             </div>
           </div>
@@ -466,14 +474,36 @@ const Dashboard = () => {
         )}
 
         {plants.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-16 text-center">
-            <div className="w-24 h-24 bg-primary-50 dark:bg-primary-900/20 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Leaf className="w-12 h-12 text-primary-400 dark:text-primary-500" />
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 px-8 py-16 text-center">
+            {/* Decorative plant cluster */}
+            <div className="flex items-end justify-center gap-3 mb-8">
+              <span className="text-4xl opacity-50 -rotate-12 translate-y-1">🌿</span>
+              <span className="text-7xl">🌱</span>
+              <span className="text-4xl opacity-50 rotate-12 translate-y-1">🌵</span>
             </div>
-            <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">Your garden awaits</h3>
-            <p className="text-gray-500 dark:text-gray-400 mb-8 max-w-sm mx-auto">
-              Start building your plant collection and never miss a watering again.
+
+            <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-3">Your garden awaits</h3>
+            <p className="text-gray-500 dark:text-gray-400 mb-8 max-w-sm mx-auto leading-relaxed">
+              Track every plant, never miss a watering, and get AI-powered health checks — all in one place.
             </p>
+
+            {/* Feature pills */}
+            <div className="flex flex-wrap justify-center gap-2 mb-8">
+              {[
+                '💧 Watering reminders',
+                '🤖 AI health checks',
+                '☀️ Light tracking',
+                '📍 Room organization',
+              ].map((hint) => (
+                <span
+                  key={hint}
+                  className="px-3 py-1.5 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 text-xs font-medium rounded-full border border-primary-200 dark:border-primary-800"
+                >
+                  {hint}
+                </span>
+              ))}
+            </div>
+
             <button onClick={() => navigate('/add-plant')} className="btn-primary inline-flex items-center gap-2 px-6 py-3">
               <Plus className="w-5 h-5" />
               Add Your First Plant
