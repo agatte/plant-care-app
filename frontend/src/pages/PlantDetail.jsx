@@ -210,7 +210,7 @@ const PlantDetail = () => {
     setShowLightMeter(false);
     lightMeterService.saveMeasurements(id);
     try {
-      await api.put(`/plants/${id}`, { lightLevel: lightData.lightLevel, measuredLightData: JSON.stringify(lightData) });
+      await api.put(`/plants/${id}`, { lightLevel: lightData.lightLevel, measuredLightData: lightData });
       await fetchPlant();
     } catch (err) {
       console.error('Failed to update light data:', err);
@@ -470,28 +470,66 @@ const PlantDetail = () => {
                 {!showLightMeter ? (
                   <>
                     <SectionHeading icon={Sun} title="Light Levels" iconColor="text-yellow-500 dark:text-yellow-400" />
-                    {lightMeasurements ? (
-                      <div className="space-y-3">
-                        <div className="p-3 bg-primary-50 dark:bg-primary-900/20 rounded-xl border border-primary-200 dark:border-primary-800">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-xs font-medium text-gray-700 dark:text-gray-300">Measured</span>
-                            <span className="text-base font-bold text-primary-600 dark:text-primary-400">{lightMeasurements.analysis.average.averageLux} lux</span>
+                    {(() => {
+                      const data = lightMeasurements || plant.measuredLightData;
+                      if (!data) {
+                        return (
+                          <>
+                            <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">Measure actual light levels for optimal care.</p>
+                            <button onClick={() => setShowLightMeter(true)} className="w-full btn-primary flex items-center justify-center gap-2">
+                              <Sun className="w-4 h-4" />
+                              Measure Light
+                            </button>
+                          </>
+                        );
+                      }
+                      const avg = data.analysis?.average;
+                      const tod = data.analysis?.timeOfDay;
+                      const maxLux = Math.max(
+                        tod?.morning?.averageLux || 0,
+                        tod?.midday?.averageLux || 0,
+                        tod?.evening?.averageLux || 0,
+                        1
+                      );
+                      const todRows = [
+                        { label: 'Morning', emoji: '🌅', lux: tod?.morning?.averageLux },
+                        { label: 'Midday',  emoji: '☀️',  lux: tod?.midday?.averageLux },
+                        { label: 'Evening', emoji: '🌇', lux: tod?.evening?.averageLux },
+                      ].filter(r => r.lux != null);
+                      return (
+                        <div className="space-y-3">
+                          {/* Average lux summary */}
+                          <div className="flex items-center justify-between p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-xl border border-yellow-200 dark:border-yellow-800">
+                            <div>
+                              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Avg Measured</p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{avg?.recommendation?.level || plant.lightLevel}</p>
+                            </div>
+                            <span className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{avg?.averageLux ?? '—'} <span className="text-sm font-normal">lux</span></span>
                           </div>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">{lightMeasurements.analysis.average.recommendation.level}</p>
+                          {/* Time-of-day breakdown */}
+                          {todRows.length > 0 && (
+                            <div className="space-y-2">
+                              {todRows.map(({ label, emoji, lux }) => (
+                                <div key={label} className="flex items-center gap-2">
+                                  <span className="text-sm w-4">{emoji}</span>
+                                  <span className="text-xs text-gray-500 dark:text-gray-400 w-14">{label}</span>
+                                  <div className="flex-1 h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+                                    <div
+                                      className="h-full bg-yellow-400 dark:bg-yellow-500 rounded-full"
+                                      style={{ width: `${Math.round((lux / maxLux) * 100)}%` }}
+                                    />
+                                  </div>
+                                  <span className="text-xs font-medium text-gray-600 dark:text-gray-300 w-16 text-right">{lux} lux</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          <button onClick={() => setShowLightMeter(true)} className="w-full btn-secondary text-sm flex items-center justify-center gap-2">
+                            Remeasure Light
+                          </button>
                         </div>
-                        <button onClick={() => setShowLightMeter(true)} className="w-full btn-secondary text-sm flex items-center justify-center gap-2">
-                          Remeasure Light
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">Measure actual light levels for optimal care.</p>
-                        <button onClick={() => setShowLightMeter(true)} className="w-full btn-primary flex items-center justify-center gap-2">
-                          <Sun className="w-4 h-4" />
-                          Measure Light
-                        </button>
-                      </>
-                    )}
+                      );
+                    })()}
                   </>
                 ) : (
                   <LightMeter plantId={id} onComplete={handleLightMeasurementComplete} onCancel={() => setShowLightMeter(false)} />

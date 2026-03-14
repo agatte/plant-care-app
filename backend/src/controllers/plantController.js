@@ -146,7 +146,7 @@ export const createPlant = async (req, res) => {
 export const updatePlant = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, type, potSize, location, lightLevel, notes } = req.body;
+    const { name, type, potSize, location, lightLevel, notes, measuredLightData } = req.body;
 
     // Verify ownership
     const existingPlant = await prisma.plant.findFirst({
@@ -193,6 +193,7 @@ export const updatePlant = async (req, res) => {
       ...(location && { location }),
       ...(lightLevel && { lightLevel }),
       ...(notes !== undefined && { notes }),
+      ...(measuredLightData !== undefined && { measuredLightData }),
       ...(imageUrl && { imageUrl }),
     };
 
@@ -375,13 +376,29 @@ export const analyzeHealth = async (req, res) => {
       return res.status(400).json({ error: 'Image is required for health analysis' });
     }
 
+    // Rate limit: max 5 health checks per plant per day
+    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const recentChecks = await prisma.healthCheck.count({
+      where: { plantId: plant.id, createdAt: { gte: oneDayAgo } },
+    });
+    if (recentChecks >= 5) {
+      return res.status(429).json({
+        error: 'Analysis limit reached. You can analyze this plant up to 5 times per day.',
+      });
+    }
+
     const image = req.files.image;
 
     // Convert image to base64 for Claude API
     const imageBase64 = image.data.toString('base64');
 
-    // Analyze with Claude
-    const analysis = await analyzePlantHealth(imageBase64);
+    // Analyze with Claude — pass plant context for tailored recommendations
+    const analysis = await analyzePlantHealth(imageBase64, {
+      name: plant.name,
+      type: plant.type,
+      lightLevel: plant.lightLevel,
+      wateringFrequency: plant.wateringFrequency,
+    });
 
     // Optionally upload image to Cloudinary (for temporary storage)
     let imageUrl = null;

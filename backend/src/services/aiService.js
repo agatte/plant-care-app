@@ -2,8 +2,15 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-export const analyzePlantHealth = async (imageBase64) => {
+export const analyzePlantHealth = async (imageBase64, plantContext = {}) => {
   try {
+    const model = process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5-20251001';
+
+    const { name, type, lightLevel, wateringFrequency } = plantContext;
+    const contextLine = type
+      ? `This is a ${type}${name ? ` named "${name}"` : ''}. It receives ${lightLevel || 'unknown'} light and is watered every ${wateringFrequency || 'unknown'} days.\n\n`
+      : '';
+
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -12,7 +19,7 @@ export const analyzePlantHealth = async (imageBase64) => {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
+        model,
         max_tokens: 1024,
         messages: [
           {
@@ -28,7 +35,7 @@ export const analyzePlantHealth = async (imageBase64) => {
               },
               {
                 type: 'text',
-                text: `Analyze this plant image for health issues. Provide your response as a JSON object with the following structure:
+                text: `${contextLine}Analyze this plant image for health issues. Provide your response as a JSON object with the following structure:
 {
   "status": "Healthy" | "Needs Attention" | "Critical",
   "issues": ["array of specific issues found"],
@@ -44,7 +51,7 @@ Look for:
 - Nutrient deficiencies
 - General plant vigor
 
-Be specific and practical in your recommendations. If the plant looks healthy, say so. Return ONLY the JSON object, no additional text.`,
+Be specific and practical in your recommendations. Tailor advice to the plant type if known. If the plant looks healthy, say so. Return ONLY the JSON object, no additional text.`,
               },
             ],
           },

@@ -38,6 +38,7 @@ model Plant {
   potSize            String
   location           String
   lightLevel         String
+  measuredLightData  Json?
   imageUrl           String?
   notes              String?
   wateringFrequency  Int            // in days
