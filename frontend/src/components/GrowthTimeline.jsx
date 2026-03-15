@@ -237,7 +237,7 @@ const GrowthTimeline = ({ plantId, growthPhotos = [], onUpdate }) => {
                   <img
                     src={photo.imageUrl}
                     alt={`Growth photo from ${formatDate(photo.takenAt)}`}
-                    className="w-full h-56 sm:h-64 object-cover rounded-xl cursor-pointer hover:opacity-95 transition-opacity border border-stone-200 dark:border-gray-700"
+                    className="w-full max-h-[400px] object-contain rounded-xl cursor-pointer hover:opacity-95 transition-opacity border border-stone-200 dark:border-gray-700 bg-stone-100 dark:bg-gray-700/50"
                     onClick={() => setExpandedPhoto(photo)}
                   />
                   <button
