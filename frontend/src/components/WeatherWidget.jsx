@@ -34,12 +34,12 @@ const WeatherWidget = () => {
   };
 
   const getWateringAdvice = (temp) => {
-    if (temp < 50) return 'Very cold - water less frequently';
-    if (temp < 60) return 'Cool - reduce watering slightly';
-    if (temp < 75) return 'Moderate temps - normal watering';
-    if (temp < 85) return 'Warm - water a bit more often';
-    if (temp < 95) return 'Hot - increase watering frequency';
-    return 'Very hot - water more frequently';
+    if (temp < 50) return 'Very cold — schedules extended 30%';
+    if (temp < 60) return 'Cool — schedules extended 15%';
+    if (temp < 75) return 'Moderate temps — normal schedules';
+    if (temp < 85) return 'Warm — schedules shortened 10%';
+    if (temp < 95) return 'Hot — schedules shortened 20%';
+    return 'Very hot — schedules shortened 30%';
   };
 
   if (loading) {

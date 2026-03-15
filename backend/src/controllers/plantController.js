@@ -54,7 +54,32 @@ export const getPlantById = async (req, res) => {
       return res.status(404).json({ error: 'Plant not found' });
     }
 
-    res.json(plant);
+    // Calculate weather adjustment info for display
+    let weatherAdjustment = null;
+    try {
+      const weather = await getCurrentWeather(req.user.location);
+      if (weather?.temperature) {
+        const schedule = calculateWateringSchedule(
+          plant.type,
+          plant.potSize,
+          plant.location,
+          plant.lightLevel,
+          weather.temperature
+        );
+        if (schedule.multiplier !== 1.0) {
+          weatherAdjustment = {
+            baseFrequency: schedule.baseFrequency,
+            adjustedFrequency: schedule.frequency,
+            temperature: weather.temperature,
+            multiplier: schedule.multiplier,
+          };
+        }
+      }
+    } catch (weatherError) {
+      // Non-fatal — just skip weather adjustment info
+    }
+
+    res.json({ ...plant, weatherAdjustment });
   } catch (error) {
     console.error('Get plant error:', error);
     res.status(500).json({ error: 'Failed to fetch plant' });
@@ -83,13 +108,14 @@ export const createPlant = async (req, res) => {
     }
 
     // Calculate initial watering schedule with weather
-    const wateringFrequency = calculateWateringSchedule(
-      type, 
-      potSize, 
-      location, 
-      lightLevel, 
+    const schedule = calculateWateringSchedule(
+      type,
+      potSize,
+      location,
+      lightLevel,
       temperature
     );
+    const wateringFrequency = schedule.frequency;
     const nextWateringDate = new Date();
     nextWateringDate.setDate(nextWateringDate.getDate() + wateringFrequency);
 
@@ -134,6 +160,12 @@ export const createPlant = async (req, res) => {
     res.status(201).json({
       message: 'Plant added successfully',
       plant,
+      weatherAdjustment: temperature !== null ? {
+        baseFrequency: schedule.baseFrequency,
+        adjustedFrequency: schedule.frequency,
+        temperature,
+        multiplier: schedule.multiplier,
+      } : null,
     });
   } catch (error) {
     console.error('Create plant error:', error);
@@ -200,19 +232,39 @@ export const updatePlant = async (req, res) => {
       ...(imageUrl && { imageUrl }),
     };
 
+    let weatherAdjustment = null;
     if (type || potSize || location || lightLevel) {
-      const wateringFrequency = calculateWateringSchedule(
+      // Fetch weather for schedule calculation
+      let temperature = null;
+      try {
+        const weather = await getCurrentWeather(req.user.location);
+        temperature = weather?.temperature || null;
+      } catch (weatherError) {
+        console.error('Weather fetch error (non-fatal):', weatherError.message);
+      }
+
+      const schedule = calculateWateringSchedule(
         type || existingPlant.type,
         potSize || existingPlant.potSize,
         location || existingPlant.location,
-        lightLevel || existingPlant.lightLevel
+        lightLevel || existingPlant.lightLevel,
+        temperature
       );
-      updateData.wateringFrequency = wateringFrequency;
-      
+      updateData.wateringFrequency = schedule.frequency;
+
       // Update next watering date based on new frequency
       const nextWateringDate = new Date();
-      nextWateringDate.setDate(nextWateringDate.getDate() + wateringFrequency);
+      nextWateringDate.setDate(nextWateringDate.getDate() + schedule.frequency);
       updateData.nextWateringDate = nextWateringDate;
+
+      if (temperature !== null) {
+        weatherAdjustment = {
+          baseFrequency: schedule.baseFrequency,
+          adjustedFrequency: schedule.frequency,
+          temperature,
+          multiplier: schedule.multiplier,
+        };
+      }
     }
 
     const plant = await prisma.plant.update({
@@ -223,6 +275,7 @@ export const updatePlant = async (req, res) => {
     res.json({
       message: 'Plant updated successfully',
       plant,
+      weatherAdjustment,
     });
   } catch (error) {
     console.error('Update plant error:', error);
@@ -301,6 +354,15 @@ export const waterPlant = async (req, res) => {
     const endOfDay = new Date(wateringDate);
     endOfDay.setHours(23, 59, 59, 999);
 
+    // Fetch current weather for schedule calculation and logging
+    let temperature = null;
+    try {
+      const weather = await getCurrentWeather(req.user.location);
+      temperature = weather?.temperature || null;
+    } catch (weatherError) {
+      console.error('Weather fetch error (non-fatal):', weatherError.message);
+    }
+
     const existingLog = await prisma.wateringLog.findFirst({
       where: {
         plantId: id,
@@ -318,6 +380,7 @@ export const waterPlant = async (req, res) => {
         data: {
           wateredAt: wateringDate,
           notes: notes || existingLog.notes,
+          temperature: temperature,
         },
       });
     } else {
@@ -327,16 +390,13 @@ export const waterPlant = async (req, res) => {
           plantId: id,
           wateredAt: wateringDate,
           notes: notes || null,
+          temperature: temperature,
         },
       });
     }
 
-    // Fetch current weather for updated calculation
-    const weather = await getCurrentWeather(req.user.location);
-    const temperature = weather?.temperature || null;
-
     // Recalculate watering frequency with current weather
-    const wateringFrequency = calculateWateringSchedule(
+    const schedule = calculateWateringSchedule(
       plant.type,
       plant.potSize,
       plant.location,
@@ -346,13 +406,13 @@ export const waterPlant = async (req, res) => {
 
     // Update next watering date from the custom/actual watering date
     const nextWateringDate = new Date(wateringDate);
-    nextWateringDate.setDate(nextWateringDate.getDate() + wateringFrequency);
+    nextWateringDate.setDate(nextWateringDate.getDate() + schedule.frequency);
 
     const updatedPlant = await prisma.plant.update({
       where: { id },
-      data: { 
+      data: {
         nextWateringDate,
-        wateringFrequency // Update frequency in case weather changed
+        wateringFrequency: schedule.frequency,
       },
       include: {
         wateringLogs: {
@@ -365,6 +425,12 @@ export const waterPlant = async (req, res) => {
     res.json({
       message: 'Plant watered successfully',
       plant: updatedPlant,
+      weatherAdjustment: temperature !== null ? {
+        baseFrequency: schedule.baseFrequency,
+        adjustedFrequency: schedule.frequency,
+        temperature,
+        multiplier: schedule.multiplier,
+      } : null,
     });
   } catch (error) {
     console.error('Water plant error:', error);
@@ -499,11 +565,16 @@ export const deleteWateringLog = async (req, res) => {
           console.warn('Weather fetch failed during delete, using null temperature:', weatherError.message);
         }
 
-        nextWateringDate = calculateNextWatering(
-          plant.wateringFrequency,
-          remainingLogs[0].wateredAt,
+        // Recalculate frequency with current weather
+        const schedule = calculateWateringSchedule(
+          plant.type,
+          plant.potSize,
+          plant.location,
+          plant.lightLevel,
           temperature
         );
+        nextWateringDate = new Date(remainingLogs[0].wateredAt);
+        nextWateringDate.setDate(nextWateringDate.getDate() + schedule.frequency);
       } else {
         // No watering logs left, set next watering to original frequency from today
         nextWateringDate = new Date();

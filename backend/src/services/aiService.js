@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { getTemperatureMultiplier } from './weatherService.js';
 
 dotenv.config();
 
@@ -142,22 +143,20 @@ export const calculateWateringSchedule = (plantType, potSize, location, lightLev
     }
   }
 
+  // Store base frequency before temperature adjustment
+  const baseFrequency = Math.round(frequency);
+
   // Adjust for temperature if provided
-  if (temperature !== null) {
-    // Very cold (below 50°F): water less frequently (1.3x days between watering)
-    if (temperature < 50) frequency *= 1.3;
-    // Cold (50-60°F): water slightly less (1.15x)
-    else if (temperature < 60) frequency *= 1.15;
-    // Moderate (60-75°F): normal watering (1.0x)
-    else if (temperature < 75) frequency *= 1.0;
-    // Warm (75-85°F): water slightly more often (0.9x)
-    else if (temperature < 85) frequency *= 0.9;
-    // Hot (85-95°F): water more often (0.8x)
-    else if (temperature < 95) frequency *= 0.8;
-    // Very hot (95°F+): water much more often (0.7x)
-    else frequency *= 0.7;
-  }
+  const multiplier = temperature !== null ? getTemperatureMultiplier(temperature) : 1.0;
+  frequency *= multiplier;
 
   // Round to nearest day
-  return Math.round(frequency);
+  const adjustedFrequency = Math.round(frequency);
+
+  return {
+    frequency: adjustedFrequency,
+    baseFrequency,
+    multiplier,
+    temperature,
+  };
 };

@@ -407,6 +407,13 @@ const PlantDetail = () => {
                   <div className="p-3 bg-stone-50 dark:bg-gray-700/50 rounded-xl">
                     <p className="text-xs text-stone-500 dark:text-gray-400 mb-1">Frequency</p>
                     <p className="text-sm font-semibold text-stone-900 dark:text-gray-100">Every {plant.wateringFrequency}d</p>
+                    {plant.weatherAdjustment && (
+                      <p className="text-xs text-blue-500 dark:text-blue-400 mt-0.5">
+                        {plant.weatherAdjustment.multiplier < 1
+                          ? `↑ from ${plant.weatherAdjustment.baseFrequency}d · ${plant.weatherAdjustment.temperature}°F`
+                          : `↓ from ${plant.weatherAdjustment.baseFrequency}d · ${plant.weatherAdjustment.temperature}°F`}
+                      </p>
+                    )}
                   </div>
                   <div className="p-3 bg-stone-50 dark:bg-gray-700/50 rounded-xl">
                     <p className="text-xs text-stone-500 dark:text-gray-400 mb-1">Next Date</p>
@@ -584,7 +591,10 @@ const PlantDetail = () => {
                       <div className="w-7 h-7 bg-blue-50 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
                         <Droplets className="w-3.5 h-3.5 text-blue-500" />
                       </div>
-                      <span className="text-sm text-stone-700 dark:text-gray-300">{formatDate(log.wateredAt)}</span>
+                      <span className="text-sm text-stone-700 dark:text-gray-300">
+                        {formatDate(log.wateredAt)}
+                        {log.temperature && <span className="text-xs text-stone-400 dark:text-gray-500 ml-1.5">{log.temperature}°F</span>}
+                      </span>
                     </div>
                     <button
                       onClick={async () => {
