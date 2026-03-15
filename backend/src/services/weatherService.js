@@ -6,15 +6,20 @@ dotenv.config();
 /**
  * Minimal HTTPS GET helper that avoids Node 18's experimental fetch
  */
-const httpsGet = (url) => {
+const httpsGet = (url, timeoutMs = 10000) => {
   return new Promise((resolve, reject) => {
-    https.get(url, (res) => {
+    const req = https.get(url, (res) => {
       let data = '';
       res.on('data', (chunk) => { data += chunk; });
       res.on('end', () => {
         resolve({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode, data });
       });
-    }).on('error', reject);
+    });
+    req.on('error', reject);
+    req.setTimeout(timeoutMs, () => {
+      req.destroy();
+      reject(new Error(`Request timed out after ${timeoutMs}ms`));
+    });
   });
 };
 
