@@ -31,7 +31,7 @@
   - Location in house
   - Light level
   - Current season
-- ✅ Next watering date display
+- ✅ Next watering date display (dynamically adjusted for weather)
 - ✅ "Water Now" indicator for overdue plants
 - ✅ One-click watering log
 - ✅ Watering history tracking
@@ -127,6 +127,7 @@
 - ✅ Capacitor iOS integration
 - ✅ Health check endpoint (`GET /health`)
 - ✅ Cron job endpoints secured with CRON_SECRET
+- ✅ Internal cron scheduler (node-cron) for daily weather-based schedule adjustments
 
 ---
 
@@ -142,12 +143,11 @@
 ### Advanced Features
 - ⬜ Plant identification from photos (Vision AI)
 - ✅ Growth tracking with photo timeline
-- ⬜ Temperature and humidity tracking
+- ✅ Weather-based watering adjustments (temperature + humidity, daily cron recalculation)
 - ⬜ Integration with smart sensors
 - ⬜ Fertilizing schedule
 - ⬜ Pest and disease database
 - ⬜ Plant care encyclopedia
-- ⬜ Weather-based watering adjustments
 
 ### Social Features
 - ⬜ Share plants with friends
@@ -197,7 +197,7 @@
 - **Context Providers**: 2
 - **Backend Services**: 3 (AI, Email, Weather)
 - **Supported Plant Types**: 11
-- **Watering Factors**: 5
+- **Watering Factors**: 7 (type, pot size, location, light, season, temperature, humidity)
 - **AI Features**: 2 (Health Analysis, Watering Schedule)
 - **Achievement Types**: 5
 
@@ -205,7 +205,7 @@
 
 1. ~~**Growth Tracking** - Photo timeline feature per plant~~ ✅ Done
 2. **Plant Identification** - ID unknown plants from photos
-3. **Weather-Based Watering** - Adjust schedules based on local conditions
+3. ~~**Weather-Based Watering** - Adjust schedules based on local conditions~~ ✅ Done
 4. **Offline Mode** - Service worker caching for offline use
 5. **Data Export** - CSV/PDF export of plant history
 6. **OAuth Login** - Google/Apple sign-in
