@@ -1,12 +1,9 @@
 // Service Worker for Plant Care App
 // Handles background notifications, caching, and offline functionality
 
-const CACHE_NAME = 'plant-care-v1.0.7';
+const CACHE_NAME = 'plant-care-v1.1.0';
 const urlsToCache = [
   '/',
-  '/index.html',
-  '/assets/index.css',
-  '/assets/index.js',
 ];
 
 // Install event - cache essential files
@@ -49,38 +46,34 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch event - serve from cache, fallback to network
+// Fetch event - network first, fallback to cache
 self.addEventListener('fetch', (event) => {
   // Skip non-GET requests
   if (event.request.method !== 'GET') {
     return;
   }
 
+  // Skip API calls entirely — let them go straight to network
+  if (event.request.url.includes('/api/')) {
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request)
-      .then((response) => {
-        // Return cached version or fetch from network
-        return response || fetch(event.request)
-          .then((fetchResponse) => {
-            // Don't cache API calls or external requests
-            if (!fetchResponse || fetchResponse.status !== 200 || fetchResponse.type !== 'basic') {
-              return fetchResponse;
-            }
-
-            // Clone the response before caching
-            const responseToCache = fetchResponse.clone();
-
-            caches.open(CACHE_NAME)
-              .then((cache) => {
-                cache.put(event.request, responseToCache);
-              });
-
-            return fetchResponse;
-          });
+    fetch(event.request)
+      .then((fetchResponse) => {
+        // Cache successful responses for offline use
+        if (fetchResponse && fetchResponse.status === 200 && fetchResponse.type === 'basic') {
+          const responseToCache = fetchResponse.clone();
+          caches.open(CACHE_NAME)
+            .then((cache) => {
+              cache.put(event.request, responseToCache);
+            });
+        }
+        return fetchResponse;
       })
       .catch(() => {
-        // Return offline page if available
-        return caches.match('/offline.html');
+        // Network failed — try cache as fallback (offline support)
+        return caches.match(event.request);
       })
   );
 });
