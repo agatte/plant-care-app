@@ -69,4 +69,15 @@ app.listen(PORT, () => {
   }, { timezone: 'UTC' });
 
   console.log('[Cron] Scheduled daily watering adjustment at 06:00 UTC');
+
+  // Run once on startup (delay 10s to let server fully boot)
+  setTimeout(async () => {
+    console.log('[Cron] Running initial schedule adjustment on startup...');
+    try {
+      const result = await adjustWateringSchedules();
+      console.log('[Cron] Initial adjustment complete:', result);
+    } catch (error) {
+      console.error('[Cron] Initial adjustment failed:', error.message);
+    }
+  }, 10000);
 });
