@@ -90,11 +90,11 @@ const PlantStatistics = ({ plant }) => {
       <div className="card">
         <div className="flex items-center mb-4">
           <BarChart className="w-5 h-5 text-primary-600 dark:text-primary-400 mr-2" />
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          <h2 className="text-lg font-semibold text-stone-900 dark:text-gray-100">
             Statistics
           </h2>
         </div>
-        <p className="text-gray-600 dark:text-gray-400 text-center py-8">
+        <p className="text-stone-600 dark:text-gray-400 text-center py-8">
           No watering history yet. Water your plant to start tracking statistics!
         </p>
       </div>
@@ -119,7 +119,7 @@ const PlantStatistics = ({ plant }) => {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center">
           <BarChart className="w-5 h-5 text-primary-600 dark:text-primary-400 mr-2" />
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          <h2 className="text-lg font-semibold text-stone-900 dark:text-gray-100">
             Statistics
           </h2>
         </div>
@@ -133,7 +133,7 @@ const PlantStatistics = ({ plant }) => {
               className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
                 timeRange === days
                   ? 'bg-primary-600 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+                  : 'bg-stone-200 dark:bg-gray-700 text-stone-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
               }`}
             >
               {days}d
@@ -148,24 +148,24 @@ const PlantStatistics = ({ plant }) => {
           <div className="flex items-center justify-between mb-2">
             <Droplets className="w-5 h-5 text-blue-600 dark:text-blue-400" />
           </div>
-          <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{stats.totalWaterings}</p>
-          <p className="text-xs text-gray-600 dark:text-gray-400">Total Waterings</p>
+          <p className="text-2xl font-bold text-stone-900 dark:text-gray-100">{stats.totalWaterings}</p>
+          <p className="text-xs text-stone-600 dark:text-gray-400">Total Waterings</p>
         </div>
 
         <div className="p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800">
           <div className="flex items-center justify-between mb-2">
             <Calendar className="w-5 h-5 text-purple-600 dark:text-purple-400" />
           </div>
-          <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{stats.averageInterval}</p>
-          <p className="text-xs text-gray-600 dark:text-gray-400">Avg Days Between</p>
+          <p className="text-2xl font-bold text-stone-900 dark:text-gray-100">{stats.averageInterval}</p>
+          <p className="text-xs text-stone-600 dark:text-gray-400">Avg Days Between</p>
         </div>
 
         <div className="p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800">
           <div className="flex items-center justify-between mb-2">
             <Award className="w-5 h-5 text-orange-600 dark:text-orange-400" />
           </div>
-          <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{stats.longestStreak}</p>
-          <p className="text-xs text-gray-600 dark:text-gray-400">Longest Streak</p>
+          <p className="text-2xl font-bold text-stone-900 dark:text-gray-100">{stats.longestStreak}</p>
+          <p className="text-xs text-stone-600 dark:text-gray-400">Longest Streak</p>
         </div>
 
         <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
@@ -175,7 +175,7 @@ const PlantStatistics = ({ plant }) => {
           <p className={`text-2xl font-bold ${getConsistencyColor(stats.consistencyScore)}`}>
             {stats.consistencyScore}%
           </p>
-          <p className="text-xs text-gray-600 dark:text-gray-400">
+          <p className="text-xs text-stone-600 dark:text-gray-400">
             {getConsistencyLabel(stats.consistencyScore)}
           </p>
         </div>
@@ -183,7 +183,7 @@ const PlantStatistics = ({ plant }) => {
 
       {/* Simple Bar Chart (no library needed) */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">
+        <h3 className="text-sm font-semibold text-stone-900 dark:text-gray-100 mb-3">
           Watering Frequency (Last {timeRange} days)
         </h3>
         
@@ -195,10 +195,10 @@ const PlantStatistics = ({ plant }) => {
               
               return (
                 <div key={index} className="flex items-center space-x-3">
-                  <span className="text-xs text-gray-600 dark:text-gray-400 w-16">
+                  <span className="text-xs text-stone-600 dark:text-gray-400 w-16">
                     {item.week}
                   </span>
-                  <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-6 relative">
+                  <div className="flex-1 bg-stone-200 dark:bg-gray-700 rounded-full h-6 relative">
                     <div
                       className="bg-gradient-to-r from-blue-500 to-blue-600 h-6 rounded-full flex items-center justify-end pr-2 transition-all duration-300"
                       style={{ width: `${widthPercent}%` }}
@@ -213,18 +213,18 @@ const PlantStatistics = ({ plant }) => {
             })}
           </div>
         ) : (
-          <p className="text-gray-600 dark:text-gray-400 text-center py-4 text-sm">
+          <p className="text-stone-600 dark:text-gray-400 text-center py-4 text-sm">
             No waterings in the last {timeRange} days
           </p>
         )}
       </div>
 
       {/* Watering Schedule Insights */}
-      <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">
+      <div className="mt-6 p-4 bg-stone-50 dark:bg-gray-800 rounded-lg border border-stone-200 dark:border-gray-700">
+        <h3 className="text-sm font-semibold text-stone-900 dark:text-gray-100 mb-2">
           💡 Insights
         </h3>
-        <ul className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+        <ul className="text-sm text-stone-600 dark:text-gray-400 space-y-1">
           <li>
             • Target watering schedule: Every {plant.wateringFrequency} days
           </li>
@@ -239,7 +239,7 @@ const PlantStatistics = ({ plant }) => {
           <li>
             • Consistency: {getConsistencyLabel(stats.consistencyScore)}
             {stats.consistencyScore < 60 && (
-              <span className="text-gray-500 dark:text-gray-400 ml-1">
+              <span className="text-stone-500 dark:text-gray-400 ml-1">
                 - Try setting reminders!
               </span>
             )}

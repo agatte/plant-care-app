@@ -1,39 +1,43 @@
 # 🌱 Plant Care Dashboard
 
-A modern, full-stack web application for managing your houseplants with AI-powered health analysis and smart watering schedules.
+A modern, full-stack web application for managing your houseplants with AI-powered health analysis, smart watering schedules, push notifications, and weather integration.
 
 ## Features
 
-- 🔐 **User Authentication** - Secure signup/login with JWT
-- 📱 **Dashboard** - Visual overview of all your plants
-- 🌿 **Plant Management** - Add, edit, and track your plants
+- 🔐 **User Authentication** - Secure signup/login with JWT and email verification
+- 📱 **Dashboard** - Visual overview of all your plants with search, filter, and sort
+- 🌿 **Plant Management** - Add, edit, and track your plants with a 4-step guided wizard
 - 🤖 **AI Health Analysis** - Upload photos to get AI-powered health insights using Claude
 - 💧 **Smart Watering Schedule** - Automatic watering recommendations based on:
-  - Plant type
-  - Pot size
-  - Location in house
-  - Light levels
-  - Season
-- 📸 **Plant Photos** - Store highlight photos for each plant
-- 📊 **Health History** - Track plant health over time
-- 📅 **Watering History** - Log and view watering records
+  - Plant type, pot size, location in house, light levels, season
+- 🔔 **Push Notifications** - Browser push notifications for watering reminders
+- 📧 **Email Notifications** - Daily/weekly email summaries (configurable)
+- 🌤️ **Weather Integration** - Current weather display based on your location
+- 📊 **Statistics & Achievements** - Streaks, success rates, badges, and leaderboards
+- 🌙 **Dark Mode** - Persistent dark/light theme toggle
+- 📸 **Plant Photos** - Store photos with Cloudinary; camera light meter for placement help
+- 📅 **Watering History** - Full watering log with delete support
+- 🏥 **Health History** - Track plant health over time with AI analysis records
 
 ## Tech Stack
 
 ### Frontend
-- React 18 with Vite
-- Tailwind CSS for styling
-- React Router for navigation
-- Axios for API calls
+- React 18 + Vite 5
+- Tailwind CSS 3.3
+- React Router v6
+- Axios (with JWT interceptors)
 - Lucide React for icons
+- Capacitor 3.9 (iOS mobile)
 
 ### Backend
-- Node.js with Express
-- PostgreSQL database
-- Prisma ORM
-- JWT authentication
-- Cloudinary for image storage
-- Claude AI API for health analysis
+- Node.js + Express 4.18
+- PostgreSQL + Prisma ORM 5.7
+- JWT authentication + bcryptjs
+- Cloudinary (image storage)
+- Anthropic Claude Sonnet 4 (AI health analysis)
+- Resend (email service)
+- OpenWeatherMap API
+- Web-push (push notifications)
 
 ## Prerequisites
 
@@ -45,6 +49,8 @@ Before you begin, ensure you have the following installed:
 You'll also need accounts for:
 - [Cloudinary](https://cloudinary.com/) (free tier available)
 - [Anthropic API](https://console.anthropic.com/) (for Claude AI)
+- [Resend](https://resend.com/) (for email notifications)
+- [OpenWeatherMap](https://openweathermap.org/api) (free tier available)
 
 ## Getting Started
 
@@ -71,25 +77,36 @@ cp .env.example .env
 Edit `.env` with your credentials:
 
 ```env
-# Database - Use your PostgreSQL connection string
+# Database
 DATABASE_URL="postgresql://username:password@localhost:5432/plantcare?schema=public"
 
-# JWT Secret - Generate a random string
+# JWT
 JWT_SECRET="your-super-secret-jwt-key-here"
 
-# Cloudinary - Get from https://cloudinary.com/console
+# Cloudinary
 CLOUDINARY_CLOUD_NAME="your-cloud-name"
 CLOUDINARY_API_KEY="your-api-key"
 CLOUDINARY_API_SECRET="your-api-secret"
 
-# Anthropic API - Get from https://console.anthropic.com/
+# Anthropic (Claude AI)
 ANTHROPIC_API_KEY="your-anthropic-api-key"
+
+# Resend (email)
+RESEND_API_KEY="your-resend-api-key"
+
+# OpenWeatherMap
+OPENWEATHER_API_KEY="your-openweather-api-key"
+
+# Web Push (VAPID keys — generate with: npx web-push generate-vapid-keys)
+VAPID_PUBLIC_KEY="your-vapid-public-key"
+VAPID_PRIVATE_KEY="your-vapid-private-key"
+
+# Cron job secret (for securing scheduled endpoints)
+CRON_SECRET="your-cron-secret"
 
 # Server
 PORT=5000
 NODE_ENV=development
-
-# Frontend URL
 FRONTEND_URL="http://localhost:3000"
 ```
 
@@ -117,7 +134,7 @@ cd frontend
 npm install
 ```
 
-Create a `.env` file in the frontend directory (optional):
+Create a `.env.local` file in the frontend directory:
 
 ```env
 VITE_API_URL=http://localhost:5000/api
@@ -136,7 +153,7 @@ The frontend should now be running on `http://localhost:3000`
 Open your browser and navigate to `http://localhost:3000`
 
 1. Create an account (Register page)
-2. Log in
+2. Verify your email
 3. Add your first plant!
 
 ## Database Setup
@@ -166,40 +183,61 @@ CREATE DATABASE plantcare;
 
 ## Deployment
 
-### Backend Deployment (Render)
+### Backend Deployment (Railway)
 
-1. Create a new Web Service on [Render](https://render.com/)
-2. Connect your GitHub repository
-3. Set build command: `cd backend && npm install && npx prisma generate`
-4. Set start command: `cd backend && npm start`
-5. Add environment variables from your `.env` file
-6. Deploy!
+Railway auto-deploys on push. The start command runs:
+```bash
+npm run start:prod   # prisma generate + migrate + start
+```
+
+Add all backend environment variables in the Railway dashboard.
 
 ### Frontend Deployment (Vercel)
 
 1. Install Vercel CLI: `npm i -g vercel`
 2. Navigate to frontend directory: `cd frontend`
 3. Run: `vercel`
-4. Follow the prompts
-5. Set environment variable `VITE_API_URL` to your backend URL
-6. Deploy!
+4. Set environment variable `VITE_API_URL` to your backend URL
+5. Deploy!
 
 ## API Endpoints
 
-### Authentication
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login user
-- `GET /api/auth/profile` - Get user profile (protected)
-- `PUT /api/auth/profile` - Update user profile (protected)
+### Authentication (`/api/auth/`)
+- `POST /register` - Register new user
+- `POST /login` - Login user
+- `POST /verify-email` - Verify email with token
+- `POST /resend-verification` - Resend verification email (protected)
+- `GET /profile` - Get user profile (protected)
+- `PUT /profile` - Update user profile (protected)
+- `PUT /notification-settings` - Update notification preferences (protected)
 
-### Plants
-- `GET /api/plants` - Get all user's plants (protected)
-- `GET /api/plants/:id` - Get specific plant (protected)
-- `POST /api/plants` - Create new plant (protected)
-- `PUT /api/plants/:id` - Update plant (protected)
-- `DELETE /api/plants/:id` - Delete plant (protected)
-- `POST /api/plants/:id/water` - Mark plant as watered (protected)
-- `POST /api/plants/:id/analyze` - Analyze plant health with AI (protected)
+### Plants (`/api/plants/`) — all protected
+- `GET /` - Get all user's plants
+- `GET /:id` - Get specific plant
+- `POST /` - Create new plant
+- `PUT /:id` - Update plant details
+- `PUT /:id/photo` - Update plant photo
+- `DELETE /:id` - Delete plant
+- `POST /:id/water` - Log watering
+- `DELETE /:id/watering/:logId` - Delete watering log entry
+- `POST /:id/analyze` - AI health analysis
+
+### Weather (`/api/weather/`) — all protected
+- `GET /` - Get current weather for user's location
+
+### Notifications (`/api/notifications/`) — all protected
+- `POST /subscribe` - Subscribe to push notifications
+- `POST /unsubscribe` - Unsubscribe from push notifications
+- `POST /test` - Send a test push notification
+- `GET /subscriptions` - Get user's push subscriptions
+
+### Cron (`/api/cron/`) — secured with CRON_SECRET header
+- `POST /send-watering-reminders` - Trigger daily watering reminder emails
+- `POST /send-weekly-summaries` - Trigger weekly summary emails
+- `POST /test-email` - Test email sending
+
+### Health
+- `GET /health` - API health check
 
 ## Project Structure
 
@@ -207,47 +245,69 @@ CREATE DATABASE plantcare;
 plant-care-app/
 ├── backend/
 │   ├── prisma/
-│   │   └── schema.prisma          # Database schema
+│   │   └── schema.prisma              # 5 models: User, Plant, WateringLog, HealthCheck, PushSubscription
 │   ├── src/
 │   │   ├── config/
-│   │   │   ├── database.js        # Prisma client
-│   │   │   └── cloudinary.js      # Cloudinary config
+│   │   │   ├── database.js            # Prisma client singleton
+│   │   │   └── cloudinary.js          # Cloudinary configuration
 │   │   ├── controllers/
-│   │   │   ├── authController.js  # Auth logic
-│   │   │   └── plantController.js # Plant CRUD & watering
+│   │   │   ├── authController.js      # Auth logic + email verification
+│   │   │   ├── plantController.js     # Plant CRUD, watering, health analysis
+│   │   │   └── weatherController.js   # Weather data retrieval
 │   │   ├── middleware/
-│   │   │   └── auth.js            # JWT verification
+│   │   │   └── auth.js                # JWT verification middleware
 │   │   ├── routes/
-│   │   │   ├── authRoutes.js      # Auth endpoints
-│   │   │   └── plantRoutes.js     # Plant endpoints
+│   │   │   ├── authRoutes.js
+│   │   │   ├── plantRoutes.js
+│   │   │   ├── weatherRoutes.js
+│   │   │   ├── notificationRoutes.js
+│   │   │   └── cronRoutes.js
 │   │   ├── services/
-│   │   │   └── aiService.js       # Claude AI integration
-│   │   └── server.js              # Express app
+│   │   │   ├── aiService.js           # Claude AI integration
+│   │   │   ├── emailService.js        # Resend email sending
+│   │   │   └── weatherService.js      # OpenWeatherMap integration
+│   │   ├── utils/
+│   │   │   └── emailTemplates.js      # HTML email templates
+│   │   └── server.js                  # Express app entry (port 5000)
 │   ├── package.json
 │   └── .env
 │
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── PlantCard.jsx      # Plant display card
-│   │   │   └── PrivateRoute.jsx   # Auth protection
-│   │   ├── context/
-│   │   │   └── AuthContext.jsx    # Auth state management
-│   │   ├── pages/
-│   │   │   ├── Login.jsx          # Login page
-│   │   │   ├── Register.jsx       # Registration page
-│   │   │   ├── Dashboard.jsx      # Main dashboard
-│   │   │   ├── AddPlant.jsx       # Add plant wizard
-│   │   │   └── PlantDetail.jsx    # Plant details & health
-│   │   ├── utils/
-│   │   │   └── api.js             # Axios instance
-│   │   ├── App.jsx                # Main app component
-│   │   ├── main.jsx               # React entry point
-│   │   └── index.css              # Tailwind CSS
-│   ├── package.json
-│   └── vite.config.js
-│
-└── README.md
+└── frontend/
+    ├── src/
+    │   ├── components/
+    │   │   ├── PlantCard.jsx              # Plant display card
+    │   │   ├── WeatherWidget.jsx          # Weather display
+    │   │   ├── PlantStatistics.jsx        # Per-plant statistics
+    │   │   ├── EnhancedStatistics.jsx     # Dashboard-wide stats & achievements
+    │   │   ├── EmailVerificationBanner.jsx
+    │   │   ├── LightMeter.jsx             # Camera-based light measurement
+    │   │   ├── NotificationSettings.jsx
+    │   │   ├── NotificationSettingsModal.jsx
+    │   │   └── PrivateRoute.jsx           # Auth route guard
+    │   ├── context/
+    │   │   ├── AuthContext.jsx            # Global auth state
+    │   │   └── ThemeContext.jsx           # Dark mode state
+    │   ├── pages/
+    │   │   ├── Dashboard.jsx              # Main dashboard with search/filter
+    │   │   ├── AddPlant.jsx               # 4-step add plant wizard
+    │   │   ├── EditPlant.jsx              # Edit plant details
+    │   │   ├── PlantDetail.jsx            # Plant details, health & watering history
+    │   │   ├── Login.jsx
+    │   │   ├── Register.jsx
+    │   │   └── VerifyEmail.jsx
+    │   ├── utils/
+    │   │   ├── api.js                     # Axios instance with JWT interceptors
+    │   │   ├── version.js                 # App version + cache busting
+    │   │   ├── notificationService.js     # Push notification service
+    │   │   ├── lightMeterService.js       # Camera brightness analysis
+    │   │   └── plantCareTips.js           # Care tips data
+    │   ├── App.jsx                        # Router + context providers
+    │   └── main.jsx                       # React entry point
+    ├── public/
+    │   └── service-worker.js              # PWA caching + push event handling
+    ├── ios/                               # Capacitor iOS project
+    ├── package.json
+    └── vite.config.js
 ```
 
 ## Features Walkthrough
@@ -257,7 +317,7 @@ plant-care-app/
 2. Follow the 4-step guided flow:
    - Step 1: Name and plant type
    - Step 2: Pot size and location
-   - Step 3: Light level
+   - Step 3: Light level (use the built-in light meter to measure)
    - Step 4: Photo and notes (optional)
 3. AI automatically calculates watering schedule
 
@@ -271,9 +331,19 @@ plant-care-app/
 2. Click "Analyze Health"
 3. Upload a photo of your plant
 4. Get AI-powered insights on:
-   - Overall health status
+   - Overall health status (Healthy / Needs Attention / Critical)
    - Specific issues detected
    - Actionable recommendations
+
+### Notifications
+1. Enable push notifications from the dashboard settings
+2. Configure email notification frequency (daily/weekly) and time
+3. Receive watering reminders via browser push or email
+
+### Statistics
+1. Toggle the statistics panel from the dashboard header
+2. View streaks, success rates, and achievements
+3. Track per-plant consistency from the plant detail page
 
 ## Troubleshooting
 
@@ -290,7 +360,12 @@ plant-care-app/
 ### AI Analysis Not Working
 - Verify your Anthropic API key is valid
 - Check you have API credits
-- Ensure image is clear and shows the plant
+- Ensure the image is clear and shows the plant
+
+### Push Notifications Not Working
+- Check VAPID keys are set correctly in `.env`
+- Ensure browser permissions are granted
+- Use `POST /api/notifications/test` to debug
 
 ### Port Already in Use
 - Backend: Change `PORT` in `.env`
@@ -298,15 +373,12 @@ plant-care-app/
 
 ## Future Enhancements
 
-- 📱 React Native mobile app
-- 🔔 Push notifications for watering reminders
-- 🌍 Community plant sharing
-- 📈 Advanced analytics and growth tracking
-- 🗓️ Calendar integration
-- 🏷️ Plant tagging system
+- 📈 Growth tracking with photo timeline
 - 🔍 Plant identification from photos
 - 🌡️ Temperature and humidity tracking
-- 💬 Plant care tips and community forums
+- 🌍 Community plant sharing
+- 📤 Data export (CSV/PDF)
+- 🔑 OAuth login (Google, Apple)
 
 ## Contributing
 
@@ -315,10 +387,6 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 ## License
 
 This project is licensed under the MIT License.
-
-## Support
-
-For issues or questions, please open an issue on GitHub or contact [your-email@example.com]
 
 ---
 

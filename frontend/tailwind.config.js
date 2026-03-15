@@ -20,6 +20,15 @@ export default {
           800: '#166534',
           900: '#14532d',
         },
+        surface: {
+          light: '#faf8f5',
+        },
+        earth: {
+          50: '#fdf8f3',
+          100: '#f5ede4',
+          200: '#e8ddd0',
+          300: '#d4c4b0',
+        },
       },
     },
   },

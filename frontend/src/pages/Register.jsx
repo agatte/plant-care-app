@@ -115,15 +115,15 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-50 to-primary-100 dark:from-gray-900 dark:to-gray-800 py-12">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-earth-50 to-earth-100 dark:from-gray-900 dark:to-gray-800 py-12">
       <div className="max-w-md w-full mx-4">
         <div className="card">
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-600 rounded-full mb-4">
               <Leaf className="w-8 h-8 text-white" />
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Create Account</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">Start caring for your plants</p>
+            <h1 className="text-3xl font-bold text-stone-900 dark:text-gray-100">Create Account</h1>
+            <p className="text-stone-600 dark:text-gray-400 mt-2">Start caring for your plants</p>
           </div>
 
           {error && (
@@ -134,7 +134,7 @@ const Register = () => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="name" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1">
                 Name
               </label>
               <input
@@ -153,7 +153,7 @@ const Register = () => {
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="email" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1">
                 Email
               </label>
               <input
@@ -172,7 +172,7 @@ const Register = () => {
             </div>
 
             <div>
-              <label htmlFor="location" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="location" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1">
                 Location (Optional)
               </label>
               <input
@@ -184,7 +184,7 @@ const Register = () => {
                 className={`input-field ${fieldErrors.location ? 'border-red-500 dark:border-red-500' : ''}`}
                 placeholder="San Diego, California"
               />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              <p className="mt-1 text-xs text-stone-500 dark:text-gray-400">
                 Helps determine seasonal watering schedules
               </p>
               {fieldErrors.location && (
@@ -193,7 +193,7 @@ const Register = () => {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="password" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1">
                 Password
               </label>
               <input
@@ -213,15 +213,15 @@ const Register = () => {
               
               {(passwordFocused || formData.password) && (
                 <div className="mt-2 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-                  <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">Password must contain:</p>
+                  <p className="text-xs font-medium text-stone-700 dark:text-gray-300 mb-2">Password must contain:</p>
                   <div className="space-y-1">
                     <div className="flex items-center text-xs">
                       {passwordRequirements.minLength ? (
                         <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400 mr-2" />
                       ) : (
-                        <XCircle className="w-4 h-4 text-gray-400 mr-2" />
+                        <XCircle className="w-4 h-4 text-stone-400 mr-2" />
                       )}
-                      <span className={passwordRequirements.minLength ? 'text-green-700 dark:text-green-400' : 'text-gray-600 dark:text-gray-400'}>
+                      <span className={passwordRequirements.minLength ? 'text-green-700 dark:text-green-400' : 'text-stone-600 dark:text-gray-400'}>
                         At least 8 characters
                       </span>
                     </div>
@@ -229,9 +229,9 @@ const Register = () => {
                       {passwordRequirements.hasUpperCase ? (
                         <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400 mr-2" />
                       ) : (
-                        <XCircle className="w-4 h-4 text-gray-400 mr-2" />
+                        <XCircle className="w-4 h-4 text-stone-400 mr-2" />
                       )}
-                      <span className={passwordRequirements.hasUpperCase ? 'text-green-700 dark:text-green-400' : 'text-gray-600 dark:text-gray-400'}>
+                      <span className={passwordRequirements.hasUpperCase ? 'text-green-700 dark:text-green-400' : 'text-stone-600 dark:text-gray-400'}>
                         One uppercase letter (A-Z)
                       </span>
                     </div>
@@ -239,9 +239,9 @@ const Register = () => {
                       {passwordRequirements.hasLowerCase ? (
                         <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400 mr-2" />
                       ) : (
-                        <XCircle className="w-4 h-4 text-gray-400 mr-2" />
+                        <XCircle className="w-4 h-4 text-stone-400 mr-2" />
                       )}
-                      <span className={passwordRequirements.hasLowerCase ? 'text-green-700 dark:text-green-400' : 'text-gray-600 dark:text-gray-400'}>
+                      <span className={passwordRequirements.hasLowerCase ? 'text-green-700 dark:text-green-400' : 'text-stone-600 dark:text-gray-400'}>
                         One lowercase letter (a-z)
                       </span>
                     </div>
@@ -249,9 +249,9 @@ const Register = () => {
                       {passwordRequirements.hasNumber ? (
                         <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400 mr-2" />
                       ) : (
-                        <XCircle className="w-4 h-4 text-gray-400 mr-2" />
+                        <XCircle className="w-4 h-4 text-stone-400 mr-2" />
                       )}
-                      <span className={passwordRequirements.hasNumber ? 'text-green-700 dark:text-green-400' : 'text-gray-600 dark:text-gray-400'}>
+                      <span className={passwordRequirements.hasNumber ? 'text-green-700 dark:text-green-400' : 'text-stone-600 dark:text-gray-400'}>
                         One number (0-9)
                       </span>
                     </div>
@@ -259,9 +259,9 @@ const Register = () => {
                       {passwordRequirements.hasSpecialChar ? (
                         <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400 mr-2" />
                       ) : (
-                        <XCircle className="w-4 h-4 text-gray-400 mr-2" />
+                        <XCircle className="w-4 h-4 text-stone-400 mr-2" />
                       )}
-                      <span className={passwordRequirements.hasSpecialChar ? 'text-green-700 dark:text-green-400' : 'text-gray-600 dark:text-gray-400'}>
+                      <span className={passwordRequirements.hasSpecialChar ? 'text-green-700 dark:text-green-400' : 'text-stone-600 dark:text-gray-400'}>
                         One special character (!@#$%^&*)
                       </span>
                     </div>
@@ -271,7 +271,7 @@ const Register = () => {
             </div>
 
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1">
                 Confirm Password
               </label>
               <input
@@ -304,7 +304,7 @@ const Register = () => {
             </button>
           </form>
 
-          <p className="text-center text-sm text-gray-600 dark:text-gray-400 mt-6">
+          <p className="text-center text-sm text-stone-600 dark:text-gray-400 mt-6">
             Already have an account?{' '}
             <Link to="/login" className="text-primary-600 hover:text-primary-700 font-medium">
               Sign in

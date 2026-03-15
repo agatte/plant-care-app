@@ -124,7 +124,7 @@ const LightMeter = ({ plantId, onComplete, onCancel }) => {
     return (
       <div className="card">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          <h3 className="text-lg font-semibold text-stone-900 dark:text-gray-100">
             Light Analysis Complete
           </h3>
           <Check className="w-6 h-6 text-green-600 dark:text-green-400" />
@@ -133,14 +133,14 @@ const LightMeter = ({ plantId, onComplete, onCancel }) => {
         {/* Average Light Level */}
         <div className="mb-6 p-4 bg-primary-50 dark:bg-primary-900/20 rounded-lg border border-primary-200 dark:border-primary-800">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            <span className="text-sm font-medium text-stone-700 dark:text-gray-300">
               Average Light Level
             </span>
             <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
               {analysis.average.averageLux} lux
             </span>
           </div>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
+          <p className="text-sm text-stone-600 dark:text-gray-400">
             <strong>{analysis.average.recommendation.level}</strong>
             <br />
             {analysis.average.recommendation.description}
@@ -149,7 +149,7 @@ const LightMeter = ({ plantId, onComplete, onCancel }) => {
 
         {/* Time of Day Breakdown */}
         <div className="space-y-3 mb-6">
-          <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+          <h4 className="text-sm font-semibold text-stone-900 dark:text-gray-100">
             Light Throughout the Day
           </h4>
 
@@ -158,13 +158,13 @@ const LightMeter = ({ plantId, onComplete, onCancel }) => {
               <div className="flex items-center space-x-3">
                 <Sunrise className="w-5 h-5 text-orange-500" />
                 <div>
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Morning</p>
-                  <p className="text-xs text-gray-600 dark:text-gray-400">
+                  <p className="text-sm font-medium text-stone-900 dark:text-gray-100">Morning</p>
+                  <p className="text-xs text-stone-600 dark:text-gray-400">
                     {measurements.morning.luxEstimate} lux
                   </p>
                 </div>
               </div>
-              <div className="h-2 flex-1 mx-4 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+              <div className="h-2 flex-1 mx-4 bg-stone-200 dark:bg-gray-700 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-orange-500"
                   style={{ width: `${(measurements.morning.lightLevel / 255) * 100}%` }}
@@ -178,13 +178,13 @@ const LightMeter = ({ plantId, onComplete, onCancel }) => {
               <div className="flex items-center space-x-3">
                 <Sun className="w-5 h-5 text-yellow-500" />
                 <div>
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Midday</p>
-                  <p className="text-xs text-gray-600 dark:text-gray-400">
+                  <p className="text-sm font-medium text-stone-900 dark:text-gray-100">Midday</p>
+                  <p className="text-xs text-stone-600 dark:text-gray-400">
                     {measurements.midday.luxEstimate} lux
                   </p>
                 </div>
               </div>
-              <div className="h-2 flex-1 mx-4 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+              <div className="h-2 flex-1 mx-4 bg-stone-200 dark:bg-gray-700 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-yellow-500"
                   style={{ width: `${(measurements.midday.lightLevel / 255) * 100}%` }}
@@ -198,13 +198,13 @@ const LightMeter = ({ plantId, onComplete, onCancel }) => {
               <div className="flex items-center space-x-3">
                 <Sunset className="w-5 h-5 text-purple-500" />
                 <div>
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Evening</p>
-                  <p className="text-xs text-gray-600 dark:text-gray-400">
+                  <p className="text-sm font-medium text-stone-900 dark:text-gray-100">Evening</p>
+                  <p className="text-xs text-stone-600 dark:text-gray-400">
                     {measurements.evening.luxEstimate} lux
                   </p>
                 </div>
               </div>
-              <div className="h-2 flex-1 mx-4 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+              <div className="h-2 flex-1 mx-4 bg-stone-200 dark:bg-gray-700 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-purple-500"
                   style={{ width: `${(measurements.evening.lightLevel / 255) * 100}%` }}
@@ -219,10 +219,10 @@ const LightMeter = ({ plantId, onComplete, onCancel }) => {
           <div className="flex items-start">
             <TrendingUp className="w-5 h-5 text-blue-600 dark:text-blue-400 mr-2 mt-0.5" />
             <div>
-              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">
+              <p className="text-sm font-semibold text-stone-900 dark:text-gray-100 mb-1">
                 Watering Impact
               </p>
-              <p className="text-sm text-gray-700 dark:text-gray-300">
+              <p className="text-sm text-stone-700 dark:text-gray-300">
                 Based on these light levels, plants in this location may need{' '}
                 {analysis.average.averageBrightness < 50
                   ? 'less frequent watering'
@@ -260,10 +260,10 @@ const LightMeter = ({ plantId, onComplete, onCancel }) => {
   return (
     <div className="card">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+        <h3 className="text-lg font-semibold text-stone-900 dark:text-gray-100">
           Measure Light Levels
         </h3>
-        <button onClick={onCancel} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+        <button onClick={onCancel} className="text-stone-400 hover:text-gray-600 dark:hover:text-gray-200">
           <X className="w-5 h-5" />
         </button>
       </div>
@@ -278,7 +278,7 @@ const LightMeter = ({ plantId, onComplete, onCancel }) => {
                 ? 'bg-primary-600'
                 : measurements[i === 1 ? 'morning' : i === 2 ? 'midday' : 'evening']
                 ? 'bg-green-500'
-                : 'bg-gray-200 dark:bg-gray-700'
+                : 'bg-stone-200 dark:bg-gray-700'
             }`}
           />
         ))}
@@ -289,18 +289,18 @@ const LightMeter = ({ plantId, onComplete, onCancel }) => {
         <div className="flex items-center justify-center mb-4">
           <StepIcon className={`w-16 h-16 ${stepInfo.color}`} />
         </div>
-        <h4 className="text-xl font-bold text-center text-gray-900 dark:text-gray-100 mb-2">
+        <h4 className="text-xl font-bold text-center text-stone-900 dark:text-gray-100 mb-2">
           {stepInfo.title}
         </h4>
-        <p className="text-center text-gray-700 dark:text-gray-300 mb-4">
+        <p className="text-center text-stone-700 dark:text-gray-300 mb-4">
           {stepInfo.description}
         </p>
 
         {/* Instructions */}
-        <div className="p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+        <div className="p-3 bg-white dark:bg-gray-800 rounded-lg border border-stone-200 dark:border-gray-700">
           <div className="flex items-start">
             <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 mr-2 mt-0.5" />
-            <div className="text-xs text-gray-600 dark:text-gray-400">
+            <div className="text-xs text-stone-600 dark:text-gray-400">
               <p className="font-semibold mb-1">How to measure:</p>
               <ol className="list-decimal list-inside space-y-1">
                 <li>Point your camera where the plant will be</li>
@@ -318,27 +318,27 @@ const LightMeter = ({ plantId, onComplete, onCancel }) => {
           <div className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
             <div className="flex items-center space-x-2">
               <Check className="w-4 h-4 text-green-600 dark:text-green-400" />
-              <span className="text-sm text-gray-700 dark:text-gray-300">Morning measured</span>
+              <span className="text-sm text-stone-700 dark:text-gray-300">Morning measured</span>
             </div>
-            <span className="text-xs text-gray-500">{measurements.morning.luxEstimate} lux</span>
+            <span className="text-xs text-stone-400">{measurements.morning.luxEstimate} lux</span>
           </div>
         )}
         {measurements.midday && (
           <div className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
             <div className="flex items-center space-x-2">
               <Check className="w-4 h-4 text-green-600 dark:text-green-400" />
-              <span className="text-sm text-gray-700 dark:text-gray-300">Midday measured</span>
+              <span className="text-sm text-stone-700 dark:text-gray-300">Midday measured</span>
             </div>
-            <span className="text-xs text-gray-500">{measurements.midday.luxEstimate} lux</span>
+            <span className="text-xs text-stone-400">{measurements.midday.luxEstimate} lux</span>
           </div>
         )}
         {measurements.evening && (
           <div className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
             <div className="flex items-center space-x-2">
               <Check className="w-4 h-4 text-green-600 dark:text-green-400" />
-              <span className="text-sm text-gray-700 dark:text-gray-300">Evening measured</span>
+              <span className="text-sm text-stone-700 dark:text-gray-300">Evening measured</span>
             </div>
-            <span className="text-xs text-gray-500">{measurements.evening.luxEstimate} lux</span>
+            <span className="text-xs text-stone-400">{measurements.evening.luxEstimate} lux</span>
           </div>
         )}
       </div>

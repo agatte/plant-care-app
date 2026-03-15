@@ -36,9 +36,9 @@ const WeatherWidget = () => {
     return (
       <div className="card">
         <div className="flex items-center space-x-3">
-          <Cloud className="w-10 h-10 text-gray-400 animate-pulse" />
+          <Cloud className="w-10 h-10 text-stone-400 animate-pulse" />
           <div>
-            <p className="text-sm text-gray-600">Loading weather...</p>
+            <p className="text-sm text-stone-600">Loading weather...</p>
           </div>
         </div>
       </div>
@@ -49,10 +49,10 @@ const WeatherWidget = () => {
     return (
       <div className="card">
         <div className="flex items-center space-x-3">
-          <Cloud className="w-10 h-10 text-gray-400" />
+          <Cloud className="w-10 h-10 text-stone-400" />
           <div>
-            <p className="text-sm text-gray-600">Weather unavailable</p>
-            <p className="text-xs text-gray-500">{error}</p>
+            <p className="text-sm text-stone-600">Weather unavailable</p>
+            <p className="text-xs text-stone-500">{error}</p>
           </div>
         </div>
       </div>
@@ -68,18 +68,18 @@ const WeatherWidget = () => {
           <p className="text-xs font-semibold uppercase tracking-wider text-blue-500 dark:text-blue-400 mb-1">
             Current Weather
           </p>
-          <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-4">{weather.city}</p>
+          <p className="text-sm font-medium text-stone-600 dark:text-stone-400 mb-4">{weather.city}</p>
           <div className="flex items-end gap-5">
             <div>
-              <p className="text-5xl font-bold text-gray-900 dark:text-gray-100 leading-none">
+              <p className="text-5xl font-bold text-stone-900 dark:text-gray-100 leading-none">
                 {weather.temperature}°
               </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Feels like {weather.feelsLike}°F</p>
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">Feels like {weather.feelsLike}°F</p>
             </div>
             <div className="flex items-center gap-1.5 pb-1">
               <Droplets className="w-4 h-4 text-blue-500" />
-              <span className="text-lg font-semibold text-gray-700 dark:text-gray-300">{weather.humidity}%</span>
-              <span className="text-xs text-gray-500 dark:text-gray-400">humidity</span>
+              <span className="text-lg font-semibold text-stone-700 dark:text-gray-300">{weather.humidity}%</span>
+              <span className="text-xs text-stone-500 dark:text-stone-400">humidity</span>
             </div>
           </div>
         </div>
@@ -89,7 +89,7 @@ const WeatherWidget = () => {
             alt={weather.description}
             className="w-20 h-20"
           />
-          <p className="text-xs text-gray-500 dark:text-gray-400 capitalize text-center -mt-1">
+          <p className="text-xs text-stone-500 dark:text-stone-400 capitalize text-center -mt-1">
             {weather.description}
           </p>
         </div>
@@ -97,7 +97,7 @@ const WeatherWidget = () => {
 
       <div className="mt-4 pt-4 border-t border-blue-200/70 dark:border-blue-800/50 flex items-center gap-2">
         <span className="text-sm">💧</span>
-        <p className="text-sm text-gray-600 dark:text-gray-300">
+        <p className="text-sm text-stone-600 dark:text-gray-300">
           {getWateringAdvice(weather.temperature)}
         </p>
       </div>

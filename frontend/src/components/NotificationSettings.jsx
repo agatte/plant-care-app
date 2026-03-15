@@ -51,13 +51,13 @@ const NotificationSettings = () => {
     return (
       <div className="card">
         <div className="flex items-center mb-3">
-          <BellOff className="w-5 h-5 text-gray-400 mr-2" />
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          <BellOff className="w-5 h-5 text-stone-400 mr-2" />
+          <h3 className="text-lg font-semibold text-stone-900 dark:text-gray-100">
             Notifications
           </h3>
         </div>
-        <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-          <p className="text-sm text-gray-600 dark:text-gray-400">
+        <div className="p-4 bg-stone-50 dark:bg-gray-800 rounded-lg border border-stone-200 dark:border-gray-700">
+          <p className="text-sm text-stone-600 dark:text-gray-400">
             Notifications are not supported in this browser. Try using Chrome, Firefox, or Safari.
           </p>
         </div>
@@ -70,7 +70,7 @@ const NotificationSettings = () => {
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center">
           <Bell className="w-5 h-5 text-primary-600 dark:text-primary-400 mr-2" />
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          <h3 className="text-lg font-semibold text-stone-900 dark:text-gray-100">
             Watering Reminders
           </h3>
         </div>
@@ -80,7 +80,7 @@ const NotificationSettings = () => {
           onClick={handleToggleNotifications}
           disabled={loading}
           className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 ${
-            isEnabled ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
+            isEnabled ? 'bg-primary-600' : 'bg-stone-200 dark:bg-gray-700'
           }`}
         >
           <span
@@ -91,7 +91,7 @@ const NotificationSettings = () => {
         </button>
       </div>
 
-      <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+      <p className="text-sm text-stone-600 dark:text-gray-400 mb-4">
         {isEnabled
           ? "You'll receive notifications when your plants need watering."
           : 'Enable notifications to get watering reminders.'}
@@ -117,7 +117,7 @@ const NotificationSettings = () => {
       <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
         <div className="flex items-start">
           <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 mr-2 mt-0.5" />
-          <div className="text-sm text-gray-700 dark:text-gray-300">
+          <div className="text-sm text-stone-700 dark:text-gray-300">
             <p className="font-semibold mb-1">How it works</p>
             <ul className="space-y-1 text-xs">
               <li>• Get notified when plants need watering</li>

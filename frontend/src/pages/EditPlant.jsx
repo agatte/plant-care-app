@@ -186,10 +186,10 @@ const EditPlant = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+      <div className="min-h-screen bg-surface-light dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading plant details...</p>
+          <p className="text-stone-600 dark:text-gray-400">Loading plant details...</p>
         </div>
       </div>
     );
@@ -197,7 +197,7 @@ const EditPlant = () => {
 
   if (error && !formData.name) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+      <div className="min-h-screen bg-surface-light dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <p className="text-red-600 dark:text-red-400 mb-4">{error}</p>
           <button onClick={() => navigate(`/plants/${id}`)} className="btn-primary">Back to Plant</button>
@@ -207,18 +207,18 @@ const EditPlant = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4">
+    <div className="min-h-screen bg-surface-light dark:bg-gray-900 py-8 px-4">
       <div className="max-w-2xl mx-auto">
         <button
           onClick={() => navigate(`/plants/${id}`)}
-          className="flex items-center gap-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 mb-6 transition-colors"
+          className="flex items-center gap-2 text-stone-500 dark:text-gray-400 hover:text-stone-900 dark:hover:text-gray-100 mb-6 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span className="text-sm font-medium">Back to Plant</span>
         </button>
 
         <div className="card">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Edit Plant</h1>
+          <h1 className="text-2xl font-bold text-stone-900 dark:text-gray-100 mb-6">Edit Plant</h1>
 
           {error && (
             <div className="mb-5 p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
@@ -230,7 +230,7 @@ const EditPlant = () => {
 
             {/* Plant Name */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+              <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1.5">
                 Plant Name <span className="text-red-500">*</span>
               </label>
               <input
@@ -245,7 +245,7 @@ const EditPlant = () => {
 
             {/* Plant Type */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">
                 Plant Type <span className="text-red-500">*</span>
               </label>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -259,7 +259,7 @@ const EditPlant = () => {
                       className={`relative flex flex-col items-center gap-1 p-2.5 rounded-xl border-2 transition-all duration-200 ${
                         selected
                           ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 shadow-sm'
-                          : 'border-gray-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50 hover:bg-gray-50 dark:hover:bg-gray-800'
+                          : 'border-stone-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50 hover:bg-stone-50 dark:hover:bg-gray-800'
                       }`}
                     >
                       {selected && (
@@ -269,7 +269,7 @@ const EditPlant = () => {
                       )}
                       <span className="text-xl leading-none">{PLANT_EMOJIS[plant] || '🌱'}</span>
                       <span className={`text-[10px] font-medium text-center leading-tight ${
-                        selected ? 'text-primary-700 dark:text-primary-300' : 'text-gray-600 dark:text-gray-400'
+                        selected ? 'text-primary-700 dark:text-primary-300' : 'text-stone-600 dark:text-gray-400'
                       }`}>
                         {plant}
                       </span>
@@ -292,7 +292,7 @@ const EditPlant = () => {
 
             {/* Pot Size */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">
                 Pot Size <span className="text-red-500">*</span>
               </label>
               <div className="grid grid-cols-2 gap-3">
@@ -307,7 +307,7 @@ const EditPlant = () => {
                       className={`relative flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition-all duration-200 ${
                         selected
                           ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 shadow-sm'
-                          : 'border-gray-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50'
+                          : 'border-stone-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50'
                       }`}
                     >
                       {selected && (
@@ -322,7 +322,7 @@ const EditPlant = () => {
                         }`}>
                           {size}
                         </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{info.desc}</p>
+                        <p className="text-xs text-stone-500 dark:text-gray-400 mt-0.5">{info.desc}</p>
                       </div>
                     </button>
                   );
@@ -332,7 +332,7 @@ const EditPlant = () => {
 
             {/* Location */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">
                 Room <span className="text-red-500">*</span>
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -346,7 +346,7 @@ const EditPlant = () => {
                       className={`relative flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all duration-200 ${
                         selected
                           ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 shadow-sm'
-                          : 'border-gray-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50'
+                          : 'border-stone-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50'
                       }`}
                     >
                       {selected && (
@@ -356,7 +356,7 @@ const EditPlant = () => {
                       )}
                       <span className="text-xl">{LOCATION_EMOJIS[location]}</span>
                       <span className={`text-xs font-medium text-center leading-tight ${
-                        selected ? 'text-primary-700 dark:text-primary-300' : 'text-gray-600 dark:text-gray-400'
+                        selected ? 'text-primary-700 dark:text-primary-300' : 'text-stone-600 dark:text-gray-400'
                       }`}>
                         {location}
                       </span>
@@ -368,7 +368,7 @@ const EditPlant = () => {
 
             {/* Light Level */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">
                 Light Level <span className="text-red-500">*</span>
               </label>
               <div className="space-y-2.5">
@@ -383,7 +383,7 @@ const EditPlant = () => {
                       className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 text-left transition-all duration-200 ${
                         selected
                           ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 shadow-sm'
-                          : 'border-gray-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50'
+                          : 'border-stone-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50'
                       }`}
                     >
                       <span className="text-2xl flex-shrink-0">{info.emoji}</span>
@@ -393,7 +393,7 @@ const EditPlant = () => {
                         }`}>
                           {level}
                         </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{info.desc}</p>
+                        <p className="text-xs text-stone-500 dark:text-gray-400 mt-0.5">{info.desc}</p>
                       </div>
                       {selected && (
                         <div className="w-5 h-5 bg-primary-600 rounded-full flex items-center justify-center flex-shrink-0">
@@ -408,8 +408,8 @@ const EditPlant = () => {
 
             {/* Notes */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                Notes <span className="font-normal text-gray-400">(Optional)</span>
+              <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1.5">
+                Notes <span className="font-normal text-stone-400">(Optional)</span>
               </label>
               <textarea
                 value={formData.notes}

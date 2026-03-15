@@ -181,17 +181,17 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+      <div className="min-h-screen bg-surface-light dark:bg-gray-900 flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-surface-light dark:bg-gray-900">
       {user && user.emailVerified === false && <EmailVerificationBanner user={user} />}
       
-      <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10 shadow-sm">
+      <header className="bg-white dark:bg-gray-800 border-b border-stone-200 dark:border-gray-700 sticky top-0 z-10 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
@@ -200,10 +200,10 @@ const Dashboard = () => {
                 <Leaf className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100 leading-none tracking-tight">
+                <h1 className="text-lg font-bold text-stone-900 dark:text-gray-100 leading-none tracking-tight">
                   Plant Care
                 </h1>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-none">
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 leading-none">
                   {user?.name ? `Hey, ${user.name.split(' ')[0]}!` : 'Welcome back!'}
                 </p>
               </div>
@@ -213,7 +213,7 @@ const Dashboard = () => {
             <div className="flex items-center gap-1">
               <button
                 onClick={toggleDarkMode}
-                className="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                className="p-2 text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-gray-100 rounded-lg hover:bg-stone-100 dark:hover:bg-gray-700 transition-colors"
                 title={isDarkMode ? 'Light mode' : 'Dark mode'}
               >
                 {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
@@ -224,21 +224,21 @@ const Dashboard = () => {
                 className={`p-2 rounded-lg transition-colors ${
                   showSettings
                     ? 'text-primary-600 bg-primary-50 dark:bg-primary-900/30 dark:text-primary-400'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
+                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-gray-100 hover:bg-stone-100 dark:hover:bg-gray-700'
                 }`}
                 title="Notification Settings"
               >
                 <Settings className="w-5 h-5" />
               </button>
 
-              <div className="w-px h-5 bg-gray-200 dark:bg-gray-700 mx-1" />
+              <div className="w-px h-5 bg-stone-200 dark:bg-gray-700 mx-1" />
 
               <button
                 onClick={logout}
-                className="flex items-center gap-2 pl-1 pr-3 py-1.5 rounded-lg text-gray-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                className="flex items-center gap-2 pl-1 pr-3 py-1.5 rounded-lg text-stone-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                 title="Sign out"
               >
-                <div className="w-7 h-7 bg-primary-100 dark:bg-primary-900/40 rounded-full flex items-center justify-center flex-shrink-0">
+                <div className="w-7 h-7 bg-earth-100 dark:bg-primary-900/40 rounded-full flex items-center justify-center flex-shrink-0">
                   <span className="text-xs font-bold text-primary-700 dark:text-primary-300">
                     {user?.name?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?'}
                   </span>
@@ -263,12 +263,12 @@ const Dashboard = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
           {/* Total Plants — green */}
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 relative overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-stone-200 dark:border-gray-700 relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary-400 to-emerald-500 rounded-t-xl" />
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">Total Plants</p>
-                <p className="text-4xl font-bold text-gray-900 dark:text-gray-100">{stats.total}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-gray-500 mb-2">Total Plants</p>
+                <p className="text-4xl font-bold text-stone-900 dark:text-gray-100">{stats.total}</p>
               </div>
               <div className="w-14 h-14 bg-primary-50 dark:bg-primary-900/30 rounded-2xl flex items-center justify-center flex-shrink-0">
                 <Leaf className="w-7 h-7 text-primary-600 dark:text-primary-400" />
@@ -277,11 +277,11 @@ const Dashboard = () => {
           </div>
 
           {/* Needs Watering — blue */}
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 relative overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-stone-200 dark:border-gray-700 relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-400 to-cyan-500 rounded-t-xl" />
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">Needs Watering</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-gray-500 mb-2">Needs Watering</p>
                 <p className="text-4xl font-bold text-blue-600 dark:text-blue-400">{stats.needsWatering}</p>
               </div>
               <div className="w-14 h-14 bg-blue-50 dark:bg-blue-900/30 rounded-2xl flex items-center justify-center flex-shrink-0">
@@ -291,11 +291,11 @@ const Dashboard = () => {
           </div>
 
           {/* Healthy — emerald */}
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 relative overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-stone-200 dark:border-gray-700 relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-t-xl" />
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">Healthy</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-gray-500 mb-2">Healthy</p>
                 <p className="text-4xl font-bold text-emerald-600 dark:text-emerald-400">{stats.healthy}</p>
               </div>
               <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-900/30 rounded-2xl flex items-center justify-center flex-shrink-0">
@@ -305,11 +305,11 @@ const Dashboard = () => {
           </div>
 
           {/* Showing — violet */}
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 relative overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-stone-200 dark:border-gray-700 relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-violet-400 to-purple-500 rounded-t-xl" />
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">Showing</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-gray-500 mb-2">Showing</p>
                 <p className="text-4xl font-bold text-violet-600 dark:text-violet-400">{filteredAndSortedPlants.length}</p>
               </div>
               <div className="w-14 h-14 bg-violet-50 dark:bg-violet-900/30 rounded-2xl flex items-center justify-center flex-shrink-0">
@@ -322,18 +322,18 @@ const Dashboard = () => {
         <div className="mb-6 space-y-4">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-stone-400" />
               <input
                 type="text"
                 placeholder="Search plants..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-10 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 dark:text-gray-100"
+                className="w-full pl-10 pr-10 py-2 bg-white dark:bg-gray-800 border border-stone-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 dark:text-gray-100"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-600"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -345,7 +345,7 @@ const Dashboard = () => {
               className={`px-4 py-2 rounded-lg border-2 transition-colors flex items-center justify-center ${
                 showFilters || activeFilterCount > 0
                   ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-900 dark:text-primary-100'
-                  : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300'
+                  : 'border-stone-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-stone-700 dark:text-gray-300'
               }`}
             >
               <SlidersHorizontal className="w-5 h-5 mr-2" />
@@ -367,9 +367,9 @@ const Dashboard = () => {
           </div>
 
           {showFilters && (
-            <div className="bg-white dark:bg-gray-800 p-4 rounded-lg border border-gray-200 dark:border-gray-700 space-y-4">
+            <div className="bg-white dark:bg-gray-800 p-4 rounded-lg border border-stone-200 dark:border-gray-700 space-y-4">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100">Filter Plants</h3>
+                <h3 className="font-semibold text-stone-900 dark:text-gray-100">Filter Plants</h3>
                 {activeFilterCount > 0 && (
                   <button
                     onClick={clearFilters}
@@ -382,11 +382,11 @@ const Dashboard = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
+                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">Status</label>
                   <select
                     value={filters.status}
                     onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg dark:text-gray-100"
+                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-stone-300 dark:border-gray-600 rounded-lg dark:text-gray-100"
                   >
                     <option value="all">All Plants</option>
                     <option value="overdue">🔴 Overdue</option>
@@ -396,11 +396,11 @@ const Dashboard = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Location</label>
+                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">Location</label>
                   <select
                     value={filters.location}
                     onChange={(e) => setFilters({ ...filters, location: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg dark:text-gray-100"
+                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-stone-300 dark:border-gray-600 rounded-lg dark:text-gray-100"
                   >
                     <option value="all">All Locations</option>
                     {uniqueLocations.map(location => (
@@ -410,11 +410,11 @@ const Dashboard = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Light Level</label>
+                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">Light Level</label>
                   <select
                     value={filters.lightLevel}
                     onChange={(e) => setFilters({ ...filters, lightLevel: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg dark:text-gray-100"
+                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-stone-300 dark:border-gray-600 rounded-lg dark:text-gray-100"
                   >
                     <option value="all">All Light Levels</option>
                     {uniqueLightLevels.map(level => (
@@ -424,11 +424,11 @@ const Dashboard = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Plant Type</label>
+                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">Plant Type</label>
                   <select
                     value={filters.type}
                     onChange={(e) => setFilters({ ...filters, type: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg dark:text-gray-100"
+                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-stone-300 dark:border-gray-600 rounded-lg dark:text-gray-100"
                   >
                     <option value="all">All Types</option>
                     {uniqueTypes.map(type => (
@@ -438,8 +438,8 @@ const Dashboard = () => {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Sort By</label>
+              <div className="pt-3 border-t border-stone-200 dark:border-gray-700">
+                <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">Sort By</label>
                 <div className="flex flex-wrap gap-2">
                   {[
                     { value: 'nextWatering', label: 'Next Watering' },
@@ -453,7 +453,7 @@ const Dashboard = () => {
                       className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
                         sortBy === option.value
                           ? 'bg-primary-600 text-white'
-                          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                          : 'bg-stone-100 dark:bg-gray-700 text-stone-700 dark:text-gray-300'
                       }`}
                     >
                       {option.label}
@@ -474,7 +474,7 @@ const Dashboard = () => {
         )}
 
         {plants.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 px-8 py-16 text-center">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-stone-200 dark:border-gray-700 px-8 py-16 text-center">
             {/* Decorative plant cluster */}
             <div className="flex items-end justify-center gap-3 mb-8">
               <span className="text-4xl opacity-50 -rotate-12 translate-y-1">🌿</span>
@@ -482,8 +482,8 @@ const Dashboard = () => {
               <span className="text-4xl opacity-50 rotate-12 translate-y-1">🌵</span>
             </div>
 
-            <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-3">Your garden awaits</h3>
-            <p className="text-gray-500 dark:text-gray-400 mb-8 max-w-sm mx-auto leading-relaxed">
+            <h3 className="text-2xl font-bold text-stone-900 dark:text-gray-100 mb-3">Your garden awaits</h3>
+            <p className="text-stone-500 dark:text-stone-400 mb-8 max-w-sm mx-auto leading-relaxed">
               Track every plant, never miss a watering, and get AI-powered health checks — all in one place.
             </p>
 
@@ -497,7 +497,7 @@ const Dashboard = () => {
               ].map((hint) => (
                 <span
                   key={hint}
-                  className="px-3 py-1.5 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 text-xs font-medium rounded-full border border-primary-200 dark:border-primary-800"
+                  className="px-3 py-1.5 bg-earth-100 dark:bg-primary-900/20 text-primary-800 dark:text-primary-300 text-xs font-medium rounded-full border border-earth-200 dark:border-primary-800"
                 >
                   {hint}
                 </span>
@@ -510,12 +510,12 @@ const Dashboard = () => {
             </button>
           </div>
         ) : filteredAndSortedPlants.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-16 text-center">
-            <div className="w-24 h-24 bg-gray-50 dark:bg-gray-700/50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Search className="w-12 h-12 text-gray-300 dark:text-gray-600" />
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-stone-200 dark:border-gray-700 p-16 text-center">
+            <div className="w-24 h-24 bg-stone-50 dark:bg-gray-700/50 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Search className="w-12 h-12 text-stone-300 dark:text-gray-600" />
             </div>
-            <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">No plants found</h3>
-            <p className="text-gray-500 dark:text-gray-400 mb-8">
+            <h3 className="text-2xl font-bold text-stone-900 dark:text-gray-100 mb-2">No plants found</h3>
+            <p className="text-stone-500 dark:text-stone-400 mb-8">
               No plants match your current search or filters.
             </p>
             <button onClick={clearFilters} className="btn-secondary inline-flex items-center gap-2">

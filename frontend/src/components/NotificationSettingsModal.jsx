@@ -46,13 +46,13 @@ const NotificationSettingsModal = ({ isOpen, onClose, user }) => {
       <div className="bg-white dark:bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center">
+            <h2 className="text-2xl font-bold text-stone-900 dark:text-gray-100 flex items-center">
               <Bell className="w-6 h-6 mr-2 text-primary-600 dark:text-primary-400" />
               Notification Settings
             </h2>
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+              className="text-stone-400 hover:text-gray-600 dark:hover:text-gray-200"
             >
               <X className="w-6 h-6" />
             </button>
@@ -70,15 +70,15 @@ const NotificationSettingsModal = ({ isOpen, onClose, user }) => {
 
           <div className="space-y-6">
             {/* Email Notifications Toggle */}
-            <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+            <div className="p-4 bg-stone-50 dark:bg-gray-700/50 rounded-lg">
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-start">
                   <Mail className="w-5 h-5 text-primary-600 dark:text-primary-400 mr-3 mt-0.5" />
                   <div>
-                    <h3 className="font-semibold text-gray-900 dark:text-gray-100">
+                    <h3 className="font-semibold text-stone-900 dark:text-gray-100">
                       Email Notifications
                     </h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    <p className="text-sm text-stone-600 dark:text-gray-400 mt-1">
                       Receive email reminders when your plants need watering
                     </p>
                   </div>
@@ -97,8 +97,8 @@ const NotificationSettingsModal = ({ isOpen, onClose, user }) => {
 
             {/* Notification Frequency */}
             {settings.emailNotifications && (
-              <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">
+              <div className="p-4 bg-stone-50 dark:bg-gray-700/50 rounded-lg">
+                <h3 className="font-semibold text-stone-900 dark:text-gray-100 mb-3">
                   Email Frequency
                 </h3>
                 <div className="space-y-2">
@@ -112,7 +112,7 @@ const NotificationSettingsModal = ({ isOpen, onClose, user }) => {
                       className={`flex items-start p-3 rounded-lg border-2 cursor-pointer transition-colors ${
                         settings.notificationFrequency === option.value
                           ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30'
-                          : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500'
+                          : 'border-stone-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500'
                       }`}
                     >
                       <input
@@ -124,10 +124,10 @@ const NotificationSettingsModal = ({ isOpen, onClose, user }) => {
                         className="mt-1 mr-3"
                       />
                       <div>
-                        <div className="font-medium text-gray-900 dark:text-gray-100">
+                        <div className="font-medium text-stone-900 dark:text-gray-100">
                           {option.label}
                         </div>
-                        <div className="text-sm text-gray-600 dark:text-gray-400">
+                        <div className="text-sm text-stone-600 dark:text-gray-400">
                           {option.description}
                         </div>
                       </div>
@@ -139,11 +139,11 @@ const NotificationSettingsModal = ({ isOpen, onClose, user }) => {
 
             {/* Notification Time */}
             {settings.emailNotifications && settings.notificationFrequency === 'daily' && (
-              <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">
+              <div className="p-4 bg-stone-50 dark:bg-gray-700/50 rounded-lg">
+                <h3 className="font-semibold text-stone-900 dark:text-gray-100 mb-3">
                   Preferred Time
                 </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                <p className="text-sm text-stone-600 dark:text-gray-400 mb-3">
                   What time would you like to receive your daily reminders?
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -164,7 +164,7 @@ const NotificationSettingsModal = ({ isOpen, onClose, user }) => {
                       className={`p-2 rounded-lg border-2 transition-colors text-sm ${
                         settings.notificationTime === time.hour
                           ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-900 dark:text-primary-100'
-                          : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 dark:text-gray-200'
+                          : 'border-stone-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 dark:text-gray-200'
                       }`}
                     >
                       {time.label}

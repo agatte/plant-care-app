@@ -58,15 +58,15 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-50 to-primary-100">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-earth-50 to-earth-100 dark:from-gray-900 dark:to-gray-800">
       <div className="max-w-md w-full mx-4">
         <div className="card">
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-600 rounded-full mb-4">
               <Leaf className="w-8 h-8 text-white" />
             </div>
-            <h1 className="text-3xl font-bold text-gray-900">Plant Care</h1>
-            <p className="text-gray-600 mt-2">Sign in to manage your plants</p>
+            <h1 className="text-3xl font-bold text-stone-900 dark:text-gray-100">Plant Care</h1>
+            <p className="text-stone-600 dark:text-gray-400 mt-2">Sign in to manage your plants</p>
           </div>
 
           {error && (
@@ -77,7 +77,7 @@ const Login = () => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="email" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1">
                 Email
               </label>
               <input
@@ -98,7 +98,7 @@ const Login = () => {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="password" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1">
                 Password
               </label>
               <input
@@ -127,7 +127,7 @@ const Login = () => {
             </button>
           </form>
 
-          <p className="text-center text-sm text-gray-600 mt-6">
+          <p className="text-center text-sm text-stone-600 dark:text-gray-400 mt-6">
             Don't have an account?{' '}
             <Link to="/register" className="text-primary-600 hover:text-primary-700 font-medium">
               Sign up

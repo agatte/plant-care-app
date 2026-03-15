@@ -91,8 +91,8 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-1">
-              <Camera className="w-10 h-10 text-primary-300 dark:text-primary-600" />
-              <p className="text-xs text-primary-400 dark:text-primary-500">No photo</p>
+              <Camera className="w-10 h-10 text-primary-400 dark:text-primary-600" />
+              <p className="text-xs text-primary-500 dark:text-primary-500">No photo</p>
             </div>
           )}
           {/* Health badge overlaid on image */}
@@ -106,11 +106,11 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
         {/* Plant Info */}
         <div className="mb-4">
           <div className="mb-2">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 leading-tight">{plant.name}</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400">{plant.type}</p>
+            <h3 className="text-lg font-semibold text-stone-900 dark:text-gray-100 leading-tight">{plant.name}</h3>
+            <p className="text-sm text-stone-500 dark:text-gray-400">{plant.type}</p>
           </div>
 
-          <div className="flex items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
+          <div className="flex items-center gap-4 text-sm text-stone-500 dark:text-gray-400">
             <div className="flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5" />
               <span>{plant.location}</span>
@@ -126,22 +126,22 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
         <div className={`flex items-center justify-between px-3 py-2.5 rounded-xl mb-4 ${
           wateringDue
             ? 'bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800'
-            : 'bg-gray-50 dark:bg-gray-700/50 border border-gray-100 dark:border-gray-700'
+            : 'bg-stone-50 dark:bg-gray-700/50 border border-stone-200 dark:border-gray-700'
         }`}>
           <div className="flex items-center gap-2">
-            <Droplet className={`w-4 h-4 flex-shrink-0 ${wateringDue ? 'text-blue-500 dark:text-blue-400' : 'text-gray-400 dark:text-gray-500'}`} />
+            <Droplet className={`w-4 h-4 flex-shrink-0 ${wateringDue ? 'text-blue-500 dark:text-blue-400' : 'text-stone-500 dark:text-gray-500'}`} />
             <div>
-              <p className={`text-sm font-semibold leading-tight ${wateringDue ? 'text-blue-700 dark:text-blue-300' : 'text-gray-700 dark:text-gray-300'}`}>
+              <p className={`text-sm font-semibold leading-tight ${wateringDue ? 'text-blue-700 dark:text-blue-300' : 'text-stone-700 dark:text-gray-300'}`}>
                 {wateringDue ? '💧 Water now!' : `${daysUntilWatering}d until watering`}
               </p>
               {plant.nextWateringDate && (
-                <p className="text-xs text-gray-400 dark:text-gray-500">
+                <p className="text-xs text-stone-500 dark:text-gray-500">
                   {new Date(plant.nextWateringDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                 </p>
               )}
             </div>
           </div>
-          <Calendar className="w-4 h-4 text-gray-300 dark:text-gray-600 flex-shrink-0" />
+          <Calendar className="w-4 h-4 text-stone-400 dark:text-gray-600 flex-shrink-0" />
         </div>
       </div>
 
@@ -170,7 +170,7 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
         {/* Custom Date Picker */}
         {showDatePicker && (
           <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3" onClick={(e) => e.stopPropagation()}>
-            <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">When did you water this plant?</p>
+            <p className="text-xs font-medium text-stone-700 dark:text-gray-300 mb-2">When did you water this plant?</p>
             <form onSubmit={handleCustomDateWater} className="space-y-2">
               <input
                 type="date"

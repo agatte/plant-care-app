@@ -181,18 +181,18 @@ const AddPlant = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-surface-light dark:bg-gray-900">
       <div className="max-w-2xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
           <button
             onClick={handleBack}
-            className="flex items-center gap-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 mb-5 transition-colors"
+            className="flex items-center gap-2 text-stone-500 dark:text-gray-400 hover:text-stone-900 dark:hover:text-gray-100 mb-5 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span className="text-sm font-medium">{step === 1 ? 'Back to Dashboard' : 'Back'}</span>
           </button>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Add New Plant</h1>
+          <h1 className="text-3xl font-bold text-stone-900 dark:text-gray-100">Add New Plant</h1>
         </div>
 
         {/* Step Progress */}
@@ -209,18 +209,18 @@ const AddPlant = () => {
                       ? 'bg-primary-600 border-primary-600 text-white'
                       : active
                       ? 'bg-white dark:bg-gray-900 border-primary-600 text-primary-600 dark:text-primary-400'
-                      : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-400 dark:text-gray-500'
+                      : 'bg-white dark:bg-gray-800 border-stone-200 dark:border-gray-700 text-stone-500 dark:text-gray-500'
                   }`}>
                     {completed ? <Check className="w-4 h-4" /> : stepNum}
                   </div>
                   <span className={`text-xs mt-1.5 font-medium whitespace-nowrap transition-colors duration-300 ${
-                    active || completed ? 'text-primary-600 dark:text-primary-400' : 'text-gray-400 dark:text-gray-500'
+                    active || completed ? 'text-primary-600 dark:text-primary-400' : 'text-stone-500 dark:text-gray-500'
                   }`}>
                     {label}
                   </span>
                 </div>
                 {idx < STEP_LABELS.length - 1 && (
-                  <div className="flex-1 mx-2 mt-[18px] h-0.5 relative rounded-full bg-gray-200 dark:bg-gray-700">
+                  <div className="flex-1 mx-2 mt-[18px] h-0.5 relative rounded-full bg-stone-200 dark:bg-gray-700">
                     <div className={`absolute inset-0 rounded-full bg-primary-600 transition-transform duration-500 origin-left ${
                       completed ? 'scale-x-100' : 'scale-x-0'
                     }`} />
@@ -244,12 +244,12 @@ const AddPlant = () => {
             {/* Step 1: Basic Info */}
             {step === 1 && (
               <div className="space-y-6">
-                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+                <h2 className="text-xl font-semibold text-stone-900 dark:text-gray-100">
                   Let's start with the basics
                 </h2>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1.5">
                     Plant Nickname
                   </label>
                   <input
@@ -262,7 +262,7 @@ const AddPlant = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">
                     Plant Type
                   </label>
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -275,7 +275,7 @@ const AddPlant = () => {
                           className={`relative flex flex-col items-center gap-1 p-2.5 rounded-xl border-2 transition-all duration-200 ${
                             selected
                               ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 shadow-sm'
-                              : 'border-gray-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50 hover:bg-gray-50 dark:hover:bg-gray-800'
+                              : 'border-stone-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50 hover:bg-gray-50 dark:hover:bg-gray-800'
                           }`}
                         >
                           {selected && (
@@ -285,7 +285,7 @@ const AddPlant = () => {
                           )}
                           <span className="text-xl leading-none">{PLANT_EMOJIS[plant] || '🌱'}</span>
                           <span className={`text-[10px] font-medium text-center leading-tight ${
-                            selected ? 'text-primary-700 dark:text-primary-300' : 'text-gray-600 dark:text-gray-400'
+                            selected ? 'text-primary-700 dark:text-primary-300' : 'text-stone-600 dark:text-gray-400'
                           }`}>
                             {plant}
                           </span>
@@ -297,7 +297,7 @@ const AddPlant = () => {
 
                 {formData.type === 'Other' && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                    <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1.5">
                       Specify Plant Type
                     </label>
                     <input
@@ -315,12 +315,12 @@ const AddPlant = () => {
             {/* Step 2: Location */}
             {step === 2 && (
               <div className="space-y-6">
-                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+                <h2 className="text-xl font-semibold text-stone-900 dark:text-gray-100">
                   Where is your plant located?
                 </h2>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">
                     Pot Size
                   </label>
                   <div className="grid grid-cols-2 gap-3">
@@ -334,7 +334,7 @@ const AddPlant = () => {
                           className={`relative flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition-all duration-200 ${
                             selected
                               ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 shadow-sm'
-                              : 'border-gray-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50'
+                              : 'border-stone-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50'
                           }`}
                         >
                           {selected && (
@@ -349,7 +349,7 @@ const AddPlant = () => {
                             }`}>
                               {size}
                             </p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{info.desc}</p>
+                            <p className="text-xs text-stone-500 dark:text-gray-400 mt-0.5">{info.desc}</p>
                           </div>
                         </button>
                       );
@@ -358,7 +358,7 @@ const AddPlant = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">
                     Room
                   </label>
                   <div className="grid grid-cols-3 gap-2">
@@ -371,7 +371,7 @@ const AddPlant = () => {
                           className={`relative flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all duration-200 ${
                             selected
                               ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 shadow-sm'
-                              : 'border-gray-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50'
+                              : 'border-stone-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50'
                           }`}
                         >
                           {selected && (
@@ -381,7 +381,7 @@ const AddPlant = () => {
                           )}
                           <span className="text-xl">{LOCATION_EMOJIS[location]}</span>
                           <span className={`text-xs font-medium text-center leading-tight ${
-                            selected ? 'text-primary-700 dark:text-primary-300' : 'text-gray-600 dark:text-gray-400'
+                            selected ? 'text-primary-700 dark:text-primary-300' : 'text-stone-600 dark:text-gray-400'
                           }`}>
                             {location}
                           </span>
@@ -396,7 +396,7 @@ const AddPlant = () => {
             {/* Step 3: Light Level */}
             {step === 3 && (
               <div className="space-y-4">
-                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+                <h2 className="text-xl font-semibold text-stone-900 dark:text-gray-100">
                   How much light does it get?
                 </h2>
 
@@ -411,7 +411,7 @@ const AddPlant = () => {
                         className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 text-left transition-all duration-200 ${
                           selected
                             ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 shadow-sm'
-                            : 'border-gray-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50'
+                            : 'border-stone-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 dark:bg-gray-800/50'
                         }`}
                       >
                         <span className="text-2xl flex-shrink-0">{info.emoji}</span>
@@ -421,7 +421,7 @@ const AddPlant = () => {
                           }`}>
                             {level}
                           </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{info.desc}</p>
+                          <p className="text-xs text-stone-500 dark:text-gray-400 mt-0.5">{info.desc}</p>
                         </div>
                         {selected && (
                           <div className="w-5 h-5 bg-primary-600 rounded-full flex items-center justify-center flex-shrink-0">
@@ -444,15 +444,15 @@ const AddPlant = () => {
             {/* Step 4: Photo & Notes */}
             {step === 4 && (
               <div className="space-y-5">
-                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+                <h2 className="text-xl font-semibold text-stone-900 dark:text-gray-100">
                   Final touches
                 </h2>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Plant Photo <span className="font-normal text-gray-400">(Optional)</span>
+                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">
+                    Plant Photo <span className="font-normal text-stone-400">(Optional)</span>
                   </label>
-                  <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-6 text-center hover:border-primary-400 dark:hover:border-primary-500 transition-colors dark:bg-gray-800/30">
+                  <div className="border-2 border-dashed border-stone-300 dark:border-gray-600 rounded-xl p-6 text-center hover:border-primary-400 dark:hover:border-primary-500 transition-colors dark:bg-gray-800/30">
                     {imagePreview ? (
                       <div>
                         <img src={imagePreview} alt="Preview" className="max-h-56 mx-auto rounded-lg" />
@@ -465,11 +465,11 @@ const AddPlant = () => {
                       </div>
                     ) : (
                       <label className="cursor-pointer block">
-                        <Upload className="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
-                        <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                        <Upload className="w-10 h-10 text-stone-400 dark:text-gray-600 mx-auto mb-2" />
+                        <p className="text-sm font-medium text-stone-600 dark:text-gray-400 mb-1">
                           Click to upload a photo
                         </p>
-                        <p className="text-xs text-gray-400 dark:text-gray-500">PNG, JPG up to 10MB</p>
+                        <p className="text-xs text-stone-500 dark:text-gray-500">PNG, JPG up to 10MB</p>
                         <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
                       </label>
                     )}
@@ -477,8 +477,8 @@ const AddPlant = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                    Notes <span className="font-normal text-gray-400">(Optional)</span>
+                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1.5">
+                    Notes <span className="font-normal text-stone-400">(Optional)</span>
                   </label>
                   <textarea
                     value={formData.notes}
@@ -495,7 +495,7 @@ const AddPlant = () => {
                     <Leaf className="w-4 h-4 text-primary-600 dark:text-primary-400" />
                     <h3 className="text-sm font-semibold text-primary-900 dark:text-primary-100">Ready to add</h3>
                   </div>
-                  <div className="bg-white dark:bg-gray-800 divide-y divide-gray-100 dark:divide-gray-700/50">
+                  <div className="bg-white dark:bg-gray-800 divide-y divide-stone-100 dark:divide-gray-700/50">
                     {[
                       { emoji: '🏷️', label: 'Name', value: formData.name },
                       { emoji: PLANT_EMOJIS[formData.type] || '🌱', label: 'Type', value: formData.type === 'Other' ? formData.customType : formData.type },
@@ -505,7 +505,7 @@ const AddPlant = () => {
                     ].map(({ emoji, label, value }) => (
                       <div key={label} className="flex items-center gap-3 px-4 py-2.5">
                         <span className="text-base w-5 text-center flex-shrink-0">{emoji}</span>
-                        <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide w-12 flex-shrink-0">{label}</span>
+                        <span className="text-xs font-semibold text-stone-500 dark:text-gray-500 uppercase tracking-wide w-12 flex-shrink-0">{label}</span>
                         <span className="text-sm text-gray-800 dark:text-gray-200 font-medium">{value || '—'}</span>
                       </div>
                     ))}
