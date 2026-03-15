@@ -318,7 +318,7 @@ const PlantDetail = () => {
         )}
 
         {/* ── Hero ── */}
-        <div className="relative h-72 sm:h-80 rounded-2xl overflow-hidden shadow-md">
+        <div className="relative h-80 sm:h-96 rounded-2xl overflow-hidden shadow-md">
           {plant.imageUrl ? (
             <img src={plant.imageUrl} alt={plant.name} className="w-full h-full object-cover" />
           ) : (
