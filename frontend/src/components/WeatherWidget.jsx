@@ -33,13 +33,20 @@ const WeatherWidget = () => {
     }
   };
 
-  const getWateringAdvice = (temp) => {
-    if (temp < 50) return 'Very cold — schedules extended 30%';
-    if (temp < 60) return 'Cool — schedules extended 15%';
-    if (temp < 75) return 'Moderate temps — normal schedules';
-    if (temp < 85) return 'Warm — schedules shortened 10%';
-    if (temp < 95) return 'Hot — schedules shortened 20%';
-    return 'Very hot — schedules shortened 30%';
+  const getWateringAdvice = (temp, humidity) => {
+    let advice = '';
+    if (temp < 50) advice = 'Very cold — schedules extended';
+    else if (temp < 60) advice = 'Cool — schedules extended slightly';
+    else if (temp < 75) advice = 'Moderate temps — normal schedules';
+    else if (temp < 85) advice = 'Warm — schedules shortened';
+    else if (temp < 95) advice = 'Hot — schedules shortened';
+    else advice = 'Very hot — schedules shortened significantly';
+
+    if (humidity != null) {
+      if (humidity >= 80) advice += ', high humidity slows drying';
+      else if (humidity < 20) advice += ', dry air speeds drying';
+    }
+    return advice;
   };
 
   if (loading) {
@@ -116,7 +123,7 @@ const WeatherWidget = () => {
       <div className="mt-4 pt-4 border-t border-blue-200/70 dark:border-blue-800/50 flex items-center gap-2">
         <span className="text-sm">💧</span>
         <p className="text-sm text-stone-600 dark:text-gray-300">
-          {getWateringAdvice(weather.temperature)}
+          {getWateringAdvice(weather.temperature, weather.humidity)}
         </p>
       </div>
     </div>

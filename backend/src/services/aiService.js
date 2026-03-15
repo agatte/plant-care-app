@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-import { getTemperatureMultiplier } from './weatherService.js';
+import { getTemperatureMultiplier, getHumidityMultiplier } from './weatherService.js';
 
 dotenv.config();
 
@@ -90,7 +90,7 @@ Be specific and practical in your recommendations. Tailor advice to the plant ty
   }
 };
 
-export const calculateWateringSchedule = (plantType, potSize, location, lightLevel, temperature = null) => {
+export const calculateWateringSchedule = (plantType, potSize, location, lightLevel, temperature = null, humidity = null) => {
   // Base watering frequencies (in days) for common plants
   const plantWateringGuide = {
     pothos: { base: 7, seasonal: { winter: 10, summer: 5 } },
@@ -146,8 +146,10 @@ export const calculateWateringSchedule = (plantType, potSize, location, lightLev
   // Store base frequency before temperature adjustment
   const baseFrequency = Math.round(frequency);
 
-  // Adjust for temperature if provided
-  const multiplier = temperature !== null ? getTemperatureMultiplier(temperature) : 1.0;
+  // Apply weather multipliers
+  const tempMultiplier = temperature !== null ? getTemperatureMultiplier(temperature) : 1.0;
+  const humidMultiplier = humidity !== null ? getHumidityMultiplier(humidity) : 1.0;
+  const multiplier = tempMultiplier * humidMultiplier;
   frequency *= multiplier;
 
   // Round to nearest day
@@ -158,5 +160,6 @@ export const calculateWateringSchedule = (plantType, potSize, location, lightLev
     baseFrequency,
     multiplier,
     temperature,
+    humidity,
   };
 };

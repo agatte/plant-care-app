@@ -94,3 +94,19 @@ export const getTemperatureMultiplier = (temperature) => {
   // Very hot (95°F+): water much more often (0.7x)
   return 0.7;
 };
+
+/**
+ * Calculate humidity-based watering adjustment multiplier
+ * High humidity slows soil drying; low humidity speeds it up
+ * @param {number} humidity - Relative humidity percentage (0-100)
+ * @returns {number} Multiplier for watering frequency (0.85 - 1.2)
+ */
+export const getHumidityMultiplier = (humidity) => {
+  if (humidity == null) return 1.0;
+
+  if (humidity < 20) return 0.85;  // Very dry — soil dries much faster
+  if (humidity < 40) return 0.95;  // Dry — slightly faster
+  if (humidity < 60) return 1.0;   // Moderate — baseline
+  if (humidity < 80) return 1.1;   // Humid — slower evaporation
+  return 1.2;                      // Very humid — much slower drying
+};

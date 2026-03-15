@@ -410,8 +410,11 @@ const PlantDetail = () => {
                     {plant.weatherAdjustment && (
                       <p className="text-xs text-blue-500 dark:text-blue-400 mt-0.5">
                         {plant.weatherAdjustment.multiplier < 1
-                          ? `↑ from ${plant.weatherAdjustment.baseFrequency}d · ${plant.weatherAdjustment.temperature}°F`
-                          : `↓ from ${plant.weatherAdjustment.baseFrequency}d · ${plant.weatherAdjustment.temperature}°F`}
+                          ? `↑ from ${plant.weatherAdjustment.baseFrequency}d`
+                          : `↓ from ${plant.weatherAdjustment.baseFrequency}d`}
+                        {' · '}
+                        {plant.weatherAdjustment.temperature}°F
+                        {plant.weatherAdjustment.humidity != null && `, ${plant.weatherAdjustment.humidity}%`}
                       </p>
                     )}
                   </div>
