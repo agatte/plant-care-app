@@ -8,18 +8,28 @@ const WeatherWidget = () => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetchWeather();
+    fetchWeatherWithRetry();
   }, []);
 
-  const fetchWeather = async () => {
-    try {
-      const response = await api.get('/weather');
-      setWeather(response.data);
-    } catch (err) {
-      console.error('Failed to fetch weather:', err);
-      setError(err.response?.data?.error || 'Failed to load weather');
-    } finally {
-      setLoading(false);
+  const fetchWeatherWithRetry = async (retries = 2) => {
+    setLoading(true);
+    setError(null);
+
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      try {
+        const response = await api.get('/weather', { timeout: 10000 });
+        setWeather(response.data);
+        setLoading(false);
+        return;
+      } catch (err) {
+        console.error(`Weather fetch attempt ${attempt + 1} failed:`, err.message);
+        if (attempt < retries) {
+          await new Promise(r => setTimeout(r, 3000));
+        } else {
+          setError(err.response?.data?.error || 'Failed to load weather');
+          setLoading(false);
+        }
+      }
     }
   };
 
@@ -48,12 +58,20 @@ const WeatherWidget = () => {
   if (error) {
     return (
       <div className="card">
-        <div className="flex items-center space-x-3">
-          <Cloud className="w-10 h-10 text-stone-400" />
-          <div>
-            <p className="text-sm text-stone-600">Weather unavailable</p>
-            <p className="text-xs text-stone-500">{error}</p>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <Cloud className="w-10 h-10 text-stone-400" />
+            <div>
+              <p className="text-sm text-stone-600 dark:text-gray-400">Weather unavailable</p>
+              <p className="text-xs text-stone-500 dark:text-gray-500">{error}</p>
+            </div>
           </div>
+          <button
+            onClick={() => fetchWeatherWithRetry(1)}
+            className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300"
+          >
+            Retry
+          </button>
         </div>
       </div>
     );
