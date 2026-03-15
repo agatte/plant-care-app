@@ -151,7 +151,7 @@ const GrowthTimeline = ({ plantId, growthPhotos = [], onUpdate }) => {
             </button>
           ) : (
             <div className="relative mb-3">
-              <img src={preview} alt="Preview" className="w-full h-40 object-cover rounded-xl" />
+              <img src={preview} alt="Preview" className="w-full h-40 object-contain rounded-xl bg-stone-100 dark:bg-gray-700/50" />
               <button
                 onClick={() => { setPreview(null); setSelectedFile(null); if (fileInputRef.current) fileInputRef.current.value = ''; }}
                 className="absolute top-2 right-2 p-1 bg-black/50 rounded-full text-white hover:bg-black/70 transition-colors"
@@ -237,7 +237,7 @@ const GrowthTimeline = ({ plantId, growthPhotos = [], onUpdate }) => {
                   <img
                     src={photo.imageUrl}
                     alt={`Growth photo from ${formatDate(photo.takenAt)}`}
-                    className="w-full h-32 sm:h-40 object-cover rounded-xl cursor-pointer hover:opacity-95 transition-opacity border border-stone-200 dark:border-gray-700"
+                    className="w-full h-40 sm:h-48 object-contain rounded-xl cursor-pointer hover:opacity-95 transition-opacity border border-stone-200 dark:border-gray-700 bg-stone-100 dark:bg-gray-700/50"
                     onClick={() => setExpandedPhoto(photo)}
                   />
                   <button
