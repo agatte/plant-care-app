@@ -51,10 +51,17 @@ export const adjustWateringSchedules = async () => {
     const humidMultiplier = getHumidityMultiplier(weather.humidity);
     const weatherMultiplier = tempMultiplier * humidMultiplier;
 
+    console.log(
+      `[ScheduleAdjuster] Weather for "${user.location}": ` +
+      `${weather.temperature}°F, ${weather.humidity}% humidity → ` +
+      `temp ×${tempMultiplier}, humid ×${humidMultiplier}, combined ×${weatherMultiplier.toFixed(2)}`
+    );
+
     for (const plant of user.plants) {
       try {
         // Get base frequency — use stored value or calculate it
         let baseFreq = plant.baseWateringFrequency;
+        let backfilled = false;
         if (!baseFreq) {
           const baseSchedule = calculateWateringSchedule(
             plant.type,
@@ -65,6 +72,7 @@ export const adjustWateringSchedules = async () => {
             null
           );
           baseFreq = baseSchedule.baseFrequency;
+          backfilled = true;
           // Backfill the stored base frequency
           await prisma.plant.update({
             where: { id: plant.id },
@@ -77,6 +85,11 @@ export const adjustWateringSchedules = async () => {
 
         // Skip if frequency didn't change meaningfully
         if (Math.abs(newFrequency - plant.wateringFrequency) < 1) {
+          console.log(
+            `[ScheduleAdjuster] "${plant.name}": no change needed ` +
+            `(base ${baseFreq}d × ${weatherMultiplier.toFixed(2)} = ${newFrequency}d, ` +
+            `currently ${plant.wateringFrequency}d)${backfilled ? ' [backfilled base]' : ''}`
+          );
           skippedCount++;
           continue;
         }
@@ -100,6 +113,11 @@ export const adjustWateringSchedules = async () => {
         newNext.setHours(0, 0, 0, 0);
         const dayDiff = Math.abs((newNext - existingNext) / (1000 * 60 * 60 * 24));
         if (dayDiff < 1) {
+          console.log(
+            `[ScheduleAdjuster] "${plant.name}": frequency changed ` +
+            `(${plant.wateringFrequency}d → ${newFrequency}d) but next date didn't shift ` +
+            `(still ${existingNext.toISOString().split('T')[0]})`
+          );
           skippedCount++;
           continue;
         }
@@ -113,9 +131,10 @@ export const adjustWateringSchedules = async () => {
         });
 
         console.log(
-          `[ScheduleAdjuster] Adjusted "${plant.name}" (${plant.id}): ` +
-          `${plant.wateringFrequency}d → ${newFrequency}d ` +
-          `(${weather.temperature}°F, ${weather.humidity}% humidity, ×${weatherMultiplier.toFixed(2)})`
+          `[ScheduleAdjuster] Adjusted "${plant.name}": ` +
+          `${plant.wateringFrequency}d → ${newFrequency}d, ` +
+          `next watering ${existingNext.toISOString().split('T')[0]} → ${newNext.toISOString().split('T')[0]} ` +
+          `(base ${baseFreq}d × ${weatherMultiplier.toFixed(2)})`
         );
         adjustedCount++;
       } catch (plantError) {
