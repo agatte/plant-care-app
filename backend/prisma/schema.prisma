@@ -48,6 +48,7 @@ model Plant {
   user               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   wateringLogs       WateringLog[]
   healthChecks       HealthCheck[]
+  growthPhotos       GrowthPhoto[]
 
   @@map("plants")
 }
@@ -76,6 +77,18 @@ model HealthCheck {
   plant           Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
 
   @@map("health_checks")
+}
+
+model GrowthPhoto {
+  id        String   @id @default(uuid())
+  plantId   String
+  imageUrl  String
+  note      String?
+  takenAt   DateTime @default(now())
+  createdAt DateTime @default(now())
+  plant     Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
+
+  @@map("growth_photos")
 }
 
 // NEW MODEL for push notifications

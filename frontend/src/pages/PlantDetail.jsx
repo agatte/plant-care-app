@@ -4,6 +4,7 @@ import { ArrowLeft, MapPin, Sun, Calendar, Droplets, Camera, Trash2, Edit, X, Li
 import api from '../utils/api';
 import { plantCareTips } from '../utils/plantCareTips';
 import PlantStatistics from '../components/PlantStatistics';
+import GrowthTimeline from '../components/GrowthTimeline';
 import LightMeter from '../components/LightMeter';
 import lightMeterService from '../utils/lightMeterService';
 
@@ -603,6 +604,9 @@ const PlantDetail = () => {
             </div>
           )}
         </div>
+
+        {/* ── Growth Timeline ── */}
+        <GrowthTimeline plantId={id} growthPhotos={plant.growthPhotos || []} onUpdate={fetchPlant} />
 
         {/* ── Statistics ── */}
         <PlantStatistics plant={plant} />

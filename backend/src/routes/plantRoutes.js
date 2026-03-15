@@ -9,6 +9,9 @@ import {
   analyzeHealth,
   deleteWateringLog,
   updatePlantPhoto,
+  addGrowthPhoto,
+  getGrowthPhotos,
+  deleteGrowthPhoto,
 } from '../controllers/plantController.js';
 import { authenticate } from '../middleware/auth.js';
 
@@ -26,5 +29,8 @@ router.delete('/:id', deletePlant);
 router.post('/:id/water', waterPlant);
 router.delete('/:id/watering/:logId', deleteWateringLog);
 router.post('/:id/analyze', analyzeHealth);
+router.get('/:id/growth-photos', getGrowthPhotos);
+router.post('/:id/growth-photos', addGrowthPhoto);
+router.delete('/:id/growth-photos/:photoId', deleteGrowthPhoto);
 
 export default router;

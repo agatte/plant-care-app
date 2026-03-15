@@ -42,7 +42,10 @@ export const getPlantById = async (req, res) => {
         },
         healthChecks: {
           orderBy: { analyzedAt: 'desc' },
-          take: 5, // Keep last 5 health checks
+          take: 5,
+        },
+        growthPhotos: {
+          orderBy: { takenAt: 'desc' },
         },
       },
     });
@@ -234,19 +237,30 @@ export const deletePlant = async (req, res) => {
     // Verify ownership
     const plant = await prisma.plant.findFirst({
       where: { id, userId: req.user.id },
+      include: { growthPhotos: true },
     });
 
     if (!plant) {
       return res.status(404).json({ error: 'Plant not found' });
     }
 
-    // Delete image from Cloudinary if exists
+    // Delete main image from Cloudinary if exists
     if (plant.imageUrl) {
       const publicId = plant.imageUrl.split('/').pop().split('.')[0];
       await cloudinary.uploader.destroy(`plant-care/${publicId}`);
     }
 
-    // Delete plant (cascades to wateringLogs and healthChecks)
+    // Delete growth photo images from Cloudinary
+    for (const photo of plant.growthPhotos) {
+      try {
+        const publicId = photo.imageUrl.split('/').pop().split('.')[0];
+        await cloudinary.uploader.destroy(`plant-care/growth-photos/${publicId}`);
+      } catch (err) {
+        console.error(`Failed to delete growth photo ${photo.id} from Cloudinary:`, err.message);
+      }
+    }
+
+    // Delete plant (cascades to wateringLogs, healthChecks, and growthPhotos)
     await prisma.plant.delete({ where: { id } });
 
     res.json({ message: 'Plant deleted successfully' });
@@ -575,5 +589,149 @@ export const updatePlantPhoto = async (req, res) => {
   } catch (error) {
     console.error('Update photo error:', error);
     res.status(500).json({ error: 'Failed to update photo' });
+  }
+};
+
+// Growth photo endpoints
+export const addGrowthPhoto = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { note, takenAt } = req.body;
+
+    // Verify ownership
+    const plant = await prisma.plant.findFirst({
+      where: { id, userId: req.user.id },
+    });
+
+    if (!plant) {
+      return res.status(404).json({ error: 'Plant not found' });
+    }
+
+    // Validate image upload
+    if (!req.files || !req.files.image) {
+      return res.status(400).json({ error: 'Image is required' });
+    }
+
+    const image = req.files.image;
+
+    if (!image.mimetype.startsWith('image/')) {
+      return res.status(400).json({ error: 'File must be an image' });
+    }
+
+    if (image.size > 10 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Image must be less than 10MB' });
+    }
+
+    // Enforce 50-photo limit per plant
+    const photoCount = await prisma.growthPhoto.count({ where: { plantId: id } });
+    if (photoCount >= 50) {
+      return res.status(400).json({ error: 'Maximum of 50 growth photos per plant reached' });
+    }
+
+    // Upload to Cloudinary
+    const result = await new Promise((resolve, reject) => {
+      cloudinary.uploader.upload_stream(
+        {
+          folder: 'plant-care/growth-photos',
+          resource_type: 'image',
+          transformation: [
+            { width: 800, height: 800, crop: 'limit' },
+            { quality: 'auto' },
+          ],
+        },
+        (error, result) => {
+          if (error) reject(error);
+          else resolve(result);
+        }
+      ).end(image.data);
+    });
+
+    // Parse takenAt date or default to now
+    let photoDate = new Date();
+    if (takenAt) {
+      photoDate = new Date(takenAt + 'T12:00:00');
+    }
+
+    const growthPhoto = await prisma.growthPhoto.create({
+      data: {
+        plantId: id,
+        imageUrl: result.secure_url,
+        note: note && note.trim() ? note.trim().substring(0, 500) : null,
+        takenAt: photoDate,
+      },
+    });
+
+    res.status(201).json({
+      message: 'Growth photo added',
+      growthPhoto,
+    });
+  } catch (error) {
+    console.error('Add growth photo error:', error);
+    res.status(500).json({ error: 'Failed to add growth photo' });
+  }
+};
+
+export const getGrowthPhotos = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Verify ownership
+    const plant = await prisma.plant.findFirst({
+      where: { id, userId: req.user.id },
+    });
+
+    if (!plant) {
+      return res.status(404).json({ error: 'Plant not found' });
+    }
+
+    const growthPhotos = await prisma.growthPhoto.findMany({
+      where: { plantId: id },
+      orderBy: { takenAt: 'desc' },
+    });
+
+    res.json(growthPhotos);
+  } catch (error) {
+    console.error('Get growth photos error:', error);
+    res.status(500).json({ error: 'Failed to fetch growth photos' });
+  }
+};
+
+export const deleteGrowthPhoto = async (req, res) => {
+  try {
+    const { id, photoId } = req.params;
+
+    // Verify plant ownership
+    const plant = await prisma.plant.findFirst({
+      where: { id, userId: req.user.id },
+    });
+
+    if (!plant) {
+      return res.status(404).json({ error: 'Plant not found' });
+    }
+
+    // Verify growth photo belongs to this plant
+    const growthPhoto = await prisma.growthPhoto.findFirst({
+      where: { id: photoId, plantId: id },
+    });
+
+    if (!growthPhoto) {
+      return res.status(404).json({ error: 'Growth photo not found' });
+    }
+
+    // Delete from Cloudinary
+    try {
+      const publicId = growthPhoto.imageUrl.split('/').pop().split('.')[0];
+      await cloudinary.uploader.destroy(`plant-care/growth-photos/${publicId}`);
+    } catch (err) {
+      console.error('Failed to delete growth photo from Cloudinary:', err.message);
+    }
+
+    // Delete from database
+    await prisma.growthPhoto.delete({ where: { id: photoId } });
+
+    res.json({ message: 'Growth photo deleted' });
+  } catch (error) {
+    console.error('Delete growth photo error:', error);
+    res.status(500).json({ error: 'Failed to delete growth photo' });
   }
 };
