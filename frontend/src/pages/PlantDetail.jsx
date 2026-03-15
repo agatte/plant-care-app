@@ -272,7 +272,7 @@ const PlantDetail = () => {
                 </button>
               </div>
               {healthAnalysisResult.imageUrl && (
-                <img src={healthAnalysisResult.imageUrl} alt="Plant health analysis" className="w-full h-56 object-contain rounded-xl mb-4 bg-stone-100 dark:bg-gray-700/50" />
+                <img src={healthAnalysisResult.imageUrl} alt="Plant health analysis" className="w-full h-56 object-cover rounded-xl mb-4" />
               )}
               <div className="mb-4">
                 <span className={`inline-block px-4 py-1.5 rounded-full text-sm font-semibold border ${healthBadgeClass(healthAnalysisResult.status)}`}>
@@ -318,9 +318,9 @@ const PlantDetail = () => {
         )}
 
         {/* ── Hero ── */}
-        <div className="relative h-72 sm:h-80 rounded-2xl overflow-hidden shadow-md bg-stone-100 dark:bg-gray-800">
+        <div className="relative h-72 sm:h-80 rounded-2xl overflow-hidden shadow-md">
           {plant.imageUrl ? (
-            <img src={plant.imageUrl} alt={plant.name} className="w-full h-full object-contain" />
+            <img src={plant.imageUrl} alt={plant.name} className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-primary-100 to-primary-200 dark:from-primary-900/40 dark:to-primary-800/40 flex items-center justify-center">
               <Camera className="w-20 h-20 text-primary-300 dark:text-primary-600" />
