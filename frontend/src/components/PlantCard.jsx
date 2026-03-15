@@ -82,7 +82,7 @@ const PlantCard = ({ plant, onWater, onRefresh }) => {
     <div className="card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group relative">
       <div onClick={() => navigate(`/plants/${plant.id}`)}>
         {/* Plant Image */}
-        <div className="h-52 bg-gradient-to-br from-primary-100 to-primary-200 dark:from-primary-900/30 dark:to-primary-800/30 rounded-xl mb-4 overflow-hidden relative">
+        <div className="h-64 bg-gradient-to-br from-primary-100 to-primary-200 dark:from-primary-900/30 dark:to-primary-800/30 rounded-xl mb-4 overflow-hidden relative">
           {plant.imageUrl ? (
             <img
               src={plant.imageUrl}
