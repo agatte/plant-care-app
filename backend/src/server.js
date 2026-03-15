@@ -3,10 +3,12 @@ import cors from 'cors';
 import morgan from 'morgan';
 import fileUpload from 'express-fileupload';
 import dotenv from 'dotenv';
+import cron from 'node-cron';
 import authRoutes from './routes/authRoutes.js';
 import plantRoutes from './routes/plantRoutes.js';
 import weatherRoutes from './routes/weatherRoutes.js';
 import cronRoutes from './routes/cronRoutes.js';
+import { adjustWateringSchedules } from './jobs/scheduleAdjuster.js';
 
 dotenv.config();
 
@@ -53,5 +55,18 @@ app.use((req, res) => {
 
 app.listen(PORT, () => {
   console.log(`ðŸŒ± Server running on port ${PORT}`);
-  console.log(`ðŸ“¡ Environment: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`ðŸ”¡ Environment: ${process.env.NODE_ENV || 'development'}`);
+
+  // Schedule daily weather-based watering adjustment at 6:00 AM UTC
+  cron.schedule('0 6 * * *', async () => {
+    console.log('[Cron] Running daily watering schedule adjustment...');
+    try {
+      const result = await adjustWateringSchedules();
+      console.log('[Cron] Schedule adjustment complete:', result);
+    } catch (error) {
+      console.error('[Cron] Schedule adjustment failed:', error.message);
+    }
+  }, { timezone: 'UTC' });
+
+  console.log('[Cron] Scheduled daily watering adjustment at 06:00 UTC');
 });
