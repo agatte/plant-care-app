@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Search, Loader2, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Check, Search, Loader2, RotateCcw, Camera, RefreshCw } from 'lucide-react';
 import api from '../utils/api';
+import lightMeterService from '../utils/lightMeterService';
 import PlantRecommendationCard from '../components/PlantRecommendationCard';
 
 const STEP_LABELS = ['Experience', 'Safety', 'Care', 'Light', 'Space', 'Goals'];
@@ -69,7 +70,65 @@ const FindPlant = () => {
   const [recommendations, setRecommendations] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [measuredLight, setMeasuredLight] = useState(null);
+  const [measuring, setMeasuring] = useState(false);
+  const [cameraError, setCameraError] = useState('');
   const navigate = useNavigate();
+
+  const hasCamera = lightMeterService.isCameraSupported();
+
+  // Stop camera on unmount or step change away from step 4
+  useEffect(() => {
+    return () => lightMeterService.stopCamera();
+  }, []);
+
+  useEffect(() => {
+    if (step !== 4) {
+      lightMeterService.stopCamera();
+    }
+  }, [step]);
+
+  /**
+   * Map the 5-level lightMeterService output to our 4-level quiz options.
+   */
+  const mapMeasuredLevel = (recommendation) => {
+    const level = recommendation?.level;
+    if (level === 'Bright light with some direct sun') return 'Direct sunlight';
+    if (LIGHT_LEVELS.includes(level)) return level;
+    return 'Medium light';
+  };
+
+  const handleMeasureLight = async () => {
+    setMeasuring(true);
+    setCameraError('');
+    setMeasuredLight(null);
+    try {
+      const measurement = await lightMeterService.measureLight('midday');
+      const mappedLevel = mapMeasuredLevel(measurement.recommendation);
+      setMeasuredLight({
+        level: mappedLevel,
+        lux: measurement.luxEstimate,
+        emoji: LIGHT_INFO[mappedLevel]?.emoji || '☀️',
+      });
+      lightMeterService.stopCamera();
+    } catch (err) {
+      setCameraError('Could not access camera. Please select your light level manually.');
+      lightMeterService.stopCamera();
+    } finally {
+      setMeasuring(false);
+    }
+  };
+
+  const handleUseMeasurement = () => {
+    if (measuredLight) {
+      handleChange('light', measuredLight.level);
+    }
+  };
+
+  const handleRetryMeasurement = () => {
+    setMeasuredLight(null);
+    setCameraError('');
+  };
 
   const handleChange = (field, value) => {
     setQuizData({ ...quizData, [field]: value });
@@ -434,6 +493,88 @@ const FindPlant = () => {
                     );
                   })}
                 </div>
+
+                {/* Camera-based light measurement */}
+                {hasCamera && (
+                  <>
+                    <div className="flex items-center gap-3 pt-2">
+                      <div className="flex-1 h-px bg-stone-200 dark:bg-gray-700" />
+                      <span className="text-xs font-medium text-stone-400 dark:text-gray-500 uppercase tracking-wide">or</span>
+                      <div className="flex-1 h-px bg-stone-200 dark:bg-gray-700" />
+                    </div>
+
+                    <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Camera className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                        <h3 className="text-sm font-semibold text-blue-900 dark:text-blue-200">
+                          Measure Your Light
+                        </h3>
+                      </div>
+                      <p className="text-xs text-blue-700 dark:text-blue-300 mb-3 leading-relaxed">
+                        Stand where you'd put your plant and point your camera toward the nearest window or light source for a more accurate reading.
+                      </p>
+
+                      {/* Camera error */}
+                      {cameraError && (
+                        <div className="text-xs text-red-600 dark:text-red-400 mb-3 p-2 bg-red-50 dark:bg-red-900/20 rounded-lg">
+                          {cameraError}
+                        </div>
+                      )}
+
+                      {/* Measurement result */}
+                      {measuredLight && (
+                        <div className="mb-3 p-3 bg-white dark:bg-gray-800 rounded-lg border border-blue-200 dark:border-blue-700">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-xl">{measuredLight.emoji}</span>
+                            <span className="text-sm font-semibold text-stone-900 dark:text-gray-100">
+                              {measuredLight.level}
+                            </span>
+                          </div>
+                          <p className="text-xs text-stone-500 dark:text-gray-400 mb-3">
+                            ~{measuredLight.lux.toLocaleString()} lux measured
+                          </p>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={handleUseMeasurement}
+                              className="btn-primary text-xs px-3 py-1.5 flex items-center gap-1.5"
+                            >
+                              <Check className="w-3 h-3" />
+                              Use this
+                            </button>
+                            <button
+                              onClick={handleRetryMeasurement}
+                              className="btn-secondary text-xs px-3 py-1.5 flex items-center gap-1.5"
+                            >
+                              <RefreshCw className="w-3 h-3" />
+                              Try again
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Take measurement button */}
+                      {!measuredLight && (
+                        <button
+                          onClick={handleMeasureLight}
+                          disabled={measuring}
+                          className="btn-secondary w-full flex items-center justify-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {measuring ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Measuring...
+                            </>
+                          ) : (
+                            <>
+                              <Camera className="w-4 h-4" />
+                              Take a Measurement
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
