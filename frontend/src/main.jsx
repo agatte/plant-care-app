@@ -8,3 +8,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <App />
   </React.StrictMode>
 );
+
+// Remove loading fallback once React has mounted
+const loadingEl = document.getElementById('app-loading');
+if (loadingEl) loadingEl.remove();
