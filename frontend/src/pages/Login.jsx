@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Leaf } from 'lucide-react';
+import { Leaf, Droplets, Sparkles, Sun } from 'lucide-react';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -22,7 +22,6 @@ const Login = () => {
     setError('');
     setFieldErrors({});
 
-    // Validate fields
     const errors = {};
     if (!email.trim()) {
       errors.email = 'Email is required';
@@ -58,26 +57,63 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-earth-50 to-earth-100 dark:from-gray-900 dark:to-gray-800">
-      <div className="max-w-md w-full mx-4">
-        <div className="card">
+    <div className="min-h-screen flex">
+      {/* Left panel — botanical branding (hidden on mobile) */}
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary-700 via-primary-600 to-emerald-600 relative overflow-hidden">
+        {/* Decorative circles */}
+        <div className="absolute -top-24 -left-24 w-96 h-96 bg-white/5 rounded-full" />
+        <div className="absolute -bottom-32 -right-32 w-[500px] h-[500px] bg-white/5 rounded-full" />
+        <div className="absolute top-1/4 right-1/4 w-64 h-64 bg-white/5 rounded-full" />
+
+        <div className="relative z-10 flex flex-col justify-center px-16">
+          <div className="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-8">
+            <Leaf className="w-7 h-7 text-white" />
+          </div>
+          <h2 className="text-4xl font-serif font-bold text-white leading-tight mb-4">
+            Grow with<br />confidence
+          </h2>
+          <p className="text-white/70 text-lg mb-10 max-w-md leading-relaxed">
+            Track every plant, never miss a watering, and get AI-powered health insights.
+          </p>
+
+          <div className="space-y-4">
+            {[
+              { icon: Droplets, text: 'Smart watering reminders' },
+              { icon: Sparkles, text: 'AI-powered health analysis' },
+              { icon: Sun, text: 'Personalized light tracking' },
+            ].map(({ icon: Icon, text }) => (
+              <div key={text} className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <Icon className="w-5 h-5 text-white/80" />
+                </div>
+                <span className="text-white/80 font-medium">{text}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Right panel — login form */}
+      <div className="flex-1 flex items-center justify-center bg-surface-light dark:bg-surface-darkBg px-4 py-12">
+        <div className="w-full max-w-md">
+          {/* Mobile logo */}
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-600 rounded-full mb-4">
-              <Leaf className="w-8 h-8 text-white" />
+            <div className="inline-flex items-center justify-center w-14 h-14 bg-gradient-to-br from-primary-500 to-primary-700 rounded-2xl mb-4 shadow-natural">
+              <Leaf className="w-7 h-7 text-white" />
             </div>
-            <h1 className="text-3xl font-bold text-stone-900 dark:text-gray-100">Plant Care</h1>
-            <p className="text-stone-600 dark:text-gray-400 mt-2">Sign in to manage your plants</p>
+            <h1 className="text-3xl font-serif font-bold text-stone-900 dark:text-gray-100">Welcome back</h1>
+            <p className="text-stone-500 dark:text-gray-400 mt-2">Sign in to manage your plants</p>
           </div>
 
           {error && (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg mb-4">
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-organic-sm mb-4 text-sm">
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1">
+              <label htmlFor="email" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1.5">
                 Email
               </label>
               <input
@@ -98,7 +134,7 @@ const Login = () => {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1">
+              <label htmlFor="password" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1.5">
                 Password
               </label>
               <input
@@ -111,7 +147,7 @@ const Login = () => {
                 }}
                 className={`input-field ${fieldErrors.password ? 'border-red-500 dark:border-red-500' : ''}`}
                 required
-                placeholder="••••••••"
+                placeholder="Enter your password"
               />
               {fieldErrors.password && (
                 <p className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.password}</p>
@@ -127,9 +163,9 @@ const Login = () => {
             </button>
           </form>
 
-          <p className="text-center text-sm text-stone-600 dark:text-gray-400 mt-6">
+          <p className="text-center text-sm text-stone-500 dark:text-gray-400 mt-8">
             Don't have an account?{' '}
-            <Link to="/register" className="text-primary-600 hover:text-primary-700 font-medium">
+            <Link to="/register" className="text-primary-600 hover:text-primary-700 dark:text-primary-400 font-semibold">
               Sign up
             </Link>
           </p>

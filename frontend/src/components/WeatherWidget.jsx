@@ -51,12 +51,10 @@ const WeatherWidget = () => {
 
   if (loading) {
     return (
-      <div className="card">
-        <div className="flex items-center space-x-3">
-          <Cloud className="w-10 h-10 text-stone-400 animate-pulse" />
-          <div>
-            <p className="text-sm text-stone-600">Loading weather...</p>
-          </div>
+      <div className="card h-full">
+        <div className="flex items-center gap-3">
+          <Cloud className="w-8 h-8 text-stone-300 dark:text-gray-600 animate-pulse" />
+          <p className="text-sm text-stone-400 dark:text-gray-500">Loading weather...</p>
         </div>
       </div>
     );
@@ -64,18 +62,18 @@ const WeatherWidget = () => {
 
   if (error) {
     return (
-      <div className="card">
+      <div className="card h-full">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <Cloud className="w-10 h-10 text-stone-400" />
+          <div className="flex items-center gap-3">
+            <Cloud className="w-8 h-8 text-stone-300 dark:text-gray-600" />
             <div>
               <p className="text-sm text-stone-600 dark:text-gray-400">Weather unavailable</p>
-              <p className="text-xs text-stone-500 dark:text-gray-500">{error}</p>
+              <p className="text-xs text-stone-400 dark:text-gray-500">{error}</p>
             </div>
           </div>
           <button
             onClick={() => fetchWeatherWithRetry(1)}
-            className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300"
+            className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700"
           >
             Retry
           </button>
@@ -87,42 +85,38 @@ const WeatherWidget = () => {
   if (!weather) return null;
 
   return (
-    <div className="card bg-gradient-to-br from-sky-50 via-blue-50 to-cyan-50 border-blue-200 dark:from-blue-950/50 dark:via-blue-900/30 dark:to-cyan-950/30 dark:border-blue-800/50">
-      <div className="flex items-center justify-between">
-        <div className="flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-blue-500 dark:text-blue-400 mb-1">
-            Current Weather
+    <div className="card h-full bg-gradient-to-br from-water-50 to-primary-50 border-water-200/50 dark:from-water-600/10 dark:to-primary-900/20 dark:border-water-600/20">
+      <p className="text-xs font-semibold uppercase tracking-wider text-water-600 dark:text-water-400 mb-1">
+        Current Weather
+      </p>
+      <p className="text-sm font-medium text-stone-500 dark:text-gray-400 mb-3">{weather.city}</p>
+
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <p className="text-4xl font-serif font-bold text-stone-900 dark:text-gray-100 leading-none">
+            {weather.temperature}°
           </p>
-          <p className="text-sm font-medium text-stone-600 dark:text-stone-400 mb-4">{weather.city}</p>
-          <div className="flex items-end gap-5">
-            <div>
-              <p className="text-5xl font-bold text-stone-900 dark:text-gray-100 leading-none">
-                {weather.temperature}°
-              </p>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">Feels like {weather.feelsLike}°F</p>
-            </div>
-            <div className="flex items-center gap-1.5 pb-1">
-              <Droplets className="w-4 h-4 text-blue-500" />
-              <span className="text-lg font-semibold text-stone-700 dark:text-gray-300">{weather.humidity}%</span>
-              <span className="text-xs text-stone-500 dark:text-stone-400">humidity</span>
-            </div>
-          </div>
+          <p className="text-xs text-stone-400 dark:text-gray-500 mt-1">Feels like {weather.feelsLike}°F</p>
         </div>
-        <div className="flex flex-col items-center flex-shrink-0 ml-4">
+        <div className="flex flex-col items-center">
           <img
             src={`https://openweathermap.org/img/wn/${weather.icon}@2x.png`}
             alt={weather.description}
-            className="w-20 h-20"
+            className="w-16 h-16"
           />
-          <p className="text-xs text-stone-500 dark:text-stone-400 capitalize text-center -mt-1">
-            {weather.description}
-          </p>
+          <p className="text-xs text-stone-400 dark:text-gray-500 capitalize -mt-1">{weather.description}</p>
         </div>
       </div>
 
-      <div className="mt-4 pt-4 border-t border-blue-200/70 dark:border-blue-800/50 flex items-center gap-2">
-        <span className="text-sm">💧</span>
-        <p className="text-sm text-stone-600 dark:text-gray-300">
+      <div className="flex items-center gap-1.5 mb-3">
+        <Droplets className="w-3.5 h-3.5 text-water-500" />
+        <span className="text-sm font-semibold text-stone-700 dark:text-gray-300">{weather.humidity}%</span>
+        <span className="text-xs text-stone-400 dark:text-gray-500">humidity</span>
+      </div>
+
+      <div className="pt-3 border-t border-water-200/50 dark:border-water-600/20">
+        <p className="text-xs text-stone-500 dark:text-gray-400 leading-relaxed">
+          <Droplets className="w-3 h-3 inline-block text-water-500 mr-1 -mt-0.5" />
           {getWateringAdvice(weather.temperature, weather.humidity)}
         </p>
       </div>

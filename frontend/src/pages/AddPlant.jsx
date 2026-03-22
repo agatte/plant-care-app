@@ -195,7 +195,7 @@ const AddPlant = () => {
             <ArrowLeft className="w-4 h-4" />
             <span className="text-sm font-medium">{step === 1 ? 'Back to Dashboard' : 'Back'}</span>
           </button>
-          <h1 className="text-3xl font-bold text-stone-900 dark:text-gray-100">Add New Plant</h1>
+          <h1 className="text-3xl font-serif font-bold text-stone-900 dark:text-gray-100">Add New Plant</h1>
         </div>
 
         {/* Step Progress */}
@@ -247,7 +247,7 @@ const AddPlant = () => {
             {/* Step 1: Basic Info */}
             {step === 1 && (
               <div className="space-y-6">
-                <h2 className="text-xl font-semibold text-stone-900 dark:text-gray-100">
+                <h2 className="text-xl font-serif font-semibold text-stone-900 dark:text-gray-100">
                   Let's start with the basics
                 </h2>
 
@@ -318,7 +318,7 @@ const AddPlant = () => {
             {/* Step 2: Location */}
             {step === 2 && (
               <div className="space-y-6">
-                <h2 className="text-xl font-semibold text-stone-900 dark:text-gray-100">
+                <h2 className="text-xl font-serif font-semibold text-stone-900 dark:text-gray-100">
                   Where is your plant located?
                 </h2>
 
@@ -399,7 +399,7 @@ const AddPlant = () => {
             {/* Step 3: Light Level */}
             {step === 3 && (
               <div className="space-y-4">
-                <h2 className="text-xl font-semibold text-stone-900 dark:text-gray-100">
+                <h2 className="text-xl font-serif font-semibold text-stone-900 dark:text-gray-100">
                   How much light does it get?
                 </h2>
 
@@ -447,7 +447,7 @@ const AddPlant = () => {
             {/* Step 4: Photo & Notes */}
             {step === 4 && (
               <div className="space-y-5">
-                <h2 className="text-xl font-semibold text-stone-900 dark:text-gray-100">
+                <h2 className="text-xl font-serif font-semibold text-stone-900 dark:text-gray-100">
                   Final touches
                 </h2>
 

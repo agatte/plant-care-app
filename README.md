@@ -1,12 +1,13 @@
 # 🌱 Plant Care Dashboard
 
-A modern, full-stack web application for managing your houseplants with AI-powered health analysis, smart watering schedules, push notifications, and weather integration.
+A modern, full-stack web application for managing your houseplants with AI-powered health analysis, smart watering schedules, push notifications, weather integration, and a plant recommendation quiz.
 
 ## Features
 
 - 🔐 **User Authentication** - Secure signup/login with JWT and email verification
 - 📱 **Dashboard** - Visual overview of all your plants with search, filter, and sort
 - 🌿 **Plant Management** - Add, edit, and track your plants with a 4-step guided wizard
+- 🧭 **Plant Recommendation Quiz** - 6-step guided quiz to find your ideal plants based on experience, space, light, goals (sleep, focus, air quality, etc.) with AI-personalized blurbs
 - 🤖 **AI Health Analysis** - Upload photos to get AI-powered health insights using Claude
 - 💧 **Smart Watering Schedule** - Automatic watering recommendations based on:
   - Plant type, pot size, location in house, light levels, season
@@ -232,6 +233,9 @@ Vercel auto-deploys on push to `main`. Connected to the GitHub repo with root di
 - `DELETE /:id/watering/:logId` - Delete watering log entry
 - `POST /:id/analyze` - AI health analysis
 
+### Recommendations (`/api/recommendations/`)
+- `POST /recommend` - Get personalized plant recommendations from quiz answers
+
 ### Weather (`/api/weather/`) — all protected
 - `GET /` - Get current weather for user's location
 
@@ -263,6 +267,7 @@ plant-care-app/
 │   │   ├── controllers/
 │   │   │   ├── authController.js      # Auth logic + email verification
 │   │   │   ├── plantController.js     # Plant CRUD, watering, health analysis
+│   │   │   ├── recommendationController.js # Quiz scoring + AI blurb generation
 │   │   │   └── weatherController.js   # Weather data retrieval
 │   │   ├── middleware/
 │   │   │   └── auth.js                # JWT verification middleware
@@ -270,6 +275,7 @@ plant-care-app/
 │   │   │   ├── authRoutes.js
 │   │   │   ├── plantRoutes.js
 │   │   │   ├── weatherRoutes.js
+│   │   │   ├── recommendationRoutes.js
 │   │   │   ├── notificationRoutes.js
 │   │   │   └── cronRoutes.js
 │   │   ├── services/
@@ -278,6 +284,8 @@ plant-care-app/
 │   │   │   └── weatherService.js      # OpenWeatherMap integration
 │   │   ├── utils/
 │   │   │   └── emailTemplates.js      # HTML email templates
+│   │   ├── data/
+│   │   │   └── recommendationPlants.js # 50-plant database for quiz recommendations
 │   │   └── server.js                  # Express app entry (port 5000)
 │   ├── package.json
 │   └── .env
@@ -286,6 +294,7 @@ plant-care-app/
     ├── src/
     │   ├── components/
     │   │   ├── PlantCard.jsx              # Plant display card
+    │   │   ├── PlantRecommendationCard.jsx  # Quiz recommendation result card
     │   │   ├── WeatherWidget.jsx          # Weather display
     │   │   ├── PlantStatistics.jsx        # Per-plant statistics
     │   │   ├── EnhancedStatistics.jsx     # Dashboard-wide stats & achievements
@@ -301,6 +310,7 @@ plant-care-app/
     │   │   ├── Dashboard.jsx              # Main dashboard with search/filter
     │   │   ├── AddPlant.jsx               # 4-step add plant wizard
     │   │   ├── EditPlant.jsx              # Edit plant details
+    │   │   ├── FindPlant.jsx               # 6-step plant recommendation quiz
     │   │   ├── PlantDetail.jsx            # Plant details, health & watering history
     │   │   ├── Login.jsx
     │   │   ├── Register.jsx
@@ -321,6 +331,18 @@ plant-care-app/
 ```
 
 ## Features Walkthrough
+
+### Finding Your Ideal Plant
+1. Click "Find a Plant" from dashboard
+2. Complete the 6-step quiz:
+   - Step 1: Your experience level (beginner, some, expert)
+   - Step 2: Pets or children at home (safety filters)
+   - Step 3: Maintenance preference (low, moderate, high)
+   - Step 4: Available light conditions
+   - Step 5: Space type (desk, floor, hanging)
+   - Step 6: Goals — what benefits matter most (air purification, better sleep, stress relief, focus, fragrance, dramatic look)
+3. Get your top 5 personalized plant matches with AI-generated blurbs
+4. Add any recommendation directly to your collection
 
 ### Adding a Plant
 1. Click "Add Plant" from dashboard

@@ -4,32 +4,64 @@
 
 @layer base {
   body {
-    @apply bg-[#faf8f5] text-stone-900 dark:bg-gray-900 dark:text-gray-100;
+    @apply bg-surface-light text-stone-900 font-sans antialiased;
+    @apply dark:bg-surface-darkBg dark:text-gray-100;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-serif;
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors font-medium;
+    @apply bg-primary-600 text-white px-6 py-3 rounded-organic-sm
+           hover:bg-primary-700 active:scale-[0.97]
+           transition-all duration-200 font-medium font-sans
+           shadow-sm hover:shadow-natural;
   }
-  
+
   .btn-secondary {
-    @apply bg-stone-200 text-stone-700 px-4 py-2 rounded-lg hover:bg-stone-300 transition-colors font-medium dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600;
+    @apply bg-white text-stone-700 px-6 py-3 rounded-organic-sm
+           border border-border-light
+           hover:bg-primary-50 hover:border-primary-300
+           active:scale-[0.97]
+           transition-all duration-200 font-medium font-sans
+           dark:bg-surface-darkCard dark:text-gray-200
+           dark:border-border-dark dark:hover:bg-primary-900/30;
   }
-  
+
   .btn-danger {
-    @apply bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors font-medium;
+    @apply bg-red-600 text-white px-6 py-3 rounded-organic-sm
+           hover:bg-red-700 active:scale-[0.97]
+           transition-all duration-200 font-medium font-sans;
   }
-  
+
   .input-field {
-    @apply w-full px-4 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100;
+    @apply w-full px-4 py-3 border border-border-light rounded-organic-sm
+           focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500
+           outline-none transition-all duration-200 font-sans
+           dark:bg-surface-darkCard dark:border-border-dark dark:text-gray-100
+           dark:focus:ring-primary-400/30 dark:focus:border-primary-400;
   }
-  
+
   .card {
-    @apply bg-white rounded-xl shadow-sm border border-stone-200 p-6 dark:bg-gray-800 dark:border-gray-700;
+    @apply bg-white rounded-organic shadow-natural border border-border-light p-6
+           dark:bg-surface-darkCard dark:border-border-dark;
+  }
+
+  .card-hover {
+    @apply transition-all duration-200 ease-out
+           hover:-translate-y-1 hover:shadow-natural-hover;
+  }
+
+  .skeleton {
+    @apply bg-gradient-to-r from-primary-50 via-primary-100/50 to-primary-50
+           bg-[length:200%_100%] animate-shimmer rounded-organic-sm;
   }
 }
 
+/* Step transition animation */
 @keyframes stepFadeIn {
   from {
     opacity: 0;
@@ -43,4 +75,65 @@
 
 .step-animate {
   animation: stepFadeIn 0.22s ease-out;
+}
+
+/* Staggered card entrance */
+.stagger-enter > * {
+  opacity: 0;
+  animation: fadeSlideUp 0.4s ease-out forwards;
+}
+
+.stagger-enter > *:nth-child(1) { animation-delay: 0ms; }
+.stagger-enter > *:nth-child(2) { animation-delay: 60ms; }
+.stagger-enter > *:nth-child(3) { animation-delay: 120ms; }
+.stagger-enter > *:nth-child(4) { animation-delay: 180ms; }
+.stagger-enter > *:nth-child(5) { animation-delay: 240ms; }
+.stagger-enter > *:nth-child(6) { animation-delay: 300ms; }
+.stagger-enter > *:nth-child(7) { animation-delay: 360ms; }
+.stagger-enter > *:nth-child(8) { animation-delay: 420ms; }
+.stagger-enter > *:nth-child(9) { animation-delay: 480ms; }
+
+@keyframes fadeSlideUp {
+  0% { opacity: 0; transform: translateY(16px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .stagger-enter > * {
+    opacity: 1;
+    animation: none;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #bbf7d0;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #86efac;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #2d4a3a;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #3d6a50;
 }

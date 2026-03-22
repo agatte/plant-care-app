@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Droplet, AlertCircle, CheckCircle, Leaf, Moon, Sun, Settings, Search, X, Filter, SlidersHorizontal, TrendingUp } from 'lucide-react';
+import { Plus, Droplet, CheckCircle, Leaf, Moon, Sun, Settings, Search, X, SlidersHorizontal, Sprout, ChevronDown } from 'lucide-react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -10,12 +10,20 @@ import EmailVerificationBanner from '../components/EmailVerificationBanner';
 import NotificationSettings from '../components/NotificationSettings';
 import notificationService from '../utils/notificationService';
 
+const getGreeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+};
+
 const Dashboard = () => {
   const [plants, setPlants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  
+  const [showUserMenu, setShowUserMenu] = useState(false);
+
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({
@@ -25,7 +33,7 @@ const Dashboard = () => {
     type: 'all',
   });
   const [sortBy, setSortBy] = useState('nextWatering');
-  
+
   const [stats, setStats] = useState({
     total: 0,
     needsWatering: 0,
@@ -46,20 +54,29 @@ const Dashboard = () => {
     }
   }, [plants]);
 
+  // Close user menu on outside click
+  useEffect(() => {
+    const handleClick = () => setShowUserMenu(false);
+    if (showUserMenu) {
+      document.addEventListener('click', handleClick);
+      return () => document.removeEventListener('click', handleClick);
+    }
+  }, [showUserMenu]);
+
   const fetchPlants = async () => {
     try {
       const response = await api.get('/plants');
       const plantsData = response.data;
-      
+
       if (!Array.isArray(plantsData)) {
         console.error('Invalid plants data:', plantsData);
         setPlants([]);
         setLoading(false);
         return;
       }
-      
+
       setPlants(plantsData);
-      
+
       const today = new Date();
       const needsWatering = plantsData.filter(plant => {
         if (!plant.nextWateringDate) return false;
@@ -83,25 +100,22 @@ const Dashboard = () => {
 
   const uniqueLocations = useMemo(() => {
     if (!Array.isArray(plants)) return [];
-    const locations = [...new Set(plants.map(p => p.location))];
-    return locations.sort();
+    return [...new Set(plants.map(p => p.location))].sort();
   }, [plants]);
 
   const uniqueLightLevels = useMemo(() => {
     if (!Array.isArray(plants)) return [];
-    const levels = [...new Set(plants.map(p => p.lightLevel))];
-    return levels.sort();
+    return [...new Set(plants.map(p => p.lightLevel))].sort();
   }, [plants]);
 
   const uniqueTypes = useMemo(() => {
     if (!Array.isArray(plants)) return [];
-    const types = [...new Set(plants.map(p => p.type))];
-    return types.sort();
+    return [...new Set(plants.map(p => p.type))].sort();
   }, [plants]);
 
   const filteredAndSortedPlants = useMemo(() => {
     if (!Array.isArray(plants)) return [];
-    
+
     let result = [...plants];
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -148,10 +162,11 @@ const Dashboard = () => {
           return a.name.localeCompare(b.name);
         case 'dateAdded':
           return new Date(b.createdAt) - new Date(a.createdAt);
-        case 'overdue':
+        case 'overdue': {
           const aDays = Math.ceil((new Date(a.nextWateringDate) - today) / (1000 * 60 * 60 * 24));
           const bDays = Math.ceil((new Date(b.nextWateringDate) - today) / (1000 * 60 * 60 * 24));
           return aDays - bDays;
+        }
         default:
           return 0;
       }
@@ -170,41 +185,40 @@ const Dashboard = () => {
   }, [filters]);
 
   const clearFilters = () => {
-    setFilters({
-      location: 'all',
-      lightLevel: 'all',
-      status: 'all',
-      type: 'all',
-    });
+    setFilters({ location: 'all', lightLevel: 'all', status: 'all', type: 'all' });
     setSearchQuery('');
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-surface-light dark:bg-gray-900 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 rounded-full border-2 border-primary-200 border-t-primary-600 animate-spin" />
+          <p className="text-sm text-stone-500 dark:text-gray-400 font-medium">Loading your garden...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-surface-light dark:bg-gray-900">
+    <div className="min-h-screen">
       {user && user.emailVerified === false && <EmailVerificationBanner user={user} />}
-      
-      <header className="bg-white dark:bg-gray-800 border-b border-stone-200 dark:border-gray-700 sticky top-0 z-10 shadow-sm">
+
+      {/* Header */}
+      <header className="bg-white/80 dark:bg-surface-darkCard/80 backdrop-blur-md border-b border-border-light dark:border-border-dark sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            {/* Logo */}
+            {/* Logo + Greeting */}
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-primary-600 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
+              <div className="w-9 h-9 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
                 <Leaf className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h1 className="text-lg font-bold text-stone-900 dark:text-gray-100 leading-none tracking-tight">
+                <h1 className="text-lg font-serif font-bold text-stone-900 dark:text-gray-100 leading-none">
                   Plant Care
                 </h1>
-                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 leading-none">
-                  {user?.name ? `Hey, ${user.name.split(' ')[0]}!` : 'Welcome back!'}
+                <p className="text-xs text-stone-400 dark:text-gray-500 mt-0.5 leading-none">
+                  {getGreeting()}, {user?.name?.split(' ')[0] || 'there'}
                 </p>
               </div>
             </div>
@@ -213,7 +227,7 @@ const Dashboard = () => {
             <div className="flex items-center gap-1">
               <button
                 onClick={toggleDarkMode}
-                className="p-2 text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-gray-100 rounded-lg hover:bg-stone-100 dark:hover:bg-gray-700 transition-colors"
+                className="p-2 text-stone-400 dark:text-gray-500 hover:text-stone-700 dark:hover:text-gray-300 rounded-xl hover:bg-stone-100 dark:hover:bg-gray-700/50 transition-colors"
                 title={isDarkMode ? 'Light mode' : 'Dark mode'}
               >
                 {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
@@ -221,30 +235,48 @@ const Dashboard = () => {
 
               <button
                 onClick={() => setShowSettings(!showSettings)}
-                className={`p-2 rounded-lg transition-colors ${
+                className={`p-2 rounded-xl transition-colors ${
                   showSettings
                     ? 'text-primary-600 bg-primary-50 dark:bg-primary-900/30 dark:text-primary-400'
-                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-gray-100 hover:bg-stone-100 dark:hover:bg-gray-700'
+                    : 'text-stone-400 dark:text-gray-500 hover:text-stone-700 dark:hover:text-gray-300 hover:bg-stone-100 dark:hover:bg-gray-700/50'
                 }`}
                 title="Notification Settings"
               >
                 <Settings className="w-5 h-5" />
               </button>
 
-              <div className="w-px h-5 bg-stone-200 dark:bg-gray-700 mx-1" />
+              {/* User menu */}
+              <div className="relative ml-1">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowUserMenu(!showUserMenu);
+                  }}
+                  className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-gray-700/50 transition-colors"
+                >
+                  <div className="w-8 h-8 bg-primary-100 dark:bg-primary-900/40 rounded-full flex items-center justify-center flex-shrink-0">
+                    <span className="text-xs font-bold text-primary-700 dark:text-primary-300">
+                      {user?.name?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?'}
+                    </span>
+                  </div>
+                  <ChevronDown className="w-3.5 h-3.5 text-stone-400 hidden sm:block" />
+                </button>
 
-              <button
-                onClick={logout}
-                className="flex items-center gap-2 pl-1 pr-3 py-1.5 rounded-lg text-stone-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                title="Sign out"
-              >
-                <div className="w-7 h-7 bg-earth-100 dark:bg-primary-900/40 rounded-full flex items-center justify-center flex-shrink-0">
-                  <span className="text-xs font-bold text-primary-700 dark:text-primary-300">
-                    {user?.name?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?'}
-                  </span>
-                </div>
-                <span className="text-sm font-medium hidden sm:block">Sign out</span>
-              </button>
+                {showUserMenu && (
+                  <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-surface-darkCard rounded-organic-sm shadow-natural-lg border border-border-light dark:border-border-dark py-1 z-20">
+                    <div className="px-4 py-2 border-b border-border-light dark:border-border-dark">
+                      <p className="text-sm font-medium text-stone-900 dark:text-gray-100 truncate">{user?.name}</p>
+                      <p className="text-xs text-stone-400 dark:text-gray-500 truncate">{user?.email}</p>
+                    </div>
+                    <button
+                      onClick={logout}
+                      className="w-full text-left px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -252,136 +284,155 @@ const Dashboard = () => {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {showSettings && (
-          <div className="mb-6">
+          <div className="mb-6 animate-fade-slide-up">
             <NotificationSettings />
           </div>
         )}
 
-        <div className="mb-6">
-          <WeatherWidget />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-          {/* Total Plants — green */}
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-stone-200 dark:border-gray-700 relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary-400 to-emerald-500 rounded-t-xl" />
-            <div className="flex items-center justify-between">
+        {/* Garden Overview — merged stats + weather */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+          <div className="lg:col-span-2 card bg-gradient-to-br from-primary-50 to-white dark:from-primary-900/20 dark:to-surface-darkCard">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-500 dark:text-gray-400 mb-4">
+              Garden Overview
+            </h2>
+            <div className="grid grid-cols-3 gap-6">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-gray-500 mb-2">Total Plants</p>
-                <p className="text-4xl font-bold text-stone-900 dark:text-gray-100">{stats.total}</p>
+                <p className="text-3xl font-serif font-bold text-stone-900 dark:text-gray-100">{stats.total}</p>
+                <p className="text-sm text-stone-500 dark:text-gray-400 flex items-center gap-1.5 mt-1">
+                  <Leaf className="w-3.5 h-3.5 text-primary-500" />
+                  Total Plants
+                </p>
               </div>
-              <div className="w-14 h-14 bg-primary-50 dark:bg-primary-900/30 rounded-2xl flex items-center justify-center flex-shrink-0">
-                <Leaf className="w-7 h-7 text-primary-600 dark:text-primary-400" />
+              <div>
+                <p className="text-3xl font-serif font-bold text-water-600 dark:text-water-400">{stats.needsWatering}</p>
+                <p className="text-sm text-stone-500 dark:text-gray-400 flex items-center gap-1.5 mt-1">
+                  <Droplet className="w-3.5 h-3.5 text-water-500" />
+                  Needs Water
+                </p>
+              </div>
+              <div>
+                <p className="text-3xl font-serif font-bold text-emerald-600 dark:text-emerald-400">{stats.healthy}</p>
+                <p className="text-sm text-stone-500 dark:text-gray-400 flex items-center gap-1.5 mt-1">
+                  <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
+                  Healthy
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Needs Watering — blue */}
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-stone-200 dark:border-gray-700 relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-400 to-cyan-500 rounded-t-xl" />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-gray-500 mb-2">Needs Watering</p>
-                <p className="text-4xl font-bold text-blue-600 dark:text-blue-400">{stats.needsWatering}</p>
-              </div>
-              <div className="w-14 h-14 bg-blue-50 dark:bg-blue-900/30 rounded-2xl flex items-center justify-center flex-shrink-0">
-                <Droplet className="w-7 h-7 text-blue-600 dark:text-blue-400" />
-              </div>
-            </div>
-          </div>
-
-          {/* Healthy — emerald */}
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-stone-200 dark:border-gray-700 relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-t-xl" />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-gray-500 mb-2">Healthy</p>
-                <p className="text-4xl font-bold text-emerald-600 dark:text-emerald-400">{stats.healthy}</p>
-              </div>
-              <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-900/30 rounded-2xl flex items-center justify-center flex-shrink-0">
-                <CheckCircle className="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
-              </div>
-            </div>
-          </div>
-
-          {/* Showing — violet */}
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-stone-200 dark:border-gray-700 relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-violet-400 to-purple-500 rounded-t-xl" />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-gray-500 mb-2">Showing</p>
-                <p className="text-4xl font-bold text-violet-600 dark:text-violet-400">{filteredAndSortedPlants.length}</p>
-              </div>
-              <div className="w-14 h-14 bg-violet-50 dark:bg-violet-900/30 rounded-2xl flex items-center justify-center flex-shrink-0">
-                <Filter className="w-7 h-7 text-violet-600 dark:text-violet-400" />
-              </div>
-            </div>
+          <div className="lg:col-span-1">
+            <WeatherWidget />
           </div>
         </div>
 
-        <div className="mb-6 space-y-4">
+        {/* Search + Actions */}
+        <div className="mb-6 space-y-3">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-stone-400" />
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-stone-400" />
               <input
                 type="text"
                 placeholder="Search plants..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-10 py-2 bg-white dark:bg-gray-800 border border-stone-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 dark:text-gray-100"
+                className="input-field pl-11 pr-10"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-600"
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               )}
             </div>
 
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className={`px-4 py-2 rounded-lg border-2 transition-colors flex items-center justify-center ${
-                showFilters || activeFilterCount > 0
-                  ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-900 dark:text-primary-100'
-                  : 'border-stone-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-stone-700 dark:text-gray-300'
-              }`}
-            >
-              <SlidersHorizontal className="w-5 h-5 mr-2" />
-              Filters
-              {activeFilterCount > 0 && (
-                <span className="ml-2 px-2 py-0.5 bg-primary-600 text-white text-xs rounded-full">
-                  {activeFilterCount}
-                </span>
-              )}
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setShowFilters(!showFilters)}
+                className={`px-4 py-3 rounded-organic-sm border transition-all flex items-center gap-2 ${
+                  showFilters || activeFilterCount > 0
+                    ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
+                    : 'border-border-light dark:border-border-dark bg-white dark:bg-surface-darkCard text-stone-600 dark:text-gray-300 hover:border-primary-300'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                <span className="hidden sm:inline">Filters</span>
+                {activeFilterCount > 0 && (
+                  <span className="w-5 h-5 bg-primary-600 text-white text-xs rounded-full flex items-center justify-center">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
 
-            <button
-              onClick={() => navigate('/find-plant')}
-              className="btn-secondary flex items-center justify-center"
-            >
-              <Search className="w-5 h-5 mr-2" />
-              Find a Plant
-            </button>
-            <button
-              onClick={() => navigate('/add-plant')}
-              className="btn-primary flex items-center justify-center"
-            >
-              <Plus className="w-5 h-5 mr-2" />
-              Add Plant
-            </button>
+              <button
+                onClick={() => navigate('/find-plant')}
+                className="btn-secondary flex items-center gap-2"
+              >
+                <Sprout className="w-4 h-4" />
+                <span className="hidden sm:inline">Find a Plant</span>
+              </button>
+              <button
+                onClick={() => navigate('/add-plant')}
+                className="btn-primary flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                <span className="hidden sm:inline">Add Plant</span>
+              </button>
+            </div>
           </div>
 
+          {/* Active filter pills */}
+          {activeFilterCount > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {filters.status !== 'all' && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-xs font-medium rounded-full border border-primary-200 dark:border-primary-700">
+                  Status: {filters.status}
+                  <button onClick={() => setFilters({ ...filters, status: 'all' })} className="hover:text-primary-900">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+              {filters.location !== 'all' && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-xs font-medium rounded-full border border-primary-200 dark:border-primary-700">
+                  {filters.location}
+                  <button onClick={() => setFilters({ ...filters, location: 'all' })} className="hover:text-primary-900">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+              {filters.lightLevel !== 'all' && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-xs font-medium rounded-full border border-primary-200 dark:border-primary-700">
+                  {filters.lightLevel}
+                  <button onClick={() => setFilters({ ...filters, lightLevel: 'all' })} className="hover:text-primary-900">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+              {filters.type !== 'all' && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-xs font-medium rounded-full border border-primary-200 dark:border-primary-700">
+                  {filters.type}
+                  <button onClick={() => setFilters({ ...filters, type: 'all' })} className="hover:text-primary-900">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+              <button
+                onClick={clearFilters}
+                className="text-xs text-stone-500 hover:text-stone-700 dark:text-gray-400 dark:hover:text-gray-200 underline"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
+
+          {/* Filter panel */}
           {showFilters && (
-            <div className="bg-white dark:bg-gray-800 p-4 rounded-lg border border-stone-200 dark:border-gray-700 space-y-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-semibold text-stone-900 dark:text-gray-100">Filter Plants</h3>
+            <div className="card animate-fade-slide-up space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-serif font-semibold text-stone-900 dark:text-gray-100">Filter Plants</h3>
                 {activeFilterCount > 0 && (
-                  <button
-                    onClick={clearFilters}
-                    className="text-sm text-primary-600 dark:text-primary-400 hover:underline"
-                  >
+                  <button onClick={clearFilters} className="text-sm text-primary-600 dark:text-primary-400 hover:underline">
                     Clear all
                   </button>
                 )}
@@ -389,25 +440,24 @@ const Dashboard = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">Status</label>
+                  <label className="block text-sm font-medium text-stone-600 dark:text-gray-300 mb-2">Status</label>
                   <select
                     value={filters.status}
                     onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-stone-300 dark:border-gray-600 rounded-lg dark:text-gray-100"
+                    className="input-field !py-2"
                   >
                     <option value="all">All Plants</option>
-                    <option value="overdue">🔴 Overdue</option>
-                    <option value="today">💧 Needs Water Today</option>
-                    <option value="upcoming">✅ All Good</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="today">Needs Water Today</option>
+                    <option value="upcoming">All Good</option>
                   </select>
                 </div>
-
                 <div>
-                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">Location</label>
+                  <label className="block text-sm font-medium text-stone-600 dark:text-gray-300 mb-2">Location</label>
                   <select
                     value={filters.location}
                     onChange={(e) => setFilters({ ...filters, location: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-stone-300 dark:border-gray-600 rounded-lg dark:text-gray-100"
+                    className="input-field !py-2"
                   >
                     <option value="all">All Locations</option>
                     {uniqueLocations.map(location => (
@@ -415,13 +465,12 @@ const Dashboard = () => {
                     ))}
                   </select>
                 </div>
-
                 <div>
-                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">Light Level</label>
+                  <label className="block text-sm font-medium text-stone-600 dark:text-gray-300 mb-2">Light Level</label>
                   <select
                     value={filters.lightLevel}
                     onChange={(e) => setFilters({ ...filters, lightLevel: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-stone-300 dark:border-gray-600 rounded-lg dark:text-gray-100"
+                    className="input-field !py-2"
                   >
                     <option value="all">All Light Levels</option>
                     {uniqueLightLevels.map(level => (
@@ -429,13 +478,12 @@ const Dashboard = () => {
                     ))}
                   </select>
                 </div>
-
                 <div>
-                  <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">Plant Type</label>
+                  <label className="block text-sm font-medium text-stone-600 dark:text-gray-300 mb-2">Plant Type</label>
                   <select
                     value={filters.type}
                     onChange={(e) => setFilters({ ...filters, type: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-stone-300 dark:border-gray-600 rounded-lg dark:text-gray-100"
+                    className="input-field !py-2"
                   >
                     <option value="all">All Types</option>
                     {uniqueTypes.map(type => (
@@ -445,8 +493,8 @@ const Dashboard = () => {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-stone-200 dark:border-gray-700">
-                <label className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-2">Sort By</label>
+              <div className="pt-3 border-t border-border-light dark:border-border-dark">
+                <label className="block text-sm font-medium text-stone-600 dark:text-gray-300 mb-2">Sort By</label>
                 <div className="flex flex-wrap gap-2">
                   {[
                     { value: 'nextWatering', label: 'Next Watering' },
@@ -457,10 +505,10 @@ const Dashboard = () => {
                     <button
                       key={option.value}
                       onClick={() => setSortBy(option.value)}
-                      className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
+                      className={`px-3 py-1.5 rounded-full text-sm transition-all ${
                         sortBy === option.value
-                          ? 'bg-primary-600 text-white'
-                          : 'bg-stone-100 dark:bg-gray-700 text-stone-700 dark:text-gray-300'
+                          ? 'bg-primary-600 text-white shadow-sm'
+                          : 'bg-stone-100 dark:bg-gray-700 text-stone-600 dark:text-gray-300 hover:bg-stone-200 dark:hover:bg-gray-600'
                       }`}
                     >
                       {option.label}
@@ -472,61 +520,59 @@ const Dashboard = () => {
           )}
         </div>
 
+        {/* Results info */}
         {(searchQuery || activeFilterCount > 0) && (
-          <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-            <p className="text-sm text-blue-900 dark:text-blue-300">
-              Showing {filteredAndSortedPlants.length} of {plants.length} plants
-            </p>
-          </div>
+          <p className="text-sm text-stone-500 dark:text-gray-400 mb-4">
+            Showing {filteredAndSortedPlants.length} of {plants.length} plants
+          </p>
         )}
 
+        {/* Plant Grid */}
         {plants.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-stone-200 dark:border-gray-700 px-8 py-16 text-center">
-            {/* Decorative plant cluster */}
-            <div className="flex items-end justify-center gap-3 mb-8">
-              <span className="text-4xl opacity-50 -rotate-12 translate-y-1">🌿</span>
-              <span className="text-7xl">🌱</span>
-              <span className="text-4xl opacity-50 rotate-12 translate-y-1">🌵</span>
+          <div className="card px-8 py-16 text-center animate-fade-slide-up">
+            <div className="w-20 h-20 bg-primary-100 dark:bg-primary-900/30 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Sprout className="w-10 h-10 text-primary-500" />
             </div>
 
-            <h3 className="text-2xl font-bold text-stone-900 dark:text-gray-100 mb-3">Your garden awaits</h3>
-            <p className="text-stone-500 dark:text-stone-400 mb-8 max-w-sm mx-auto leading-relaxed">
+            <h3 className="text-2xl font-serif font-bold text-stone-900 dark:text-gray-100 mb-3">Your garden awaits</h3>
+            <p className="text-stone-500 dark:text-gray-400 mb-8 max-w-sm mx-auto leading-relaxed">
               Track every plant, never miss a watering, and get AI-powered health checks — all in one place.
             </p>
 
-            {/* Feature pills */}
             <div className="flex flex-wrap justify-center gap-2 mb-8">
               {[
-                '💧 Watering reminders',
-                '🤖 AI health checks',
-                '☀️ Light tracking',
-                '📍 Room organization',
-              ].map((hint) => (
+                { icon: Droplet, label: 'Watering reminders' },
+                { icon: Sprout, label: 'AI health checks' },
+                { icon: Sun, label: 'Light tracking' },
+              ].map(({ icon: Icon, label }) => (
                 <span
-                  key={hint}
-                  className="px-3 py-1.5 bg-earth-100 dark:bg-primary-900/20 text-primary-800 dark:text-primary-300 text-xs font-medium rounded-full border border-earth-200 dark:border-primary-800"
+                  key={label}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 text-xs font-medium rounded-full border border-primary-200 dark:border-primary-800"
                 >
-                  {hint}
+                  <Icon className="w-3 h-3" />
+                  {label}
                 </span>
               ))}
             </div>
 
-            <button onClick={() => navigate('/add-plant')} className="btn-primary inline-flex items-center gap-2 px-6 py-3">
-              <Plus className="w-5 h-5" />
-              Add Your First Plant
-            </button>
-            <button onClick={() => navigate('/find-plant')} className="btn-secondary inline-flex items-center gap-2 px-6 py-3 mt-3">
-              <Search className="w-5 h-5" />
-              Not sure what to get? Take our quiz!
-            </button>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button onClick={() => navigate('/add-plant')} className="btn-primary inline-flex items-center gap-2">
+                <Plus className="w-5 h-5" />
+                Add Your First Plant
+              </button>
+              <button onClick={() => navigate('/find-plant')} className="btn-secondary inline-flex items-center gap-2">
+                <Sprout className="w-5 h-5" />
+                Take our plant quiz
+              </button>
+            </div>
           </div>
         ) : filteredAndSortedPlants.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-stone-200 dark:border-gray-700 p-16 text-center">
-            <div className="w-24 h-24 bg-stone-50 dark:bg-gray-700/50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Search className="w-12 h-12 text-stone-300 dark:text-gray-600" />
+          <div className="card px-8 py-16 text-center animate-fade-slide-up">
+            <div className="w-20 h-20 bg-stone-100 dark:bg-gray-700/50 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Search className="w-10 h-10 text-stone-300 dark:text-gray-600" />
             </div>
-            <h3 className="text-2xl font-bold text-stone-900 dark:text-gray-100 mb-2">No plants found</h3>
-            <p className="text-stone-500 dark:text-stone-400 mb-8">
+            <h3 className="text-2xl font-serif font-bold text-stone-900 dark:text-gray-100 mb-2">No plants found</h3>
+            <p className="text-stone-500 dark:text-gray-400 mb-6">
               No plants match your current search or filters.
             </p>
             <button onClick={clearFilters} className="btn-secondary inline-flex items-center gap-2">
@@ -535,7 +581,7 @@ const Dashboard = () => {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 stagger-enter">
             {filteredAndSortedPlants.map((plant) => (
               <PlantCard key={plant.id} plant={plant} onUpdate={fetchPlants} />
             ))}

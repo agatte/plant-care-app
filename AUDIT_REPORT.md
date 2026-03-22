@@ -84,6 +84,16 @@
 - ✅ Per-plant statistics with consistency scores
 - ✅ Multi-period analysis (week, month, all-time)
 
+### Plant Recommendation Quiz
+- ✅ 6-step guided quiz (Experience → Safety → Maintenance → Light → Space → Goals)
+- ✅ Weighted scoring algorithm (goals 35%, maintenance 20%, light 20%, space 15%, difficulty 10%)
+- ✅ Hard filters for pet/child safety (removes toxic plants) and experience level
+- ✅ Relaxed fallback when fewer than 5 results, prioritizing goal-matched plants
+- ✅ 6 wellness-focused goal categories: air purification, dramatic, stress relief, better sleep, boosts focus, natural fragrance
+- ✅ Static database of 50 plants with Unsplash photos, toxicity data, care highlights
+- ✅ AI-generated personalized blurbs for top recommendations (Claude API, graceful degradation)
+- ✅ One-click "Add to My Plants" from recommendation results
+
 ### Notifications
 - ✅ Browser push notifications (Web Push API + Service Worker)
 - ✅ Email reminders for watering (daily cron job)
@@ -113,7 +123,7 @@
 - ✅ Version management with automatic cache busting
 
 ### Technical Implementation
-- ✅ RESTful API architecture (27 endpoints)
+- ✅ RESTful API architecture (28 endpoints)
 - ✅ PostgreSQL database with Prisma ORM
 - ✅ JWT-based authentication
 - ✅ File upload handling
