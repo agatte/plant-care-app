@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "npm run start:prod",
+    "build": "cd ../frontend && npm install && npx vite build && cd ../backend",
     "start:prod": "npx prisma generate && npx prisma migrate deploy && node src/server.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",

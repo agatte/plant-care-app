@@ -1,7 +1,7 @@
 // Service Worker for Plant Care App
 // Handles background notifications, caching, and offline functionality
 
-const CACHE_NAME = 'plant-care-v1.1.0';
+const CACHE_NAME = 'plant-care-v1.2.0';
 const urlsToCache = [
   '/',
 ];
@@ -72,7 +72,12 @@ self.addEventListener('fetch', (event) => {
         return fetchResponse;
       })
       .catch(() => {
-        // Network failed — try cache as fallback (offline support)
+        // Network failed — for navigation requests (HTML pages), serve cached index
+        // so the SPA router can handle the route client-side
+        if (event.request.mode === 'navigate') {
+          return caches.match('/');
+        }
+        // For other assets, try cache as fallback
         return caches.match(event.request);
       })
   );
