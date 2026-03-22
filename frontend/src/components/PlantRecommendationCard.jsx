@@ -20,6 +20,7 @@ const PlantRecommendationCard = ({ recommendation, rank, onAddPlant }) => {
     name,
     scientificName,
     emoji,
+    imageUrl,
     difficulty,
     description,
     careHighlights,
@@ -35,9 +36,17 @@ const PlantRecommendationCard = ({ recommendation, rank, onAddPlant }) => {
     <div className="card hover:shadow-md transition-shadow">
       {/* Header */}
       <div className="flex items-start gap-4 mb-4">
-        <div className="w-14 h-14 rounded-2xl bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center text-3xl flex-shrink-0">
-          {emoji}
-        </div>
+        {imageUrl ? (
+          <img
+            src={imageUrl}
+            alt={name}
+            className="w-14 h-14 rounded-2xl object-cover flex-shrink-0"
+          />
+        ) : (
+          <div className="w-14 h-14 rounded-2xl bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center text-3xl flex-shrink-0">
+            {emoji}
+          </div>
+        )}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-0.5">
             <span className="text-xs font-bold text-primary-600 dark:text-primary-400">#{rank}</span>

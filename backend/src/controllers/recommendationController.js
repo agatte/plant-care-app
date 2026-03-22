@@ -272,6 +272,7 @@ export const getRecommendations = async (req, res) => {
       name: plant.name,
       scientificName: plant.scientificName,
       emoji: plant.emoji,
+      imageUrl: plant.imageUrl,
       difficulty: plant.difficulty,
       description: plant.description,
       careHighlights: plant.careHighlights,
