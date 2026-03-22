@@ -1,7 +1,7 @@
 // Service Worker for Plant Care App
 // Handles background notifications, caching, and offline functionality
 
-const CACHE_NAME = 'plant-care-v1.2.0';
+const CACHE_NAME = 'plant-care-v1.3.0';
 const urlsToCache = [
   '/',
 ];
