@@ -74,32 +74,35 @@ function scorePlant(plant, quizAnswers) {
   const { experience, maintenance, light, space, goals } = quizAnswers;
   let score = 0;
 
-  // Maintenance match (25 pts): exact = 25, one level off = 10, two off = 0
+  // Maintenance match (20 pts): exact = 20, one level off = 8, two off = 0
   const userMaintRank = MAINTENANCE_RANK[maintenance] || 2;
   const plantMaintRank = MAINTENANCE_RANK[plant.maintenanceLevel] || 2;
   const maintDiff = Math.abs(userMaintRank - plantMaintRank);
   if (maintDiff === 0) {
-    score += 25;
+    score += 20;
   } else if (maintDiff === 1) {
-    score += 10;
+    score += 8;
   }
 
-  // Light match (25 pts): plant supports user's light level
+  // Light match (20 pts): plant supports user's light level
   if (plant.lightNeeds.includes(light)) {
-    score += 25;
-  }
-
-  // Space match (20 pts): plant fits user's space
-  const userSpaceTypes = SPACE_MAP[space] || ['desk', 'shelf'];
-  const spaceMatch = plant.spaceType.some((s) => userSpaceTypes.includes(s));
-  if (spaceMatch) {
     score += 20;
   }
 
-  // Goal match (20 pts): 10 pts per matching goal, max 20
+  // Space match (15 pts): plant fits user's space
+  const userSpaceTypes = SPACE_MAP[space] || ['desk', 'shelf'];
+  const spaceMatch = plant.spaceType.some((s) => userSpaceTypes.includes(s));
+  if (spaceMatch) {
+    score += 15;
+  }
+
+  // Goal match (35 pts): 15 pts per matching goal, plus 5 bonus for matching both
   const userGoals = goals || [];
   const matchingGoals = plant.goals.filter((g) => userGoals.includes(g));
-  score += Math.min(matchingGoals.length * 10, 20);
+  score += matchingGoals.length * 15;
+  if (matchingGoals.length >= 2) {
+    score += 5;
+  }
 
   // Difficulty fit (10 pts): reward matching experience level
   if (experience === 'beginner' && plant.difficulty === 1) {
@@ -246,12 +249,18 @@ export const getRecommendations = async (req, res) => {
         ...quizAnswers,
         experience: 'expert', // removes difficulty filter
       });
+      const userGoals = quizAnswers.goals || [];
       const relaxedScored = relaxedFiltered
         .map((plant) => ({
           ...plant,
           score: scorePlant(plant, quizAnswers),
+          hasGoalMatch: plant.goals.some((g) => userGoals.includes(g)),
         }))
-        .sort((a, b) => b.score - a.score || a.difficulty - b.difficulty);
+        .sort((a, b) => {
+          // Prefer plants with at least one matching goal
+          if (a.hasGoalMatch !== b.hasGoalMatch) return b.hasGoalMatch - a.hasGoalMatch;
+          return b.score - a.score || a.difficulty - b.difficulty;
+        });
 
       // Add plants not already in topPlants
       const existingNames = new Set(topPlants.map((p) => p.name));
