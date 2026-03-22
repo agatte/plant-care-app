@@ -49,12 +49,12 @@ const SPACE_OPTIONS = [
 ];
 
 const GOAL_OPTIONS = [
-  { value: 'easy', emoji: '💪', label: 'Easy to keep alive' },
   { value: 'air_purification', emoji: '🌬️', label: 'Air purification' },
   { value: 'dramatic', emoji: '🤩', label: 'Looks dramatic' },
-  { value: 'flowers', emoji: '🌸', label: 'Flowers' },
-  { value: 'edible', emoji: '🥗', label: 'Edible / herbs' },
-  { value: 'trailing', emoji: '🌊', label: 'Trailing / hanging' },
+  { value: 'stress_relief', emoji: '😌', label: 'Stress relief' },
+  { value: 'better_sleep', emoji: '😴', label: 'Better sleep' },
+  { value: 'boosts_focus', emoji: '🧠', label: 'Boosts focus' },
+  { value: 'natural_fragrance', emoji: '🌿', label: 'Natural fragrance' },
 ];
 
 const FindPlant = () => {

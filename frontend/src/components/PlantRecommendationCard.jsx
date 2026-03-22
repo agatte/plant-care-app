@@ -7,12 +7,12 @@ const DIFFICULTY_LABELS = {
 };
 
 const GOAL_LABELS = {
-  easy: 'Easy Care',
   air_purification: 'Air Purifier',
   dramatic: 'Dramatic',
-  flowers: 'Flowers',
-  edible: 'Edible',
-  trailing: 'Trailing',
+  stress_relief: 'Stress Relief',
+  better_sleep: 'Better Sleep',
+  boosts_focus: 'Boosts Focus',
+  natural_fragrance: 'Fragrant',
 };
 
 const PlantRecommendationCard = ({ recommendation, rank, onAddPlant }) => {
