@@ -8,6 +8,7 @@ import authRoutes from './routes/authRoutes.js';
 import plantRoutes from './routes/plantRoutes.js';
 import weatherRoutes from './routes/weatherRoutes.js';
 import cronRoutes from './routes/cronRoutes.js';
+import recommendationRoutes from './routes/recommendationRoutes.js';
 import { adjustWateringSchedules } from './jobs/scheduleAdjuster.js';
 
 dotenv.config();
@@ -36,6 +37,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/plants', plantRoutes);
 app.use('/api/weather', weatherRoutes);
 app.use('/api/cron', cronRoutes);
+app.use('/api/recommendations', recommendationRoutes);
 
 // Health check
 app.get('/health', (req, res) => {

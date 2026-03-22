@@ -8,6 +8,7 @@ import Register from './pages/Register';
 import VerifyEmail from './pages/VerifyEmail';
 import Dashboard from './pages/Dashboard';
 import AddPlant from './pages/AddPlant';
+import FindPlant from './pages/FindPlant';
 import PlantDetail from './pages/PlantDetail';
 import EditPlant from './pages/EditPlant';
 import { checkVersion } from './utils/version';
@@ -38,6 +39,14 @@ function App() {
               element={
                 <PrivateRoute>
                   <AddPlant />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/find-plant"
+              element={
+                <PrivateRoute>
+                  <FindPlant />
                 </PrivateRoute>
               }
             />

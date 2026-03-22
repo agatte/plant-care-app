@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Upload, Leaf, Check } from 'lucide-react';
 import api from '../utils/api';
 
@@ -112,14 +112,17 @@ const LIGHT_INFO = {
 const STEP_LABELS = ['Basics', 'Location', 'Light', 'Photo'];
 
 const AddPlant = () => {
+  const location = useLocation();
+  const prefill = location.state?.prefill;
+
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     name: '',
-    type: '',
+    type: prefill?.type || '',
     customType: '',
-    potSize: '',
+    potSize: prefill?.potSize || '',
     location: '',
-    lightLevel: '',
+    lightLevel: prefill?.lightLevel || '',
     notes: '',
   });
   const [image, setImage] = useState(null);
