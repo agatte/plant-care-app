@@ -2,8 +2,8 @@
 
 class NotificationService {
   constructor() {
-    this.permission = Notification.permission;
-    this.isSupported = 'Notification' in window;
+    this.isSupported = typeof Notification !== 'undefined';
+    this.permission = this.isSupported ? Notification.permission : 'denied';
     this.serviceWorkerSupported = 'serviceWorker' in navigator;
     this.pushSupported = 'PushManager' in window;
     this.registration = null;

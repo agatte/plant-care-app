@@ -8,16 +8,6 @@
   </head>
   <body>
     <div id="root"></div>
-    <p id="app-loading" style="text-align:center;padding:60px;font-family:system-ui,sans-serif;color:#666;">Loading Plant Care...</p>
-    <script>
-      document.getElementById('app-loading').textContent='JS OK — loading app...';
-      window.onerror=function(msg,src,line,col,err){
-        document.getElementById('app-loading').innerHTML='<b style="color:red">Error:</b><br>'+msg+'<br><small>'+src+':'+line+'</small>';
-      };
-      window.addEventListener('unhandledrejection',function(e){
-        document.getElementById('app-loading').innerHTML='<b style="color:red">Promise Error:</b><br>'+e.reason;
-      });
-    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
