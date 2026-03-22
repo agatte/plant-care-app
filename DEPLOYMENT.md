@@ -1,183 +1,169 @@
 # Deployment Guide
 
-This guide covers deploying your Plant Care Dashboard to production using free tiers of popular hosting services.
+This guide covers the current production deployment of the Plant Care Dashboard.
+
+## Current Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        Production Setup                         │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│   Frontend (Vercel)                Backend (Railway)            │
+│   ┌───────────────────┐           ┌───────────────────┐        │
+│   │ React 18 + Vite   │  ──API──▶ │ Express + Prisma  │        │
+│   │ Tailwind CSS      │           │ Node.js           │        │
+│   │                   │           │                   │        │
+│   │ Auto-deploys on   │           │ Auto-deploys on   │        │
+│   │ push to main      │           │ push to main      │        │
+│   └───────────────────┘           └────────┬──────────┘        │
+│                                            │                    │
+│   Domain:                                  │                    │
+│   plant-care-app-gamma.vercel.app          │                    │
+│                                   ┌────────▼──────────┐        │
+│   Backend Domain:                 │ PostgreSQL         │        │
+│   plant-care-app-production-      │ (Railway)          │        │
+│   c265.up.railway.app             └───────────────────┘        │
+│                                                                 │
+│   External Services:                                            │
+│   • Cloudinary (image storage)                                  │
+│   • Anthropic Claude (AI health analysis)                       │
+│   • OpenWeatherMap (weather data)                               │
+│   • Resend (email delivery)                                     │
+│   • Web Push (browser notifications)                            │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Production URLs
+
+| Service | URL | Platform |
+|---------|-----|----------|
+| Frontend | https://plant-care-app-gamma.vercel.app | Vercel |
+| Backend API | https://plant-care-app-production-c265.up.railway.app | Railway |
+| Health Check | https://plant-care-app-production-c265.up.railway.app/health | Railway |
+| Database | PostgreSQL (Railway internal) | Railway |
 
 ## Prerequisites
 
 - GitHub account
-- Accounts on hosting platforms (free tiers):
-  - Railway or Supabase (Database)
-  - Render or Railway (Backend)
-  - Vercel or Netlify (Frontend)
-- Cloudinary account (for image storage)
-- Anthropic API key (for AI features)
+- Accounts on:
+  - [Railway](https://railway.app/) (Backend + Database)
+  - [Vercel](https://vercel.com/) (Frontend)
+  - [Cloudinary](https://cloudinary.com/) (Image storage)
+- API keys: Anthropic, OpenWeatherMap, Resend
 
-## Step 1: Database Setup
-
-### Option A: Railway PostgreSQL
+## Step 1: Database Setup (Railway PostgreSQL)
 
 1. Go to [Railway.app](https://railway.app/)
 2. Sign in with GitHub
 3. Click "New Project" → "Provision PostgreSQL"
 4. Once created, go to "Connect" tab
 5. Copy the "Postgres Connection URL"
-6. Save this for your backend `.env`
+6. Save this for your backend environment variables
 
-### Option B: Supabase PostgreSQL
+## Step 2: Backend Deployment (Railway)
 
-1. Go to [Supabase.com](https://supabase.com/)
-2. Create a new project
-3. Wait for project to finish setting up
-4. Go to Settings → Database
-5. Copy the "Connection String" (URI format)
-6. Replace `[YOUR-PASSWORD]` with your database password
-7. Save this for your backend `.env`
-
-## Step 2: Backend Deployment (Render)
-
-1. Push your code to GitHub if you haven't already
-
-2. Go to [Render.com](https://render.com/)
-3. Sign in with GitHub
-4. Click "New" → "Web Service"
-5. Connect your GitHub repository
-
-6. Configure the service:
-   - **Name**: plant-care-backend
-   - **Region**: Choose closest to you
+1. In the same Railway project, click "New" → "Deploy from GitHub repo"
+2. Select `agatte/plant-care-app`
+3. Configure:
+   - **Root Directory**: `/` (repo root — required because the build also compiles the frontend)
    - **Branch**: main
-   - **Root Directory**: backend
-   - **Runtime**: Node
-   - **Build Command**: `npm install && npx prisma generate && npx prisma migrate deploy`
-   - **Start Command**: `npm start`
 
-7. Add Environment Variables:
+4. The `railway.json` at repo root configures:
+   - **Build Command**: `cd backend && npm install && cd ../frontend && npm install && npx vite build && cd ..`
+   - **Start Command**: `cd backend && npm run start:prod`
+
+5. Add Environment Variables:
    ```
-   DATABASE_URL=<your-database-url-from-step-1>
-   JWT_SECRET=<generate-random-string>
-   CLOUDINARY_CLOUD_NAME=<your-cloudinary-name>
-   CLOUDINARY_API_KEY=<your-cloudinary-key>
-   CLOUDINARY_API_SECRET=<your-cloudinary-secret>
-   ANTHROPIC_API_KEY=<your-anthropic-key>
    NODE_ENV=production
-   FRONTEND_URL=<will-add-after-frontend-deployment>
+   PORT=5000
+   DATABASE_URL=<from-step-1>
+   JWT_SECRET=<random-string-min-32-chars>
+   FRONTEND_URL=https://plant-care-app-gamma.vercel.app
+   CLOUDINARY_CLOUD_NAME=<your-value>
+   CLOUDINARY_API_KEY=<your-value>
+   CLOUDINARY_API_SECRET=<your-value>
+   ANTHROPIC_API_KEY=<your-value>
+   ANTHROPIC_MODEL=claude-haiku-4-5-20251001
+   OPENWEATHER_API_KEY=<your-value>
+   RESEND_API_KEY=<your-value>
+   VAPID_PUBLIC_KEY=<your-value>
+   VAPID_PRIVATE_KEY=<your-value>
+   CRON_SECRET=<random-string>
+   ADMIN_EMAIL=<your-email>
    ```
 
-8. Click "Create Web Service"
-9. Wait for deployment (5-10 minutes)
-10. Copy your backend URL (e.g., `https://plant-care-backend.onrender.com`)
+6. Generate a public domain in Railway Networking settings
+7. Deploy — Railway auto-deploys on every push to `main`
+
+**Note:** The backend also builds and serves the frontend as static files (fallback). This means the backend URL also works as a full app.
 
 ## Step 3: Frontend Deployment (Vercel)
 
 1. Go to [Vercel.com](https://vercel.com/)
 2. Sign in with GitHub
 3. Click "Add New" → "Project"
-4. Import your GitHub repository
+4. Import `agatte/plant-care-app` from GitHub
 
-5. Configure the project:
+5. Configure:
    - **Framework Preset**: Vite
-   - **Root Directory**: frontend
+   - **Root Directory**: `frontend`
    - **Build Command**: `npm run build`
-   - **Output Directory**: dist
+   - **Output Directory**: `dist`
 
 6. Add Environment Variable:
    ```
-   VITE_API_URL=<your-backend-url-from-step-2>/api
+   VITE_API_URL=https://plant-care-app-production-c265.up.railway.app
    ```
-   Example: `https://plant-care-backend.onrender.com/api`
+   (No `/api` suffix — the frontend code appends it)
 
 7. Click "Deploy"
-8. Wait for deployment (2-3 minutes)
-9. Copy your frontend URL (e.g., `https://plant-care.vercel.app`)
+8. Vercel auto-deploys on every push to `main`
 
 ## Step 4: Update Backend CORS
 
-1. Go back to Render dashboard
-2. Open your backend service
-3. Go to "Environment" tab
-4. Update `FRONTEND_URL` with your Vercel URL from Step 3
-5. Click "Save Changes"
-6. Service will automatically redeploy
+1. Go to Railway dashboard → plant-care-app service → Variables
+2. Set `FRONTEND_URL` to your Vercel domain (e.g., `https://plant-care-app-gamma.vercel.app`)
+3. Railway will auto-redeploy
 
-## Step 5: Test Your Deployment
+## Deployment Workflow
 
-1. Visit your Vercel URL
-2. Create an account
-3. Add a test plant
-4. Test watering functionality
-5. Test health analysis with a plant photo
+For day-to-day changes:
 
-## Alternative Deployment Options
+1. Make changes locally
+2. Increment `frontend/src/utils/version.js` if needed
+3. Commit with convention: `verb: description` (e.g., `feat: add photo upload`)
+4. Push to `main`
+5. Both Railway and Vercel auto-deploy from the push
+6. Verify: `curl -s https://plant-care-app-production-c265.up.railway.app/health`
 
-### Backend on Railway
-
-1. Go to [Railway.app](https://railway.app/)
-2. Click "New Project" → "Deploy from GitHub repo"
-3. Select your repository
-4. Add environment variables (same as Render)
-5. Set start command: `cd backend && npm start`
-6. Deploy!
-
-### Frontend on Netlify
-
-1. Go to [Netlify.com](https://netlify.com/)
-2. Click "Add new site" → "Import an existing project"
-3. Connect to GitHub and select your repo
-4. Configure:
-   - Base directory: `frontend`
-   - Build command: `npm run build`
-   - Publish directory: `frontend/dist`
-5. Add environment variable: `VITE_API_URL`
-6. Deploy!
-
-## Cost Estimates
-
-All services mentioned have free tiers:
-
-- **Railway**: 500 hours/month, $5 credit
-- **Render**: Free tier available with limitations
-- **Vercel**: Unlimited deployments, 100GB bandwidth
-- **Netlify**: 100GB bandwidth, 300 build minutes
-- **Supabase**: 500MB database, 1GB file storage
-- **Cloudinary**: 25 GB storage, 25 GB bandwidth
-
-For a personal project with 3-10 plants, you should stay well within free tiers.
-
-## Upgrading to Paid Plans
-
-If your app grows, consider:
-- **Backend**: Render Starter ($7/mo) or Railway Hobby ($5/mo)
-- **Database**: Railway ($5/mo) or Supabase Pro ($25/mo)
-- **Cloudinary**: Plus plan ($89/mo) for more storage
-
-## Monitoring
-
-### Render
-- View logs in dashboard
-- Set up health checks
-- Monitor resource usage
-
-### Vercel
-- Analytics dashboard
-- Deployment history
-- Real-time logs
+**SSH workaround** (SSH is broken on dev machine):
+```bash
+git remote set-url origin https://github.com/agatte/plant-care-app.git
+git push origin main
+git remote set-url origin git@github.com:agatte/plant-care-app.git
+```
 
 ## Troubleshooting
 
-### Database Connection Issues
-- Ensure DATABASE_URL is correct
-- Check database is running
-- Verify network settings allow connections
-
 ### CORS Errors
-- Verify FRONTEND_URL in backend .env
-- Check VITE_API_URL in frontend .env
-- Ensure both URLs are correct
+- Verify `FRONTEND_URL` on Railway matches the Vercel domain exactly
+- Check `VITE_API_URL` on Vercel points to the Railway backend URL
 
 ### Build Failures
-- Check build logs for errors
-- Verify all dependencies are in package.json
-- Ensure Node version compatibility
+- **Railway**: Check Deployments tab for build logs
+- **Vercel**: Check Deployments page for build output
+- Verify all dependencies are in the correct `package.json`
+
+### Database Connection Issues
+- Ensure `DATABASE_URL` is correct in Railway variables
+- Check Railway Postgres service is online
+
+### Blank Page on iOS
+- iOS Safari doesn't have `Notification` API in page context
+- Any code referencing `Notification` must guard with `typeof Notification !== 'undefined'`
+- This will crash the entire React app with no visible error
 
 ### Images Not Uploading
 - Verify Cloudinary credentials
@@ -186,28 +172,29 @@ If your app grows, consider:
 
 ## Security Checklist
 
-- ✅ Use strong JWT_SECRET (min 32 characters)
-- ✅ Enable HTTPS on all endpoints
-- ✅ Set up proper CORS policies
-- ✅ Keep API keys secret
-- ✅ Use environment variables for all secrets
-- ✅ Enable database backups
-- ✅ Monitor API usage
+- ✅ Strong JWT_SECRET (min 32 characters)
+- ✅ HTTPS on all endpoints (Railway and Vercel enforce this)
+- ✅ CORS configured to specific frontend origin via FRONTEND_URL
+- ✅ API keys in environment variables, never committed
+- ✅ CRON_SECRET protects cron endpoints
+- ✅ Database accessible only via Railway internal network
 
-## Maintenance
+## Cost
 
-### Regular Tasks
-- Monitor error logs weekly
-- Check database size monthly
-- Update dependencies quarterly
-- Review API usage monthly
-- Test critical features after updates
+All services have free/hobby tiers:
 
-### Backup Strategy
-- Supabase: Automatic daily backups
-- Railway: Manual backups via CLI
-- Consider exporting data monthly
+| Service | Plan | Limit |
+|---------|------|-------|
+| Railway | Hobby ($5/mo credit) | 500 hours, 512MB RAM |
+| Vercel | Hobby (free) | Unlimited deploys, 100GB bandwidth |
+| Cloudinary | Free | 25GB storage, 25GB bandwidth |
+| Anthropic | Pay per use | ~$0.001 per health analysis |
+| OpenWeatherMap | Free | 1,000 calls/day |
+| Resend | Free | 100 emails/day |
 
----
+## Repository
 
-Need help? Open an issue on GitHub!
+- **GitHub**: https://github.com/agatte/plant-care-app
+- **Branch**: `main`
+- **Dev environment**: Windows PC (`F:\plant-care-app`)
+- **iOS dev**: macOS (`~/plant-care-app`)

@@ -185,20 +185,30 @@ CREATE DATABASE plantcare;
 
 ### Backend Deployment (Railway)
 
-Railway auto-deploys on push. The start command runs:
+Railway auto-deploys on push to `main`. Root directory is set to `/` (repo root).
+The `railway.json` at repo root configures the build and start commands.
+
 ```bash
-npm run start:prod   # prisma generate + migrate + start
+# Build: installs backend + frontend deps, builds frontend
+# Start: cd backend && npm run start:prod (prisma generate + migrate + start)
 ```
 
+The backend also serves the frontend as static files (fallback).
 Add all backend environment variables in the Railway dashboard.
+
+- **Backend URL**: https://plant-care-app-production-c265.up.railway.app
+- **Health check**: https://plant-care-app-production-c265.up.railway.app/health
 
 ### Frontend Deployment (Vercel)
 
-1. Install Vercel CLI: `npm i -g vercel`
-2. Navigate to frontend directory: `cd frontend`
-3. Run: `vercel`
-4. Set environment variable `VITE_API_URL` to your backend URL
-5. Deploy!
+Vercel auto-deploys on push to `main`. Connected to the GitHub repo with root directory `frontend`.
+
+1. Go to [Vercel](https://vercel.com/) → Import `agatte/plant-care-app`
+2. Set root directory to `frontend`, framework preset to Vite
+3. Set environment variable `VITE_API_URL` to your Railway backend URL
+4. Deploy!
+
+- **Frontend URL**: https://plant-care-app-gamma.vercel.app
 
 ## API Endpoints
 
