@@ -335,7 +335,9 @@ const PlantDetail = () => {
         {/* ── Hero ── */}
         <div className="relative rounded-organic overflow-hidden shadow-natural-lg animate-fade-slide-up">
           {plant.imageUrl ? (
-            <img src={plant.imageUrl} alt={plant.name} className="w-full max-h-[440px] object-cover bg-stone-100 dark:bg-gray-800" />
+            <div className="w-full max-h-[560px] aspect-[3/4] sm:aspect-[4/3] overflow-hidden bg-stone-100 dark:bg-gray-800">
+              <img src={plant.imageUrl} alt={plant.name} className="w-full h-full object-cover object-[center_30%]" />
+            </div>
           ) : (
             <div className="w-full h-64 bg-gradient-to-br from-earth-100 to-earth-200 dark:from-primary-900/40 dark:to-primary-800/40 flex items-center justify-center">
               <Leaf className="w-20 h-20 text-primary-300 dark:text-primary-600" />

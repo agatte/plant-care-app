@@ -108,13 +108,13 @@ const PlantCard = ({ plant, onUpdate }) => {
   return (
     <div className="card card-hover cursor-pointer group p-0 overflow-hidden">
       <div onClick={() => navigate(`/plants/${plant.id}`)}>
-        {/* Plant Image - 16:9 */}
-        <div className="aspect-video bg-gradient-to-br from-earth-100 to-earth-200 dark:from-primary-900/30 dark:to-primary-800/20 overflow-hidden relative">
+        {/* Plant Image - 4:5 portrait ratio */}
+        <div className="aspect-[4/5] bg-gradient-to-br from-earth-100 to-earth-200 dark:from-primary-900/30 dark:to-primary-800/20 overflow-hidden relative">
           {plant.imageUrl ? (
             <img
               src={plant.imageUrl}
               alt={plant.name}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              className="w-full h-full object-cover object-[center_20%] group-hover:scale-105 transition-transform duration-500"
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-2">

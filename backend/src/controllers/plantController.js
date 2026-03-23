@@ -131,6 +131,10 @@ export const createPlant = async (req, res) => {
           {
             folder: 'plant-care',
             resource_type: 'image',
+            transformation: [
+              { width: 800, height: 800, crop: 'limit' },
+              { quality: 'auto' },
+            ],
           },
           (error, result) => {
             if (error) reject(error);
@@ -212,6 +216,10 @@ export const updatePlant = async (req, res) => {
           {
             folder: 'plant-care',
             resource_type: 'image',
+            transformation: [
+              { width: 800, height: 800, crop: 'limit' },
+              { quality: 'auto' },
+            ],
           },
           (error, result) => {
             if (error) reject(error);
