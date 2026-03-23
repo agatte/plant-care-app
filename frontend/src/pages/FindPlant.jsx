@@ -92,7 +92,7 @@ const SelectionTile = ({ selected, onClick, icon: Icon, label, desc, disabled = 
       <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors
                        ${selected
                          ? 'bg-primary-100 dark:bg-primary-800/40 text-primary-600 dark:text-primary-400'
-                         : 'bg-stone-100 dark:bg-gray-700/50 text-stone-500 dark:text-gray-400 group-hover:text-primary-500'
+                         : 'bg-stone-100 dark:bg-gray-700/50 text-stone-600 dark:text-gray-400 group-hover:text-primary-500'
                        }`}>
         <Icon className="w-5 h-5" />
       </div>
@@ -100,7 +100,7 @@ const SelectionTile = ({ selected, onClick, icon: Icon, label, desc, disabled = 
         <p className={`font-medium text-sm ${
           selected ? 'text-primary-700 dark:text-primary-300' : 'text-stone-800 dark:text-gray-200'
         }`}>{label}</p>
-        {desc && <p className="text-xs text-stone-500 dark:text-gray-400 mt-0.5">{desc}</p>}
+        {desc && <p className="text-xs text-stone-600 dark:text-gray-400 mt-0.5">{desc}</p>}
       </div>
     </button>
   );
@@ -256,7 +256,7 @@ const FindPlant = () => {
         <div className="max-w-3xl mx-auto px-4 py-8">
           <button
             onClick={handleBack}
-            className="flex items-center gap-2 text-stone-500 dark:text-gray-400 hover:text-stone-900 dark:hover:text-gray-100 mb-6 transition-colors"
+            className="flex items-center gap-2 text-stone-600 dark:text-gray-400 hover:text-stone-900 dark:hover:text-gray-100 mb-6 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span className="text-sm font-medium">Back to quiz</span>
@@ -269,7 +269,7 @@ const FindPlant = () => {
             <h1 className="text-3xl font-serif font-bold text-stone-900 dark:text-gray-100">
               Your Perfect Matches
             </h1>
-            <p className="text-stone-500 dark:text-gray-400 mt-2 text-sm">
+            <p className="text-stone-600 dark:text-gray-400 mt-2 text-sm">
               Based on your answers, here are the plants we think you'll love.
             </p>
           </div>
@@ -316,7 +316,7 @@ const FindPlant = () => {
           <h2 className="text-xl font-serif font-semibold text-stone-900 dark:text-gray-100 mb-2">
             Finding your perfect plants...
           </h2>
-          <p className="text-stone-500 dark:text-gray-400 text-sm">
+          <p className="text-stone-600 dark:text-gray-400 text-sm">
             Our plant expert is reviewing your answers
           </p>
         </div>
@@ -331,13 +331,13 @@ const FindPlant = () => {
         <div className="mb-8">
           <button
             onClick={handleBack}
-            className="flex items-center gap-2 text-stone-500 dark:text-gray-400 hover:text-stone-900 dark:hover:text-gray-100 mb-5 transition-colors"
+            className="flex items-center gap-2 text-stone-600 dark:text-gray-400 hover:text-stone-900 dark:hover:text-gray-100 mb-5 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span className="text-sm font-medium">{step === 1 ? 'Back to Dashboard' : 'Back'}</span>
           </button>
           <h1 className="text-3xl font-serif font-bold text-stone-900 dark:text-gray-100">Find Your Plant</h1>
-          <p className="text-stone-500 dark:text-gray-400 mt-1 text-sm">
+          <p className="text-stone-600 dark:text-gray-400 mt-1 text-sm">
             Step {step} of {STEP_LABELS.length} — {STEP_LABELS[step - 1]}
           </p>
         </div>
@@ -398,7 +398,7 @@ const FindPlant = () => {
                   <h2 className="text-xl font-serif font-semibold text-stone-900 dark:text-gray-100">
                     Do you have pets or small children?
                   </h2>
-                  <p className="text-sm text-stone-500 dark:text-gray-400 mt-1">
+                  <p className="text-sm text-stone-600 dark:text-gray-400 mt-1">
                     We'll only recommend plants that are safe for your household.
                   </p>
                 </div>
@@ -494,7 +494,7 @@ const FindPlant = () => {
                               {measuredLight.level}
                             </span>
                           </div>
-                          <p className="text-xs text-stone-500 dark:text-gray-400 mb-3">
+                          <p className="text-xs text-stone-600 dark:text-gray-400 mb-3">
                             ~{measuredLight.lux.toLocaleString()} lux measured
                           </p>
                           <div className="flex gap-2">
@@ -564,7 +564,7 @@ const FindPlant = () => {
                   <h2 className="text-xl font-serif font-semibold text-stone-900 dark:text-gray-100">
                     What matters most to you?
                   </h2>
-                  <p className="text-sm text-stone-500 dark:text-gray-400 mt-1">
+                  <p className="text-sm text-stone-600 dark:text-gray-400 mt-1">
                     Pick 1 or 2 that are most important.
                   </p>
                 </div>
@@ -595,7 +595,7 @@ const FindPlant = () => {
               <button
                 onClick={handleNext}
                 disabled={!canProceed()}
-                className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn-primary w-full"
               >
                 Continue
               </button>
@@ -603,7 +603,7 @@ const FindPlant = () => {
               <button
                 onClick={handleSubmit}
                 disabled={!canProceed()}
-                className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn-primary w-full flex items-center justify-center gap-2"
               >
                 <Sparkles className="w-4 h-4" />
                 Find My Plants

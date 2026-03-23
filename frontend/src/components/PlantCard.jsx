@@ -138,10 +138,10 @@ const PlantCard = ({ plant, onUpdate }) => {
                 />
               )}
             </div>
-            <p className="text-sm text-stone-500 dark:text-gray-400">{plant.type}</p>
+            <p className="text-sm text-stone-600 dark:text-gray-400">{plant.type}</p>
           </div>
 
-          <div className="flex items-center gap-4 text-xs text-stone-400 dark:text-gray-500 mb-4">
+          <div className="flex items-center gap-4 text-xs text-stone-500 dark:text-gray-500 mb-4">
             <div className="flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5" />
               <span>{plant.location}</span>

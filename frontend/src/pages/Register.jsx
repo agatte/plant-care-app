@@ -116,7 +116,7 @@ const Register = () => {
               <Leaf className="w-7 h-7 text-white" />
             </div>
             <h1 className="text-3xl font-serif font-bold text-stone-900 dark:text-gray-100">Create Account</h1>
-            <p className="text-stone-500 dark:text-gray-400 mt-2">Start caring for your plants</p>
+            <p className="text-stone-600 dark:text-gray-400 mt-2">Start caring for your plants</p>
           </div>
 
           {error && (
@@ -144,7 +144,7 @@ const Register = () => {
               <label htmlFor="location" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1.5">Location (Optional)</label>
               <input id="location" name="location" type="text" value={formData.location} onChange={handleChange}
                 className={`input-field ${fieldErrors.location ? 'border-red-500' : ''}`} placeholder="San Diego, California" />
-              <p className="mt-1 text-xs text-stone-400 dark:text-gray-500">Helps determine seasonal watering schedules</p>
+              <p className="mt-1 text-xs text-stone-500 dark:text-gray-500">Helps determine seasonal watering schedules</p>
               {fieldErrors.location && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.location}</p>}
             </div>
 
@@ -203,12 +203,12 @@ const Register = () => {
               )}
             </div>
 
-            <button type="submit" disabled={loading} className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed">
+            <button type="submit" disabled={loading} className="btn-primary w-full">
               {loading ? 'Creating account...' : 'Create Account'}
             </button>
           </form>
 
-          <p className="text-center text-sm text-stone-500 dark:text-gray-400 mt-8">
+          <p className="text-center text-sm text-stone-600 dark:text-gray-400 mt-8">
             Already have an account?{' '}
             <Link to="/login" className="text-primary-600 hover:text-primary-700 dark:text-primary-400 font-semibold">
               Sign in

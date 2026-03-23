@@ -194,7 +194,7 @@ const Dashboard = () => {
       <div className="min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 rounded-full border-2 border-primary-200 border-t-primary-600 animate-spin" />
-          <p className="text-sm text-stone-500 dark:text-gray-400 font-medium">Loading your garden...</p>
+          <p className="text-sm text-stone-600 dark:text-gray-400 font-medium">Loading your garden...</p>
         </div>
       </div>
     );
@@ -217,7 +217,7 @@ const Dashboard = () => {
                 <h1 className="text-lg font-serif font-bold text-stone-900 dark:text-gray-100 leading-none">
                   Plant Care
                 </h1>
-                <p className="text-xs text-stone-400 dark:text-gray-500 mt-0.5 leading-none">
+                <p className="text-xs text-stone-500 dark:text-gray-500 mt-0.5 leading-none">
                   {getGreeting()}, {user?.name?.split(' ')[0] || 'there'}
                 </p>
               </div>
@@ -292,27 +292,27 @@ const Dashboard = () => {
         {/* Garden Overview — merged stats + weather */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           <div className="lg:col-span-2 card bg-gradient-to-br from-primary-50 to-white dark:from-primary-900/20 dark:to-surface-darkCard">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-500 dark:text-gray-400 mb-4">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-600 dark:text-gray-400 mb-4">
               Garden Overview
             </h2>
             <div className="grid grid-cols-3 gap-6">
               <div>
                 <p className="text-3xl font-serif font-bold text-stone-900 dark:text-gray-100">{stats.total}</p>
-                <p className="text-sm text-stone-500 dark:text-gray-400 flex items-center gap-1.5 mt-1">
+                <p className="text-sm text-stone-600 dark:text-gray-400 flex items-center gap-1.5 mt-1">
                   <Leaf className="w-3.5 h-3.5 text-primary-500" />
                   Total Plants
                 </p>
               </div>
               <div>
                 <p className="text-3xl font-serif font-bold text-water-600 dark:text-water-400">{stats.needsWatering}</p>
-                <p className="text-sm text-stone-500 dark:text-gray-400 flex items-center gap-1.5 mt-1">
+                <p className="text-sm text-stone-600 dark:text-gray-400 flex items-center gap-1.5 mt-1">
                   <Droplet className="w-3.5 h-3.5 text-water-500" />
                   Needs Water
                 </p>
               </div>
               <div>
                 <p className="text-3xl font-serif font-bold text-emerald-600 dark:text-emerald-400">{stats.healthy}</p>
-                <p className="text-sm text-stone-500 dark:text-gray-400 flex items-center gap-1.5 mt-1">
+                <p className="text-sm text-stone-600 dark:text-gray-400 flex items-center gap-1.5 mt-1">
                   <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
                   Healthy
                 </p>
@@ -522,7 +522,7 @@ const Dashboard = () => {
 
         {/* Results info */}
         {(searchQuery || activeFilterCount > 0) && (
-          <p className="text-sm text-stone-500 dark:text-gray-400 mb-4">
+          <p className="text-sm text-stone-600 dark:text-gray-400 mb-4">
             Showing {filteredAndSortedPlants.length} of {plants.length} plants
           </p>
         )}
@@ -535,7 +535,7 @@ const Dashboard = () => {
             </div>
 
             <h3 className="text-2xl font-serif font-bold text-stone-900 dark:text-gray-100 mb-3">Your garden awaits</h3>
-            <p className="text-stone-500 dark:text-gray-400 mb-8 max-w-sm mx-auto leading-relaxed">
+            <p className="text-stone-600 dark:text-gray-400 mb-8 max-w-sm mx-auto leading-relaxed">
               Track every plant, never miss a watering, and get AI-powered health checks — all in one place.
             </p>
 
@@ -572,7 +572,7 @@ const Dashboard = () => {
               <Search className="w-10 h-10 text-stone-300 dark:text-gray-600" />
             </div>
             <h3 className="text-2xl font-serif font-bold text-stone-900 dark:text-gray-100 mb-2">No plants found</h3>
-            <p className="text-stone-500 dark:text-gray-400 mb-6">
+            <p className="text-stone-600 dark:text-gray-400 mb-6">
               No plants match your current search or filters.
             </p>
             <button onClick={clearFilters} className="btn-secondary inline-flex items-center gap-2">

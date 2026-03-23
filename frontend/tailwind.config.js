@@ -49,7 +49,7 @@ export default {
           darkCard: '#1a2e23',
         },
         border: {
-          light: '#E2EFE7',
+          light: '#c6d9cd',
           dark: '#2d4a3a',
         },
         earth: {

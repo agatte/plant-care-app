@@ -57,7 +57,7 @@ const PlantRecommendationCard = ({ recommendation, rank, onAddPlant }) => {
         <div className="flex-1 p-5 sm:p-6 flex flex-col">
           <div className="mb-3">
             <h3 className="text-lg font-serif font-bold text-stone-900 dark:text-gray-100">{name}</h3>
-            <p className="text-xs text-stone-400 dark:text-gray-500 italic">{scientificName}</p>
+            <p className="text-xs text-stone-500 dark:text-gray-500 italic">{scientificName}</p>
           </div>
 
           <div className="flex flex-wrap gap-1.5 mb-3">
@@ -92,7 +92,7 @@ const PlantRecommendationCard = ({ recommendation, rank, onAddPlant }) => {
           {/* Care Highlights */}
           <ul className="space-y-1 mb-4">
             {careHighlights.slice(0, 3).map((highlight, idx) => (
-              <li key={idx} className="flex items-start gap-2 text-xs text-stone-500 dark:text-gray-400">
+              <li key={idx} className="flex items-start gap-2 text-xs text-stone-600 dark:text-gray-400">
                 <span className="text-primary-500 mt-0.5 flex-shrink-0">•</span>
                 {highlight}
               </li>
@@ -101,7 +101,7 @@ const PlantRecommendationCard = ({ recommendation, rank, onAddPlant }) => {
 
           {/* Quick Info + CTA */}
           <div className="mt-auto flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-4 text-xs text-stone-400 dark:text-gray-500">
+            <div className="flex items-center gap-4 text-xs text-stone-500 dark:text-gray-500">
               <div className="flex items-center gap-1">
                 <Droplets className="w-3.5 h-3.5 text-water-500" />
                 <span>Every {wateringFrequencyDays}d</span>

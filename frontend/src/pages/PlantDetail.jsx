@@ -289,7 +289,7 @@ const PlantDetail = () => {
                 <span className={`inline-block px-4 py-1.5 rounded-full text-sm font-semibold border ${healthBadgeClass(healthAnalysisResult.status)}`}>
                   {healthAnalysisResult.status}
                 </span>
-                <p className="text-xs text-stone-500 dark:text-gray-400 mt-2">
+                <p className="text-xs text-stone-600 dark:text-gray-400 mt-2">
                   Analyzed on {new Date(healthAnalysisResult.analyzedAt).toLocaleDateString()}
                 </p>
               </div>
@@ -394,7 +394,7 @@ const PlantDetail = () => {
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploadingPhoto}
-            className="ml-auto flex items-center gap-1.5 px-3 py-1.5 text-sm text-stone-500 dark:text-gray-400 border border-border-light dark:border-border-dark rounded-full hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors disabled:opacity-50"
+            className="ml-auto flex items-center gap-1.5 px-3 py-1.5 text-sm text-stone-600 dark:text-gray-400 border border-border-light dark:border-border-dark rounded-full hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors disabled:opacity-50"
           >
             <Camera className="w-3.5 h-3.5" />
             {uploadingPhoto ? 'Uploading...' : 'Change Photo'}
@@ -501,7 +501,7 @@ const PlantDetail = () => {
                       if (!data) {
                         return (
                           <>
-                            <p className="text-sm text-stone-500 dark:text-gray-400 mb-3">Measure actual light levels for optimal care.</p>
+                            <p className="text-sm text-stone-600 dark:text-gray-400 mb-3">Measure actual light levels for optimal care.</p>
                             <button onClick={() => setShowLightMeter(true)} className="w-full btn-primary flex items-center justify-center gap-2">
                               <Sun className="w-4 h-4" />
                               Measure Light
@@ -526,7 +526,7 @@ const PlantDetail = () => {
                         <div className="space-y-3">
                           <div className="flex items-center justify-between p-3 bg-accent-50 dark:bg-accent-500/10 rounded-organic-sm border border-accent-200 dark:border-accent-600/30">
                             <div>
-                              <p className="text-xs font-semibold text-stone-500 dark:text-gray-400 uppercase tracking-wide">Avg Measured</p>
+                              <p className="text-xs font-semibold text-stone-600 dark:text-gray-400 uppercase tracking-wide">Avg Measured</p>
                               <p className="text-xs text-stone-400 dark:text-gray-500 mt-0.5">{avg?.recommendation?.level || plant.lightLevel}</p>
                             </div>
                             <span className="text-2xl font-serif font-bold text-accent-500 dark:text-accent-400">{avg?.averageLux ?? '—'} <span className="text-sm font-normal font-sans">lux</span></span>
@@ -535,7 +535,7 @@ const PlantDetail = () => {
                             <div className="space-y-2">
                               {todRows.map(({ label, lux }) => (
                                 <div key={label} className="flex items-center gap-2">
-                                  <span className="text-xs text-stone-500 dark:text-gray-400 w-14">{label}</span>
+                                  <span className="text-xs text-stone-600 dark:text-gray-400 w-14">{label}</span>
                                   <div className="flex-1 h-2 bg-stone-100 dark:bg-gray-700 rounded-full overflow-hidden">
                                     <div
                                       className="h-full bg-accent-400 dark:bg-accent-500 rounded-full transition-all"
@@ -678,7 +678,7 @@ const PlantDetail = () => {
                     <span className="text-xs text-stone-400 dark:text-gray-500">{formatDate(check.analyzedAt)}</span>
                   </div>
                   {check.issues?.length > 0 && (
-                    <ul className="text-xs text-stone-500 dark:text-gray-400 space-y-1">
+                    <ul className="text-xs text-stone-600 dark:text-gray-400 space-y-1">
                       {check.issues.slice(0, 2).map((issue, i) => (
                         <li key={i} className="flex items-start gap-1.5">
                           <span className="mt-1.5 w-1 h-1 rounded-full bg-stone-400 flex-shrink-0" />

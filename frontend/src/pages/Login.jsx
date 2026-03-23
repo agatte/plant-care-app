@@ -102,7 +102,7 @@ const Login = () => {
               <Leaf className="w-7 h-7 text-white" />
             </div>
             <h1 className="text-3xl font-serif font-bold text-stone-900 dark:text-gray-100">Welcome back</h1>
-            <p className="text-stone-500 dark:text-gray-400 mt-2">Sign in to manage your plants</p>
+            <p className="text-stone-600 dark:text-gray-400 mt-2">Sign in to manage your plants</p>
           </div>
 
           {error && (
@@ -157,13 +157,13 @@ const Login = () => {
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn-primary w-full"
             >
               {loading ? 'Signing in...' : 'Sign In'}
             </button>
           </form>
 
-          <p className="text-center text-sm text-stone-500 dark:text-gray-400 mt-8">
+          <p className="text-center text-sm text-stone-600 dark:text-gray-400 mt-8">
             Don't have an account?{' '}
             <Link to="/register" className="text-primary-600 hover:text-primary-700 dark:text-primary-400 font-semibold">
               Sign up

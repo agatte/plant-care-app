@@ -211,7 +211,7 @@ const EditPlant = () => {
       <div className="max-w-2xl mx-auto">
         <button
           onClick={() => navigate(`/plants/${id}`)}
-          className="flex items-center gap-2 text-stone-500 dark:text-gray-400 hover:text-stone-900 dark:hover:text-gray-100 mb-6 transition-colors"
+          className="flex items-center gap-2 text-stone-600 dark:text-gray-400 hover:text-stone-900 dark:hover:text-gray-100 mb-6 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span className="text-sm font-medium">Back to Plant</span>
@@ -322,7 +322,7 @@ const EditPlant = () => {
                         }`}>
                           {size}
                         </p>
-                        <p className="text-xs text-stone-500 dark:text-gray-400 mt-0.5">{info.desc}</p>
+                        <p className="text-xs text-stone-600 dark:text-gray-400 mt-0.5">{info.desc}</p>
                       </div>
                     </button>
                   );
@@ -393,7 +393,7 @@ const EditPlant = () => {
                         }`}>
                           {level}
                         </p>
-                        <p className="text-xs text-stone-500 dark:text-gray-400 mt-0.5">{info.desc}</p>
+                        <p className="text-xs text-stone-600 dark:text-gray-400 mt-0.5">{info.desc}</p>
                       </div>
                       {selected && (
                         <div className="w-5 h-5 bg-primary-600 rounded-full flex items-center justify-center flex-shrink-0">
