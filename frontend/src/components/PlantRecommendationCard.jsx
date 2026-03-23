@@ -43,7 +43,7 @@ const PlantRecommendationCard = ({ recommendation, rank, onAddPlant }) => {
               className="w-full h-full object-cover min-h-[200px]"
             />
           ) : (
-            <div className="w-full h-full min-h-[200px] bg-gradient-to-br from-primary-100 to-primary-200 dark:from-primary-900/30 dark:to-primary-800/20 flex items-center justify-center">
+            <div className="w-full h-full min-h-[200px] bg-gradient-to-br from-earth-100 to-earth-200 dark:from-primary-900/30 dark:to-primary-800/20 flex items-center justify-center">
               <Leaf className="w-12 h-12 text-primary-300 dark:text-primary-600" />
             </div>
           )}

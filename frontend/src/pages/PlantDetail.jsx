@@ -337,7 +337,7 @@ const PlantDetail = () => {
           {plant.imageUrl ? (
             <img src={plant.imageUrl} alt={plant.name} className="w-full max-h-[440px] object-cover bg-stone-100 dark:bg-gray-800" />
           ) : (
-            <div className="w-full h-64 bg-gradient-to-br from-primary-100 to-primary-200 dark:from-primary-900/40 dark:to-primary-800/40 flex items-center justify-center">
+            <div className="w-full h-64 bg-gradient-to-br from-earth-100 to-earth-200 dark:from-primary-900/40 dark:to-primary-800/40 flex items-center justify-center">
               <Leaf className="w-20 h-20 text-primary-300 dark:text-primary-600" />
             </div>
           )}

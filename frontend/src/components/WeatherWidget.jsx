@@ -85,7 +85,7 @@ const WeatherWidget = () => {
   if (!weather) return null;
 
   return (
-    <div className="card h-full bg-gradient-to-br from-water-50 to-primary-50 border-water-200/50 dark:from-water-600/10 dark:to-primary-900/20 dark:border-water-600/20">
+    <div className="card h-full bg-gradient-to-br from-water-50 to-earth-50 border-water-200/50 dark:from-water-600/10 dark:to-primary-900/20 dark:border-water-600/20">
       <p className="text-xs font-semibold uppercase tracking-wider text-water-600 dark:text-water-400 mb-1">
         Current Weather
       </p>

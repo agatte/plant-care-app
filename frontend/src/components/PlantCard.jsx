@@ -109,7 +109,7 @@ const PlantCard = ({ plant, onUpdate }) => {
     <div className="card card-hover cursor-pointer group p-0 overflow-hidden">
       <div onClick={() => navigate(`/plants/${plant.id}`)}>
         {/* Plant Image - 16:9 */}
-        <div className="aspect-video bg-gradient-to-br from-primary-100 to-primary-200 dark:from-primary-900/30 dark:to-primary-800/20 overflow-hidden relative">
+        <div className="aspect-video bg-gradient-to-br from-earth-100 to-earth-200 dark:from-primary-900/30 dark:to-primary-800/20 overflow-hidden relative">
           {plant.imageUrl ? (
             <img
               src={plant.imageUrl}

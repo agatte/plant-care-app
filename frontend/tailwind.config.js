@@ -43,13 +43,13 @@ export default {
           600: '#0369A1',
         },
         surface: {
-          light: '#F0FDF4',
+          light: '#F5F2ED',
           card: '#FFFFFF',
           darkBg: '#0f1a14',
           darkCard: '#1a2e23',
         },
         border: {
-          light: '#c6d9cd',
+          light: '#DED9D0',
           dark: '#2d4a3a',
         },
         earth: {
@@ -57,6 +57,8 @@ export default {
           100: '#f5ede4',
           200: '#e8ddd0',
           300: '#d4c4b0',
+          400: '#C4B09A',
+          500: '#A89279',
         },
       },
       borderRadius: {

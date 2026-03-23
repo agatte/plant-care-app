@@ -177,7 +177,7 @@ const EnhancedStatistics = ({ plants = [] }) => {
     <div className="space-y-6">
       {/* Achievements Section */}
       {stats.achievements.length > 0 && (
-        <div className="bg-gradient-to-r from-primary-50 to-green-50 dark:from-primary-900/20 dark:to-green-900/20 rounded-lg p-4 border border-primary-200 dark:border-primary-800">
+        <div className="bg-gradient-to-r from-earth-50 to-earth-100 dark:from-primary-900/20 dark:to-green-900/20 rounded-lg p-4 border border-primary-200 dark:border-primary-800">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-lg font-semibold text-stone-900 dark:text-gray-100 flex items-center">
               <Trophy className="w-5 h-5 mr-2 text-yellow-600 dark:text-yellow-400" />

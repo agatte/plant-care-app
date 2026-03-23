@@ -61,7 +61,7 @@
   }
 
   .skeleton {
-    @apply bg-gradient-to-r from-primary-50 via-primary-100/50 to-primary-50
+    @apply bg-gradient-to-r from-earth-100 via-earth-50 to-earth-100
            bg-[length:200%_100%] animate-shimmer rounded-organic-sm;
   }
 }
@@ -127,12 +127,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #bbf7d0;
+  background: #C4B09A;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #86efac;
+  background: #A89279;
 }
 
 .dark ::-webkit-scrollbar-thumb {

@@ -291,7 +291,7 @@ const Dashboard = () => {
 
         {/* Garden Overview — merged stats + weather */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          <div className="lg:col-span-2 card bg-gradient-to-br from-primary-50 to-white dark:from-primary-900/20 dark:to-surface-darkCard">
+          <div className="lg:col-span-2 card bg-gradient-to-br from-earth-50 to-white dark:from-primary-900/20 dark:to-surface-darkCard">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-600 dark:text-gray-400 mb-4">
               Garden Overview
             </h2>
