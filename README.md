@@ -15,8 +15,9 @@ A modern, full-stack web application for managing your houseplants with AI-power
 - 📧 **Email Notifications** - Daily/weekly email summaries (configurable)
 - 🌤️ **Weather Integration** - Current weather display based on your location
 - 📊 **Statistics & Achievements** - Streaks, success rates, badges, and leaderboards
-- 🌙 **Dark Mode** - Persistent dark/light theme toggle
-- 📸 **Plant Photos** - Store photos with Cloudinary; camera light meter for placement help
+- 🌙 **Dark Mode** - Dark mode default with warm cream light theme toggle
+- 📸 **Plant Photos** - Store photos with Cloudinary (auto-optimized to 800px); portrait-friendly 4:5 aspect ratio cards with blurred background fill on detail hero
+- 🎨 **Organic Biophilic Design** - Lora + Raleway typography, earth-tone light mode, forest-green dark mode
 - 📅 **Watering History** - Full watering log with delete support
 - 🏥 **Health History** - Track plant health over time with AI analysis records
 
@@ -28,6 +29,7 @@ A modern, full-stack web application for managing your houseplants with AI-power
 - React Router v6
 - Axios (with JWT interceptors)
 - Lucide React for icons
+- Lora (serif headings) + Raleway (sans body) typography
 - Capacitor 3.9 (iOS mobile)
 
 ### Backend
