@@ -111,6 +111,7 @@ const CareTipSection = ({ icon: Icon, iconColor, bgColor, borderColor, title, ch
       <button
         onClick={() => setOpen(!open)}
         className="w-full flex items-center justify-between p-3 text-left"
+        aria-expanded={open}
       >
         <div className="flex items-center gap-2">
           <Icon className={`w-4 h-4 ${iconColor}`} />
@@ -138,12 +139,19 @@ const PlantDetail = () => {
   const [showHealthAnalysis, setShowHealthAnalysis] = useState(false);
   const [healthAnalysisResult, setHealthAnalysisResult] = useState(null);
   const [showLightMeter, setShowLightMeter] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [lightMeasurements, setLightMeasurements] = useState(null);
   const hasCameraSupport = lightMeterService.isCameraSupported();
   const fileInputRef = useRef(null);
   const healthImageInputRef = useRef(null);
 
   useEffect(() => { fetchPlant(); }, [id]);
+
+  useEffect(() => {
+    if (plant) {
+      document.title = `${plant.name} | Plant Care`;
+    }
+  }, [plant]);
 
   const fetchPlant = async () => {
     try {
@@ -230,7 +238,6 @@ const PlantDetail = () => {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Are you sure you want to delete ${plant.name}?`)) return;
     try {
       await api.delete(`/plants/${id}`);
       navigate('/dashboard');
@@ -247,8 +254,9 @@ const PlantDetail = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center" aria-live="polite">
         <div className="w-12 h-12 rounded-full border-2 border-primary-200 border-t-primary-600 animate-spin" />
+        <span className="sr-only">Loading...</span>
       </div>
     );
   }
@@ -269,16 +277,22 @@ const PlantDetail = () => {
   const plantTips = plantCareTips[plant.type.toLowerCase()];
 
   return (
-    <div className="min-h-screen">
+    <div id="main-content" tabIndex={-1} className="min-h-screen outline-none">
 
       {/* ── Health Analysis Modal ── */}
       {showHealthAnalysis && healthAnalysisResult && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="health-analysis-title"
+          onKeyDown={(e) => { if (e.key === 'Escape') setShowHealthAnalysis(false); }}
+        >
           <div className="bg-white dark:bg-surface-darkCard rounded-organic max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-natural-lg">
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-serif font-bold text-stone-900 dark:text-gray-100">Health Analysis</h2>
-                <button onClick={() => setShowHealthAnalysis(false)} className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-gray-200 rounded-xl hover:bg-stone-100 dark:hover:bg-gray-700 transition-colors">
+                <h2 id="health-analysis-title" className="text-xl font-serif font-bold text-stone-900 dark:text-gray-100">Health Analysis</h2>
+                <button onClick={() => setShowHealthAnalysis(false)} aria-label="Close health analysis" className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-gray-200 rounded-xl hover:bg-stone-100 dark:hover:bg-gray-700 transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -318,6 +332,42 @@ const PlantDetail = () => {
                 </div>
               )}
               <button onClick={() => setShowHealthAnalysis(false)} className="btn-primary w-full">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Delete Confirmation Dialog ── */}
+      {showDeleteConfirm && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="delete-confirm-title"
+          aria-describedby="delete-confirm-desc"
+          onKeyDown={(e) => { if (e.key === 'Escape') setShowDeleteConfirm(false); }}
+        >
+          <div className="bg-white dark:bg-surface-darkCard rounded-organic max-w-sm w-full shadow-natural-lg p-6">
+            <h2 id="delete-confirm-title" className="text-lg font-serif font-bold text-stone-900 dark:text-gray-100 mb-2">Delete Plant</h2>
+            <p id="delete-confirm-desc" className="text-sm text-stone-600 dark:text-gray-400 mb-6">
+              Are you sure you want to delete this plant? This action cannot be undone and all watering history, health checks, and growth photos will be permanently removed.
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                className="btn-secondary flex-1"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  setShowDeleteConfirm(false);
+                  await handleDelete();
+                }}
+                className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white font-medium rounded-organic transition-colors"
+              >
+                Delete
+              </button>
             </div>
           </div>
         </div>
@@ -372,13 +422,15 @@ const PlantDetail = () => {
                 onClick={() => navigate(`/plants/${id}/edit`)}
                 className="p-2.5 bg-white/20 backdrop-blur-md text-white rounded-xl hover:bg-white/30 transition-colors"
                 title="Edit plant"
+                aria-label="Edit plant"
               >
                 <Edit className="w-4 h-4" />
               </button>
               <button
-                onClick={handleDelete}
+                onClick={() => setShowDeleteConfirm(true)}
                 className="p-2.5 bg-white/20 backdrop-blur-md text-white rounded-xl hover:bg-red-500/60 transition-colors"
                 title="Delete plant"
+                aria-label="Delete plant"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -465,7 +517,7 @@ const PlantDetail = () => {
                   <div className="bg-water-50 dark:bg-water-600/10 p-3 rounded-organic-sm border border-water-200 dark:border-water-600/30 space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-medium text-stone-600 dark:text-gray-300">When did you water?</label>
-                      <button onClick={() => { setShowDatePicker(false); setCustomWateringDate(''); }} className="text-stone-400 hover:text-stone-600 dark:hover:text-gray-200">
+                      <button onClick={() => { setShowDatePicker(false); setCustomWateringDate(''); }} className="text-stone-400 hover:text-stone-600 dark:hover:text-gray-200" aria-label="Close date picker">
                         <X className="w-4 h-4" />
                       </button>
                     </div>
@@ -662,6 +714,7 @@ const PlantDetail = () => {
                       }}
                       className="p-1.5 text-stone-400 dark:text-gray-600 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                       title="Delete watering log"
+                      aria-label="Delete watering log"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

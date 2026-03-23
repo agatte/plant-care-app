@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Droplets, MapPin, Sun, Leaf, CalendarClock } from 'lucide-react';
+import { Droplets, MapPin, Sun, Leaf, CalendarClock, Check } from 'lucide-react';
 import api from '../utils/api';
 
 const WateringRing = ({ daysUntil, wateringFrequency = 7 }) => {
@@ -46,6 +46,7 @@ const PlantCard = ({ plant, onUpdate }) => {
   const [loading, setLoading] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [customDate, setCustomDate] = useState('');
+  const [waterSuccess, setWaterSuccess] = useState(false);
   const navigate = useNavigate();
 
   const getHealthDotColor = (status) => {
@@ -75,6 +76,8 @@ const PlantCard = ({ plant, onUpdate }) => {
     try {
       await api.post(`/plants/${plant.id}/water`);
       onUpdate?.();
+      setWaterSuccess(true);
+      setTimeout(() => setWaterSuccess(false), 2000);
     } catch (error) {
       console.error('Failed to water plant:', error);
     } finally {
@@ -135,7 +138,9 @@ const PlantCard = ({ plant, onUpdate }) => {
                 <span
                   className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${getHealthDotColor(latestHealthCheck.status)}`}
                   title={latestHealthCheck.status}
-                />
+                >
+                  <span className="sr-only">{latestHealthCheck.status}</span>
+                </span>
               )}
             </div>
             <p className="text-sm text-stone-600 dark:text-gray-400">{plant.type}</p>
@@ -179,24 +184,28 @@ const PlantCard = ({ plant, onUpdate }) => {
               <button
                 onClick={handleWater}
                 disabled={loading}
-                className="w-10 h-10 flex items-center justify-center rounded-full
-                           bg-water-50 text-water-600 hover:bg-water-100
-                           dark:bg-water-600/20 dark:text-water-400 dark:hover:bg-water-600/30
-                           transition-colors disabled:opacity-50"
+                className={`w-11 h-11 flex items-center justify-center rounded-full
+                           transition-colors disabled:opacity-50 ${
+                             waterSuccess
+                               ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-600/20 dark:text-emerald-400'
+                               : 'bg-water-50 text-water-600 hover:bg-water-100 dark:bg-water-600/20 dark:text-water-400 dark:hover:bg-water-600/30'
+                           }`}
                 title="Mark as watered"
+                aria-label="Mark as watered"
               >
-                <Droplets className="w-4.5 h-4.5" />
+                {waterSuccess ? <Check className="w-4.5 h-4.5" /> : <Droplets className="w-4.5 h-4.5" />}
               </button>
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   setShowDatePicker(!showDatePicker);
                 }}
-                className="w-10 h-10 flex items-center justify-center rounded-full
+                className="w-11 h-11 flex items-center justify-center rounded-full
                            text-stone-400 hover:bg-stone-100 hover:text-stone-600
                            dark:text-gray-500 dark:hover:bg-gray-700 dark:hover:text-gray-300
                            transition-colors"
                 title="Set custom date"
+                aria-label="Set custom watering date"
               >
                 <CalendarClock className="w-4 h-4" />
               </button>

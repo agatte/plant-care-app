@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
 import fileUpload from 'express-fileupload';
+import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
 import cron from 'node-cron';
 import path from 'path';
@@ -11,6 +12,7 @@ import plantRoutes from './routes/plantRoutes.js';
 import weatherRoutes from './routes/weatherRoutes.js';
 import cronRoutes from './routes/cronRoutes.js';
 import recommendationRoutes from './routes/recommendationRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 import { adjustWateringSchedules } from './jobs/scheduleAdjuster.js';
 
 dotenv.config();
@@ -30,7 +32,7 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
-      callback(null, true); // Allow all origins for now since frontend is served from same domain
+      callback(new Error('Not allowed by CORS'));
     }
   },
   credentials: true,
@@ -46,12 +48,39 @@ app.use(fileUpload({
   useTempFiles: false,
 }));
 
+// Rate limiting for auth endpoints
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10,
+  message: { error: 'Too many attempts, please try again later' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { error: 'Too many registration attempts, please try again later' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Routes
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', registerLimiter);
+app.use('/api/auth/resend-verification', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 3,
+  message: { error: 'Too many verification requests, please try again later' },
+  standardHeaders: true,
+  legacyHeaders: false,
+}));
 app.use('/api/auth', authRoutes);
 app.use('/api/plants', plantRoutes);
 app.use('/api/weather', weatherRoutes);
 app.use('/api/cron', cronRoutes);
 app.use('/api/recommendations', recommendationRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Health check
 app.get('/health', (req, res) => {

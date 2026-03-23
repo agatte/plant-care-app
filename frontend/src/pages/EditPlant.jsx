@@ -126,6 +126,10 @@ const EditPlant = () => {
   });
 
   useEffect(() => {
+    document.title = 'Edit Plant | Plant Care';
+  }, []);
+
+  useEffect(() => {
     fetchPlant();
   }, [id]);
 
@@ -207,7 +211,7 @@ const EditPlant = () => {
   }
 
   return (
-    <div className="min-h-screen bg-surface-light dark:bg-gray-900 py-8 px-4">
+    <div id="main-content" tabIndex={-1} className="min-h-screen bg-surface-light dark:bg-gray-900 py-8 px-4 outline-none">
       <div className="max-w-2xl mx-auto">
         <button
           onClick={() => navigate(`/plants/${id}`)}
@@ -221,7 +225,7 @@ const EditPlant = () => {
           <h1 className="text-2xl font-bold text-stone-900 dark:text-gray-100 mb-6">Edit Plant</h1>
 
           {error && (
-            <div className="mb-5 p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
+            <div role="alert" className="mb-5 p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
               <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
             </div>
           )}
@@ -240,6 +244,7 @@ const EditPlant = () => {
                 className="input-field"
                 placeholder="e.g., My Monstera"
                 required
+                aria-required="true"
               />
             </div>
 

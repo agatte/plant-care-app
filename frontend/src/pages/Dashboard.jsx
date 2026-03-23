@@ -24,6 +24,10 @@ const Dashboard = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
+  useEffect(() => {
+    document.title = 'Dashboard | Plant Care';
+  }, []);
+
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({
@@ -191,17 +195,18 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center" aria-live="polite">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 rounded-full border-2 border-primary-200 border-t-primary-600 animate-spin" />
           <p className="text-sm text-stone-600 dark:text-gray-400 font-medium">Loading your garden...</p>
+          <span className="sr-only">Loading...</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen">
+    <div id="main-content" tabIndex={-1} className="min-h-screen outline-none">
       {user && user.emailVerified === false && <EmailVerificationBanner user={user} />}
 
       {/* Header */}
@@ -229,6 +234,7 @@ const Dashboard = () => {
                 onClick={toggleDarkMode}
                 className="p-2 text-stone-400 dark:text-gray-500 hover:text-stone-700 dark:hover:text-gray-300 rounded-xl hover:bg-stone-100 dark:hover:bg-gray-700/50 transition-colors"
                 title={isDarkMode ? 'Light mode' : 'Dark mode'}
+                aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               >
                 {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
               </button>
@@ -241,6 +247,7 @@ const Dashboard = () => {
                     : 'text-stone-400 dark:text-gray-500 hover:text-stone-700 dark:hover:text-gray-300 hover:bg-stone-100 dark:hover:bg-gray-700/50'
                 }`}
                 title="Notification Settings"
+                aria-label="Notification settings"
               >
                 <Settings className="w-5 h-5" />
               </button>
@@ -253,6 +260,7 @@ const Dashboard = () => {
                     setShowUserMenu(!showUserMenu);
                   }}
                   className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-gray-700/50 transition-colors"
+                  aria-label="User menu"
                 >
                   <div className="w-8 h-8 bg-primary-100 dark:bg-primary-900/40 rounded-full flex items-center justify-center flex-shrink-0">
                     <span className="text-xs font-bold text-primary-700 dark:text-primary-300">
@@ -341,6 +349,7 @@ const Dashboard = () => {
                 <button
                   onClick={() => setSearchQuery('')}
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
+                  aria-label="Clear search"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -388,7 +397,7 @@ const Dashboard = () => {
               {filters.status !== 'all' && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-xs font-medium rounded-full border border-primary-200 dark:border-primary-700">
                   Status: {filters.status}
-                  <button onClick={() => setFilters({ ...filters, status: 'all' })} className="hover:text-primary-900">
+                  <button onClick={() => setFilters({ ...filters, status: 'all' })} className="hover:text-primary-900" aria-label="Remove status filter">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
@@ -396,7 +405,7 @@ const Dashboard = () => {
               {filters.location !== 'all' && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-xs font-medium rounded-full border border-primary-200 dark:border-primary-700">
                   {filters.location}
-                  <button onClick={() => setFilters({ ...filters, location: 'all' })} className="hover:text-primary-900">
+                  <button onClick={() => setFilters({ ...filters, location: 'all' })} className="hover:text-primary-900" aria-label="Remove location filter">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
@@ -404,7 +413,7 @@ const Dashboard = () => {
               {filters.lightLevel !== 'all' && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-xs font-medium rounded-full border border-primary-200 dark:border-primary-700">
                   {filters.lightLevel}
-                  <button onClick={() => setFilters({ ...filters, lightLevel: 'all' })} className="hover:text-primary-900">
+                  <button onClick={() => setFilters({ ...filters, lightLevel: 'all' })} className="hover:text-primary-900" aria-label="Remove light level filter">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
@@ -412,7 +421,7 @@ const Dashboard = () => {
               {filters.type !== 'all' && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-xs font-medium rounded-full border border-primary-200 dark:border-primary-700">
                   {filters.type}
-                  <button onClick={() => setFilters({ ...filters, type: 'all' })} className="hover:text-primary-900">
+                  <button onClick={() => setFilters({ ...filters, type: 'all' })} className="hover:text-primary-900" aria-label="Remove type filter">
                     <X className="w-3 h-3" />
                   </button>
                 </span>

@@ -51,6 +51,8 @@ model Plant {
   healthChecks       HealthCheck[]
   growthPhotos       GrowthPhoto[]
 
+  @@index([userId])
+  @@index([nextWateringDate])
   @@map("plants")
 }
 
@@ -63,6 +65,7 @@ model WateringLog {
   createdAt   DateTime @default(now())
   plant       Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
 
+  @@index([plantId, wateredAt])
   @@map("watering_logs")
 }
 
@@ -77,6 +80,7 @@ model HealthCheck {
   createdAt       DateTime @default(now())
   plant           Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
 
+  @@index([plantId])
   @@map("health_checks")
 }
 
@@ -89,6 +93,7 @@ model GrowthPhoto {
   createdAt DateTime @default(now())
   plant     Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
 
+  @@index([plantId])
   @@map("growth_photos")
 }
 

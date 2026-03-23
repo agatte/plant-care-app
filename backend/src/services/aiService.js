@@ -4,6 +4,10 @@ import { getTemperatureMultiplier, getHumidityMultiplier } from './weatherServic
 dotenv.config();
 
 export const analyzePlantHealth = async (imageBase64, plantContext = {}) => {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    throw new Error('ANTHROPIC_API_KEY environment variable is not configured');
+  }
+
   try {
     const model = process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5-20251001';
 
@@ -12,8 +16,13 @@ export const analyzePlantHealth = async (imageBase64, plantContext = {}) => {
       ? `This is a ${type}${name ? ` named "${name}"` : ''}. It receives ${lightLevel || 'unknown'} light and is watered every ${wateringFrequency || 'unknown'} days.\n\n`
       : '';
 
+    const historyLine = plantContext.healthHistory?.length > 0
+      ? `Previous health checks:\n${plantContext.healthHistory.map(h => `- ${h.date}: ${h.status}${h.issues?.length ? ` (Issues: ${h.issues.join(', ')})` : ''}`).join('\n')}\n\nCompare current health to previous checks and note any improvements or deterioration.\n\n`
+      : '';
+
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
+      signal: AbortSignal.timeout(30000),
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': process.env.ANTHROPIC_API_KEY,
@@ -36,7 +45,7 @@ export const analyzePlantHealth = async (imageBase64, plantContext = {}) => {
               },
               {
                 type: 'text',
-                text: `${contextLine}Analyze this plant image for health issues. Provide your response as a JSON object with the following structure:
+                text: `${contextLine}${historyLine}Analyze this plant image for health issues. Provide your response as a JSON object with the following structure:
 {
   "status": "Healthy" | "Needs Attention" | "Critical",
   "issues": ["array of specific issues found"],
@@ -112,9 +121,16 @@ export const calculateWateringSchedule = (plantType, potSize, location, lightLev
 
   // Determine current season (Northern Hemisphere)
   const month = new Date().getMonth();
-  const season = month >= 5 && month <= 8 ? 'summer' : 'winter';
+  let season;
+  if (month >= 2 && month <= 4) season = 'spring';
+  else if (month >= 5 && month <= 8) season = 'summer';
+  else if (month >= 9 && month <= 10) season = 'fall';
+  else season = 'winter';
   
-  let frequency = plantData.seasonal[season];
+  // Spring and fall use the base frequency; summer and winter use seasonal overrides
+  let frequency = (season === 'spring' || season === 'fall')
+    ? plantData.base
+    : plantData.seasonal[season];
 
   // Adjust for pot size
   const potSizeMultiplier = {

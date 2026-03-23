@@ -8,8 +8,14 @@ const VerifyEmail = () => {
   const [searchParams] = useSearchParams();
   const [status, setStatus] = useState('verifying');
   const [message, setMessage] = useState('');
+  const [resending, setResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState('');
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
+
+  useEffect(() => {
+    document.title = 'Verify Email | Plant Care';
+  }, []);
 
   useEffect(() => {
     const verifyEmail = async () => {
@@ -25,15 +31,11 @@ const VerifyEmail = () => {
         const response = await api.get(`/auth/verify-email?token=${token}`);
         setStatus('success');
         setMessage(response.data.message || 'Email verified successfully!');
-        
+
         // Refresh user data to update emailVerified status
         if (refreshUser) {
           await refreshUser();
         }
-        
-        setTimeout(() => {
-          navigate('/dashboard');
-        }, 2000);
       } catch (error) {
         setStatus('error');
         setMessage(error.response?.data?.error || 'Failed to verify email');
@@ -41,10 +43,23 @@ const VerifyEmail = () => {
     };
 
     verifyEmail();
-  }, [searchParams, navigate, refreshUser]);
+  }, [searchParams, refreshUser]);
+
+  const handleResendVerification = async () => {
+    setResending(true);
+    setResendMessage('');
+    try {
+      const response = await api.post('/auth/resend-verification');
+      setResendMessage(response.data.message || 'Verification email sent!');
+    } catch (error) {
+      setResendMessage(error.response?.data?.error || 'Failed to resend verification email');
+    } finally {
+      setResending(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-earth-50 to-earth-100 dark:from-gray-900 dark:to-gray-800 py-12 px-4">
+    <div id="main-content" tabIndex={-1} className="min-h-screen flex items-center justify-center bg-gradient-to-br from-earth-50 to-earth-100 dark:from-gray-900 dark:to-gray-800 py-12 px-4 outline-none">
       <div className="max-w-md w-full">
         <div className="card text-center">
           {status === 'verifying' && (
@@ -64,7 +79,7 @@ const VerifyEmail = () => {
               </div>
               <h1 className="text-2xl font-bold text-stone-900 dark:text-gray-100 mb-2">Email Verified!</h1>
               <p className="text-stone-600 dark:text-gray-400 mb-4">{message}</p>
-              <p className="text-sm text-stone-500 dark:text-gray-400">Redirecting...</p>
+              <button onClick={() => navigate('/dashboard')} className="btn-primary w-full">Continue to Dashboard</button>
             </div>
           )}
 
@@ -75,7 +90,19 @@ const VerifyEmail = () => {
               </div>
               <h1 className="text-2xl font-bold text-stone-900 dark:text-gray-100 mb-2">Verification Failed</h1>
               <p className="text-stone-600 dark:text-gray-400 mb-4">{message}</p>
-              <button onClick={() => navigate('/dashboard')} className="btn-primary">Go to Dashboard</button>
+              <div className="space-y-3">
+                <button onClick={() => navigate('/dashboard')} className="btn-primary w-full">Go to Dashboard</button>
+                <button
+                  onClick={handleResendVerification}
+                  disabled={resending}
+                  className="btn-secondary w-full disabled:opacity-50"
+                >
+                  {resending ? 'Sending...' : 'Resend Verification Email'}
+                </button>
+                {resendMessage && (
+                  <p className="text-sm text-stone-600 dark:text-gray-400">{resendMessage}</p>
+                )}
+              </div>
             </div>
           )}
         </div>

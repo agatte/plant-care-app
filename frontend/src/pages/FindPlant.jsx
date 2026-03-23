@@ -128,6 +128,10 @@ const FindPlant = () => {
   const hasCamera = lightMeterService.isCameraSupported();
 
   useEffect(() => {
+    document.title = 'Find Your Plant | Plant Care';
+  }, []);
+
+  useEffect(() => {
     return () => lightMeterService.stopCamera();
   }, []);
 
@@ -308,7 +312,7 @@ const FindPlant = () => {
   // Loading view
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center" aria-live="polite">
         <div className="text-center px-4 animate-fade-slide-up">
           <div className="w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
             <Loader2 className="w-8 h-8 text-primary-600 dark:text-primary-400 animate-spin" />
@@ -319,13 +323,14 @@ const FindPlant = () => {
           <p className="text-stone-600 dark:text-gray-400 text-sm">
             Our plant expert is reviewing your answers
           </p>
+          <span className="sr-only">Loading...</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen">
+    <div id="main-content" tabIndex={-1} className="min-h-screen outline-none">
       <div className="max-w-2xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
@@ -354,7 +359,7 @@ const FindPlant = () => {
             {STEP_LABELS.map((label, idx) => (
               <span key={label} className={`text-xs font-medium transition-colors ${
                 idx + 1 <= step ? 'text-primary-600 dark:text-primary-400' : 'text-stone-400 dark:text-gray-500'
-              }`}>
+              }`} {...(idx + 1 === step ? { 'aria-current': 'step' } : {})}>
                 {label}
               </span>
             ))}
@@ -362,7 +367,7 @@ const FindPlant = () => {
         </div>
 
         {error && (
-          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-organic-sm mb-6 text-sm">
+          <div role="alert" className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-organic-sm mb-6 text-sm">
             {error}
           </div>
         )}

@@ -48,36 +48,61 @@ const EnhancedStatistics = ({ plants = [] }) => {
       return nextWatering < today;
     }).length;
 
-    // Calculate watering streak (consecutive days of perfect watering)
+    // Calculate watering streak (consecutive days where all due plants were watered)
     let currentStreak = 0;
     let longestStreak = 0;
-    let checkDate = new Date(today);
-    
-    // Go back day by day and check if all plants were watered on time
-    for (let i = 0; i < 30; i++) {
-      const dayPlants = plants.filter(plant => {
+    let streakBroken = false;
+
+    for (let i = 0; i < 30 && !streakBroken; i++) {
+      const checkDate = new Date(today);
+      checkDate.setDate(checkDate.getDate() - i);
+      checkDate.setHours(0, 0, 0, 0);
+
+      // Find plants that were due on this day based on their watering frequency
+      const duePlants = plants.filter(plant => {
+        const freq = plant.wateringFrequencyDays || plant.wateringFrequency || 7;
+        // A plant was due on checkDate if any watering log is within ±1 day,
+        // or if checkDate falls on a frequency interval from the plant's creation
+        const hasLogNearDate = plant.wateringLogs?.some(log => {
+          const logDate = new Date(log.wateredAt);
+          logDate.setHours(0, 0, 0, 0);
+          return logDate.getTime() === checkDate.getTime();
+        });
+
+        // Also check if the plant's nextWateringDate was on or before this date
         const nextWatering = new Date(plant.nextWateringDate);
         nextWatering.setHours(0, 0, 0, 0);
-        return nextWatering.getTime() === checkDate.getTime();
+
+        // Plant was due if: next watering is today/before, or it was watered on this day
+        const createdDate = new Date(plant.createdAt);
+        createdDate.setHours(0, 0, 0, 0);
+        const daysSinceCreation = Math.floor((checkDate - createdDate) / (1000 * 60 * 60 * 24));
+
+        return daysSinceCreation >= 0 && (daysSinceCreation % freq === 0 || hasLogNearDate);
       });
 
-      // Check if those plants were actually watered
-      const allWatered = dayPlants.every(plant => {
+      if (duePlants.length === 0) {
+        // No plants due this day — streak continues (doesn't count as a miss)
+        if (i === 0) continue;
+        continue;
+      }
+
+      // Check if all due plants were actually watered (within 1-day tolerance)
+      const allWatered = duePlants.every(plant => {
         return plant.wateringLogs?.some(log => {
-          const wateredDate = new Date(log.wateredAt);
-          wateredDate.setHours(0, 0, 0, 0);
-          return wateredDate.getTime() >= checkDate.getTime() - (1000 * 60 * 60 * 24);
+          const logDate = new Date(log.wateredAt);
+          logDate.setHours(0, 0, 0, 0);
+          const diff = Math.abs(logDate.getTime() - checkDate.getTime());
+          return diff <= (1000 * 60 * 60 * 24); // Within 1 day
         });
       });
 
-      if (allWatered && dayPlants.length > 0) {
+      if (allWatered) {
         currentStreak++;
         if (currentStreak > longestStreak) longestStreak = currentStreak;
       } else if (i > 0) {
-        break; // Break streak
+        streakBroken = true;
       }
-
-      checkDate.setDate(checkDate.getDate() - 1);
     }
 
     // Calculate 7-day watering data for calendar view

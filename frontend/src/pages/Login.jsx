@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Leaf, Droplets, Sparkles, Sun } from 'lucide-react';
@@ -11,6 +11,10 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    document.title = 'Login | Plant Care';
+  }, []);
 
   const validateEmail = (email) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -57,7 +61,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex">
+    <div id="main-content" tabIndex={-1} className="min-h-screen flex outline-none">
       {/* Left panel — botanical branding (hidden on mobile) */}
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary-700 via-primary-600 to-emerald-600 relative overflow-hidden">
         {/* Decorative circles */}
@@ -106,7 +110,7 @@ const Login = () => {
           </div>
 
           {error && (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-organic-sm mb-4 text-sm">
+            <div role="alert" className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-organic-sm mb-4 text-sm">
               {error}
             </div>
           )}
@@ -126,10 +130,11 @@ const Login = () => {
                 }}
                 className={`input-field ${fieldErrors.email ? 'border-red-500 dark:border-red-500' : ''}`}
                 required
+                aria-required="true"
                 placeholder="your@email.com"
               />
               {fieldErrors.email && (
-                <p className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.email}</p>
+                <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.email}</p>
               )}
             </div>
 
@@ -147,10 +152,11 @@ const Login = () => {
                 }}
                 className={`input-field ${fieldErrors.password ? 'border-red-500 dark:border-red-500' : ''}`}
                 required
+                aria-required="true"
                 placeholder="Enter your password"
               />
               {fieldErrors.password && (
-                <p className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.password}</p>
+                <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.password}</p>
               )}
             </div>
 

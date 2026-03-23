@@ -9,8 +9,18 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 // Verify cron secret (Railway will send this in header)
 const verifyCronSecret = (req, res, next) => {
+  if (!process.env.CRON_SECRET) {
+    console.error('[Cron] CRON_SECRET environment variable is not configured');
+    return res.status(500).json({ error: 'Cron endpoint not configured' });
+  }
+
   const cronSecret = req.headers['x-cron-secret'];
-  
+
+  if (!process.env.CRON_SECRET) {
+    console.error('[Cron] CRON_SECRET environment variable is not set');
+    return res.status(500).json({ error: 'Server misconfiguration' });
+  }
+
   if (cronSecret !== process.env.CRON_SECRET) {
     return res.status(401).json({ error: 'Unauthorized' });
   }

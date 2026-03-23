@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Upload, Leaf, Check } from 'lucide-react';
 import api from '../utils/api';
@@ -131,6 +131,10 @@ const AddPlant = () => {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
+  useEffect(() => {
+    document.title = 'Add Plant | Plant Care';
+  }, []);
+
   const handleChange = (field, value) => {
     setFormData({ ...formData, [field]: value });
   };
@@ -184,7 +188,7 @@ const AddPlant = () => {
   };
 
   return (
-    <div className="min-h-screen bg-surface-light dark:bg-gray-900">
+    <div id="main-content" tabIndex={-1} className="min-h-screen bg-surface-light dark:bg-gray-900 outline-none">
       <div className="max-w-2xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
@@ -205,7 +209,7 @@ const AddPlant = () => {
             const completed = step > stepNum;
             const active = step === stepNum;
             return (
-              <div key={stepNum} className={`flex items-start ${idx < STEP_LABELS.length - 1 ? 'flex-1' : ''}`}>
+              <div key={stepNum} className={`flex items-start ${idx < STEP_LABELS.length - 1 ? 'flex-1' : ''}`} {...(active ? { 'aria-current': 'step' } : {})}>
                 <div className="flex flex-col items-center">
                   <div className={`w-9 h-9 rounded-full border-2 flex items-center justify-center font-semibold text-sm transition-all duration-300 ${
                     completed
@@ -235,7 +239,7 @@ const AddPlant = () => {
         </div>
 
         {error && (
-          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg mb-6 text-sm">
+          <div role="alert" className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg mb-6 text-sm">
             {error}
           </div>
         )}

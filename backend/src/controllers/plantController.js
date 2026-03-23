@@ -3,6 +3,11 @@ import cloudinary from '../config/cloudinary.js';
 import { analyzePlantHealth, calculateWateringSchedule } from '../services/aiService.js';
 import { getCurrentWeather } from '../services/weatherService.js';
 
+const MAX_HEALTH_CHECKS_PER_DAY = 5;
+const MAX_GROWTH_PHOTOS_PER_PLANT = 50;
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+const MAX_GROWTH_NOTE_LENGTH = 500;
+
 export const getAllPlants = async (req, res) => {
   try {
     const plants = await prisma.plant.findMany({
@@ -206,8 +211,12 @@ export const updatePlant = async (req, res) => {
       
       // Delete old image from Cloudinary if exists
       if (existingPlant.imageUrl) {
-        const publicId = existingPlant.imageUrl.split('/').pop().split('.')[0];
-        await cloudinary.uploader.destroy(`plant-care/${publicId}`);
+        try {
+          const publicId = existingPlant.imageUrl.split('/').pop().split('.')[0];
+          await cloudinary.uploader.destroy(`plant-care/${publicId}`);
+        } catch (cloudinaryError) {
+          console.warn('Failed to delete image from Cloudinary:', cloudinaryError.message);
+        }
       }
 
       // Upload new image
@@ -264,8 +273,13 @@ export const updatePlant = async (req, res) => {
       updateData.wateringFrequency = schedule.frequency;
       updateData.baseWateringFrequency = schedule.baseFrequency;
 
-      // Update next watering date based on new frequency
-      const nextWateringDate = new Date();
+      // Update next watering date from last watering (not today)
+      const lastLog = await prisma.wateringLog.findFirst({
+        where: { plantId: id },
+        orderBy: { wateredAt: 'desc' },
+      });
+      const baseDate = lastLog ? new Date(lastLog.wateredAt) : new Date();
+      const nextWateringDate = new Date(baseDate);
       nextWateringDate.setDate(nextWateringDate.getDate() + schedule.frequency);
       updateData.nextWateringDate = nextWateringDate;
 
@@ -312,8 +326,12 @@ export const deletePlant = async (req, res) => {
 
     // Delete main image from Cloudinary if exists
     if (plant.imageUrl) {
-      const publicId = plant.imageUrl.split('/').pop().split('.')[0];
-      await cloudinary.uploader.destroy(`plant-care/${publicId}`);
+      try {
+        const publicId = plant.imageUrl.split('/').pop().split('.')[0];
+        await cloudinary.uploader.destroy(`plant-care/${publicId}`);
+      } catch (cloudinaryError) {
+        console.warn('Failed to delete image from Cloudinary:', cloudinaryError.message);
+      }
     }
 
     // Delete growth photo images from Cloudinary
@@ -376,37 +394,38 @@ export const waterPlant = async (req, res) => {
     }
     const temperature = weather?.temperature || null;
 
-    const existingLog = await prisma.wateringLog.findFirst({
-      where: {
-        plantId: id,
-        wateredAt: {
-          gte: startOfDay,
-          lte: endOfDay,
-        },
-      },
-    });
-
-    // If already watered today, update the existing log instead of creating duplicate
-    if (existingLog) {
-      await prisma.wateringLog.update({
-        where: { id: existingLog.id },
-        data: {
-          wateredAt: wateringDate,
-          notes: notes || existingLog.notes,
-          temperature: temperature,
-        },
-      });
-    } else {
-      // Create new watering log
-      await prisma.wateringLog.create({
-        data: {
+    // Use transaction to prevent race condition on duplicate check
+    await prisma.$transaction(async (tx) => {
+      const existingLog = await tx.wateringLog.findFirst({
+        where: {
           plantId: id,
-          wateredAt: wateringDate,
-          notes: notes || null,
-          temperature: temperature,
+          wateredAt: {
+            gte: startOfDay,
+            lte: endOfDay,
+          },
         },
       });
-    }
+
+      if (existingLog) {
+        await tx.wateringLog.update({
+          where: { id: existingLog.id },
+          data: {
+            wateredAt: wateringDate,
+            notes: notes || existingLog.notes,
+            temperature: temperature,
+          },
+        });
+      } else {
+        await tx.wateringLog.create({
+          data: {
+            plantId: id,
+            wateredAt: wateringDate,
+            notes: notes || null,
+            temperature: temperature,
+          },
+        });
+      }
+    });
 
     // Recalculate watering frequency with current weather
     const schedule = calculateWateringSchedule(
@@ -476,16 +495,33 @@ export const analyzeHealth = async (req, res) => {
     const recentChecks = await prisma.healthCheck.count({
       where: { plantId: plant.id, createdAt: { gte: oneDayAgo } },
     });
-    if (recentChecks >= 5) {
+    if (recentChecks >= MAX_HEALTH_CHECKS_PER_DAY) {
       return res.status(429).json({
-        error: 'Analysis limit reached. You can analyze this plant up to 5 times per day.',
+        error: `Analysis limit reached. You can analyze this plant up to ${MAX_HEALTH_CHECKS_PER_DAY} times per day.`,
       });
     }
 
     const image = req.files.image;
 
+    // Validate image type and size
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(image.mimetype)) {
+      return res.status(400).json({ error: 'Invalid image type. Supported formats: JPEG, PNG, WebP' });
+    }
+    if (image.size > MAX_IMAGE_SIZE_BYTES) {
+      return res.status(400).json({ error: 'Image too large. Maximum size is 5MB' });
+    }
+
     // Convert image to base64 for Claude API
     const imageBase64 = image.data.toString('base64');
+
+    // Fetch recent health checks for context
+    const recentHealthChecks = await prisma.healthCheck.findMany({
+      where: { plantId: id },
+      orderBy: { analyzedAt: 'desc' },
+      take: 3,
+      select: { status: true, issues: true, analyzedAt: true },
+    });
 
     // Analyze with Claude — pass plant context for tailored recommendations
     const analysis = await analyzePlantHealth(imageBase64, {
@@ -493,6 +529,11 @@ export const analyzeHealth = async (req, res) => {
       type: plant.type,
       lightLevel: plant.lightLevel,
       wateringFrequency: plant.wateringFrequency,
+      healthHistory: recentHealthChecks.map(hc => ({
+        status: hc.status,
+        issues: hc.issues,
+        date: hc.analyzedAt.toISOString().split('T')[0],
+      })),
     });
 
     // Optionally upload image to Cloudinary (for temporary storage)
@@ -710,8 +751,8 @@ export const addGrowthPhoto = async (req, res) => {
 
     // Enforce 50-photo limit per plant
     const photoCount = await prisma.growthPhoto.count({ where: { plantId: id } });
-    if (photoCount >= 50) {
-      return res.status(400).json({ error: 'Maximum of 50 growth photos per plant reached' });
+    if (photoCount >= MAX_GROWTH_PHOTOS_PER_PLANT) {
+      return res.status(400).json({ error: `Maximum of ${MAX_GROWTH_PHOTOS_PER_PLANT} growth photos per plant reached` });
     }
 
     // Upload to Cloudinary
@@ -742,7 +783,7 @@ export const addGrowthPhoto = async (req, res) => {
       data: {
         plantId: id,
         imageUrl: result.secure_url,
-        note: note && note.trim() ? note.trim().substring(0, 500) : null,
+        note: note && note.trim() ? note.trim().substring(0, MAX_GROWTH_NOTE_LENGTH) : null,
         takenAt: photoDate,
       },
     });

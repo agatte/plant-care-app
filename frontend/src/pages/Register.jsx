@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Leaf, CheckCircle, XCircle, Droplets, Sparkles, Sun } from 'lucide-react';
@@ -17,6 +17,10 @@ const Register = () => {
   const [passwordFocused, setPasswordFocused] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    document.title = 'Register | Plant Care';
+  }, []);
 
   const passwordRequirements = {
     minLength: formData.password.length >= 8,
@@ -73,7 +77,7 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex">
+    <div id="main-content" tabIndex={-1} className="min-h-screen flex outline-none">
       {/* Left panel — botanical branding (hidden on mobile) */}
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary-700 via-primary-600 to-emerald-600 relative overflow-hidden">
         <div className="absolute -top-24 -left-24 w-96 h-96 bg-white/5 rounded-full" />
@@ -120,7 +124,7 @@ const Register = () => {
           </div>
 
           {error && (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-organic-sm mb-4 text-sm">
+            <div role="alert" className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-organic-sm mb-4 text-sm">
               {error}
             </div>
           )}
@@ -129,15 +133,15 @@ const Register = () => {
             <div>
               <label htmlFor="name" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1.5">Name</label>
               <input id="name" name="name" type="text" value={formData.name} onChange={handleChange}
-                className={`input-field ${fieldErrors.name ? 'border-red-500' : ''}`} placeholder="Enter your full name" required />
-              {fieldErrors.name && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.name}</p>}
+                className={`input-field ${fieldErrors.name ? 'border-red-500' : ''}`} placeholder="Enter your full name" required aria-required="true" />
+              {fieldErrors.name && <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.name}</p>}
             </div>
 
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1.5">Email</label>
               <input id="email" name="email" type="email" value={formData.email} onChange={handleChange}
-                className={`input-field ${fieldErrors.email ? 'border-red-500' : ''}`} placeholder="you@example.com" required />
-              {fieldErrors.email && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.email}</p>}
+                className={`input-field ${fieldErrors.email ? 'border-red-500' : ''}`} placeholder="you@example.com" required aria-required="true" />
+              {fieldErrors.email && <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.email}</p>}
             </div>
 
             <div>
@@ -145,15 +149,15 @@ const Register = () => {
               <input id="location" name="location" type="text" value={formData.location} onChange={handleChange}
                 className={`input-field ${fieldErrors.location ? 'border-red-500' : ''}`} placeholder="San Diego, California" />
               <p className="mt-1 text-xs text-stone-500 dark:text-gray-500">Helps determine seasonal watering schedules</p>
-              {fieldErrors.location && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.location}</p>}
+              {fieldErrors.location && <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.location}</p>}
             </div>
 
             <div>
               <label htmlFor="password" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1.5">Password</label>
               <input id="password" name="password" type="password" value={formData.password} onChange={handleChange}
                 onFocus={() => setPasswordFocused(true)}
-                className={`input-field ${fieldErrors.password ? 'border-red-500' : ''}`} placeholder="Create a strong password" required />
-              {fieldErrors.password && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.password}</p>}
+                className={`input-field ${fieldErrors.password ? 'border-red-500' : ''}`} placeholder="Create a strong password" required aria-required="true" />
+              {fieldErrors.password && <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.password}</p>}
 
               {(passwordFocused || formData.password) && (
                 <div className="mt-3 space-y-2">
@@ -193,8 +197,8 @@ const Register = () => {
             <div>
               <label htmlFor="confirmPassword" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1.5">Confirm Password</label>
               <input id="confirmPassword" name="confirmPassword" type="password" value={formData.confirmPassword} onChange={handleChange}
-                className={`input-field ${fieldErrors.confirmPassword ? 'border-red-500' : ''}`} placeholder="Re-enter your password" required />
-              {fieldErrors.confirmPassword && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.confirmPassword}</p>}
+                className={`input-field ${fieldErrors.confirmPassword ? 'border-red-500' : ''}`} placeholder="Re-enter your password" required aria-required="true" />
+              {fieldErrors.confirmPassword && <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.confirmPassword}</p>}
               {formData.confirmPassword && formData.password === formData.confirmPassword && (
                 <div className="mt-1 flex items-center text-xs text-emerald-600 dark:text-emerald-400 gap-1">
                   <CheckCircle className="w-3.5 h-3.5" />

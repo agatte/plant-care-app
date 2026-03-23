@@ -108,12 +108,14 @@ export const register = async (req, res) => {
 
 export const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email: rawEmail, password } = req.body;
 
     // Validate input
-    if (!email || !password) {
+    if (!rawEmail || !password) {
       return res.status(400).json({ error: 'Email and password are required' });
     }
+
+    const email = rawEmail.trim().toLowerCase();
 
     // Find user
     const user = await prisma.user.findUnique({ where: { email } });

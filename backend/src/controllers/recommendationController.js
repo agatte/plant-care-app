@@ -103,6 +103,9 @@ function scorePlant(plant, quizAnswers) {
   if (matchingGoals.length >= 2) {
     score += 5;
   }
+  if (matchingGoals.length === 0 && userGoals.length > 0) {
+    score -= 5;
+  }
 
   // Difficulty fit (10 pts): reward matching experience level
   if (experience === 'beginner' && plant.difficulty === 1) {
@@ -165,6 +168,7 @@ Return ONLY a JSON array with no other text: [{"name": "Plant Name", "blurb": "Y
 
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
+      signal: AbortSignal.timeout(30000),
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': apiKey,
@@ -226,6 +230,34 @@ export const getRecommendations = async (req, res) => {
       });
     }
 
+    // Validate enum values
+    const validExperience = ['beginner', 'some', 'expert'];
+    const validPetsKids = ['none', 'pets_dogs', 'pets_cats', 'pets_both', 'children', 'pets_and_children'];
+    const validMaintenance = ['low', 'moderate', 'high'];
+    const validLight = ['low', 'medium', 'bright_indirect', 'direct'];
+    const validSpace = ['desk', 'shelf', 'floor_small', 'floor_large', 'hanging'];
+    const validGoals = ['air_purification', 'better_sleep', 'stress_relief', 'focus_productivity', 'fragrance', 'dramatic_look'];
+
+    if (!validExperience.includes(experience)) {
+      return res.status(400).json({ error: `Invalid experience value. Must be one of: ${validExperience.join(', ')}` });
+    }
+    if (!validPetsKids.includes(petsKids)) {
+      return res.status(400).json({ error: `Invalid petsKids value. Must be one of: ${validPetsKids.join(', ')}` });
+    }
+    if (!validMaintenance.includes(maintenance)) {
+      return res.status(400).json({ error: `Invalid maintenance value. Must be one of: ${validMaintenance.join(', ')}` });
+    }
+    if (!validLight.includes(light)) {
+      return res.status(400).json({ error: `Invalid light value. Must be one of: ${validLight.join(', ')}` });
+    }
+    if (!validSpace.includes(space)) {
+      return res.status(400).json({ error: `Invalid space value. Must be one of: ${validSpace.join(', ')}` });
+    }
+    const invalidGoals = goals.filter((g) => !validGoals.includes(g));
+    if (invalidGoals.length > 0) {
+      return res.status(400).json({ error: `Invalid goal values: ${invalidGoals.join(', ')}. Must be from: ${validGoals.join(', ')}` });
+    }
+
     const quizAnswers = { experience, petsKids, maintenance, light, space, goals };
 
     // Step 1: Hard filters
@@ -275,6 +307,13 @@ export const getRecommendations = async (req, res) => {
 
     // Step 4: Generate AI blurbs (non-blocking — returns {} on failure)
     const blurbMap = await generateAiBlurbs(topPlants, quizAnswers);
+
+    // Add fallback blurbs for any plants without AI-generated text
+    topPlants.forEach(plant => {
+      if (!blurbMap[plant.name]) {
+        blurbMap[plant.name] = `${plant.name} is a great choice for ${maintenance} maintenance in ${light} light. ${plant.careHighlights?.[0] || ''}`.trim();
+      }
+    });
 
     // Step 5: Build response
     const recommendations = topPlants.map((plant) => ({
