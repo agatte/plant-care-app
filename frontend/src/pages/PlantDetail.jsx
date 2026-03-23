@@ -335,7 +335,21 @@ const PlantDetail = () => {
         {/* ── Hero ── */}
         <div className="relative rounded-organic overflow-hidden shadow-natural-lg animate-fade-slide-up">
           {plant.imageUrl ? (
-            <img src={plant.imageUrl} alt={plant.name} className="w-full max-h-[520px] object-contain bg-black/20 dark:bg-black/40" />
+            <div className="relative w-full max-h-[520px] overflow-hidden">
+              {/* Blurred background fill */}
+              <img
+                src={plant.imageUrl}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-60"
+              />
+              {/* Main sharp image */}
+              <img
+                src={plant.imageUrl}
+                alt={plant.name}
+                className="relative w-full max-h-[520px] object-contain"
+              />
+            </div>
           ) : (
             <div className="w-full h-64 bg-gradient-to-br from-earth-100 to-earth-200 dark:from-primary-900/40 dark:to-primary-800/40 flex items-center justify-center">
               <Leaf className="w-20 h-20 text-primary-300 dark:text-primary-600" />
