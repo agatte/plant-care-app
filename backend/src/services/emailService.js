@@ -1,33 +1,34 @@
-import nodemailer from 'nodemailer';
+import { BrevoClient } from '@getbrevo/brevo';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
-if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+if (!process.env.BREVO_API_KEY) {
   console.warn(
-    'WARNING: GMAIL_USER and/or GMAIL_APP_PASSWORD not set. ' +
+    'WARNING: BREVO_API_KEY not set. ' +
     'Email sending will fail. See backend/.env.example for setup instructions.'
   );
 }
 
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.GMAIL_USER,
-    pass: process.env.GMAIL_APP_PASSWORD,
-  },
-});
+const brevo = new BrevoClient({ token: process.env.BREVO_API_KEY });
 
-const FROM_EMAIL = `Plant Care <${process.env.GMAIL_USER}>`;
+const SENDER = { name: 'Plant Care', email: 'anthonygatte@gmail.com' };
 
-export { transporter, FROM_EMAIL };
+export const sendEmail = async ({ to, subject, html }) => {
+  const response = await brevo.transactionalEmails.sendTransacEmail({
+    sender: SENDER,
+    to: [{ email: to }],
+    subject,
+    htmlContent: html,
+  });
+  return response;
+};
 
 export const sendVerificationEmail = async (email, name, verificationToken) => {
   const verificationUrl = `${process.env.FRONTEND_URL}/verify-email?token=${verificationToken}`;
 
   try {
-    const info = await transporter.sendMail({
-      from: FROM_EMAIL,
+    const data = await sendEmail({
       to: email,
       subject: 'Verify your Plant Care account',
       html: `
@@ -133,8 +134,8 @@ export const sendVerificationEmail = async (email, name, verificationToken) => {
       `,
     });
 
-    console.log('Verification email sent:', info.messageId);
-    return { success: true, data: { id: info.messageId } };
+    console.log('Verification email sent:', data.messageId);
+    return { success: true, data };
   } catch (error) {
     console.error('Failed to send verification email:', error);
     return { success: false, error: error.message };
@@ -145,8 +146,7 @@ export const sendPasswordResetEmail = async (email, name, resetToken) => {
   const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
 
   try {
-    const info = await transporter.sendMail({
-      from: FROM_EMAIL,
+    const data = await sendEmail({
       to: email,
       subject: 'Reset your Plant Care password',
       html: `
@@ -222,7 +222,7 @@ export const sendPasswordResetEmail = async (email, name, resetToken) => {
       `,
     });
 
-    return { success: true, data: { id: info.messageId } };
+    return { success: true, data };
   } catch (error) {
     console.error('Failed to send password reset email:', error);
     return { success: false, error: error.message };

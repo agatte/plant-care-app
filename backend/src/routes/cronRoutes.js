@@ -1,6 +1,6 @@
 import express from 'express';
 import prisma from '../config/database.js';
-import { transporter, FROM_EMAIL } from '../services/emailService.js';
+import { sendEmail } from '../services/emailService.js';
 import { generateWateringReminderEmail, generateWeeklySummaryEmail } from '../utils/emailTemplates.js';
 import { adjustWateringSchedules } from '../jobs/scheduleAdjuster.js';
 
@@ -89,12 +89,10 @@ router.post('/send-watering-reminders', verifyCronSecret, async (req, res) => {
         const emailContent = generateWateringReminderEmail(user, plantsToWater, overduePlants);
 
         // Send email
-        await transporter.sendMail({
-          from: FROM_EMAIL,
+        await sendEmail({
           to: user.email,
           subject: emailContent.subject,
           html: emailContent.html,
-          text: emailContent.text,
         });
 
         emailsSent++;
@@ -150,12 +148,10 @@ router.post('/send-weekly-summaries', verifyCronSecret, async (req, res) => {
 
         const emailContent = generateWeeklySummaryEmail(user, user.plants);
 
-        await transporter.sendMail({
-          from: FROM_EMAIL,
+        await sendEmail({
           to: user.email,
           subject: emailContent.subject,
           html: emailContent.html,
-          text: emailContent.text,
         });
 
         emailsSent++;
@@ -219,12 +215,10 @@ router.post('/test-email', verifyCronSecret, async (req, res) => {
 
     const emailContent = generateWateringReminderEmail(user, plantsToWater, overduePlants);
 
-    await transporter.sendMail({
-      from: FROM_EMAIL,
+    await sendEmail({
       to: user.email,
       subject: `[TEST] ${emailContent.subject}`,
       html: emailContent.html,
-      text: emailContent.text,
     });
 
     res.json({
