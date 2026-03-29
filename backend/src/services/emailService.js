@@ -10,7 +10,7 @@ if (!process.env.BREVO_API_KEY) {
   );
 }
 
-const brevo = new BrevoClient({ token: process.env.BREVO_API_KEY });
+const brevo = new BrevoClient({ apiKey: process.env.BREVO_API_KEY });
 
 const SENDER = { name: 'Plant Care', email: 'anthonygatte@gmail.com' };
 
