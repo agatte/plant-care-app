@@ -35,19 +35,12 @@ const MAINTENANCE_OPTIONS = [
   { value: 'high', icon: Heart, label: 'High', desc: 'I enjoy daily plant rituals' },
 ];
 
-const LIGHT_LEVELS = [
-  'Direct sunlight',
-  'Bright indirect light',
-  'Medium light',
-  'Low light',
+const LIGHT_OPTIONS = [
+  { value: 'direct', icon: Sun, label: 'Direct sunlight', desc: 'South-facing window, full sun for hours' },
+  { value: 'bright_indirect', icon: CloudSun, label: 'Bright indirect light', desc: 'Near a window but no direct rays' },
+  { value: 'medium', icon: SunDim, label: 'Medium light', desc: 'A few feet from a window' },
+  { value: 'low', icon: Moon, label: 'Low light', desc: 'Away from windows, darker area' },
 ];
-
-const LIGHT_OPTIONS = {
-  'Direct sunlight': { icon: Sun, desc: 'South-facing window, full sun for hours' },
-  'Bright indirect light': { icon: CloudSun, desc: 'Near a window but no direct rays' },
-  'Medium light': { icon: SunDim, desc: 'A few feet from a window' },
-  'Low light': { icon: Moon, desc: 'Away from windows, darker area' },
-};
 
 const SPACE_OPTIONS = [
   { value: 'desk', icon: Monitor, label: 'Desk / Shelf', desc: 'Small tabletop area' },
@@ -58,11 +51,11 @@ const SPACE_OPTIONS = [
 
 const GOAL_OPTIONS = [
   { value: 'air_purification', icon: Wind, label: 'Air purification' },
-  { value: 'dramatic', icon: Sparkles, label: 'Looks dramatic' },
+  { value: 'dramatic_look', icon: Sparkles, label: 'Looks dramatic' },
   { value: 'stress_relief', icon: Heart, label: 'Stress relief' },
   { value: 'better_sleep', icon: Moon, label: 'Better sleep' },
-  { value: 'boosts_focus', icon: Brain, label: 'Boosts focus' },
-  { value: 'natural_fragrance', icon: Flower2, label: 'Natural fragrance' },
+  { value: 'focus_productivity', icon: Brain, label: 'Boosts focus' },
+  { value: 'fragrance', icon: Flower2, label: 'Natural fragrance' },
 ];
 
 /**
@@ -141,9 +134,10 @@ const FindPlant = () => {
 
   const mapMeasuredLevel = (recommendation) => {
     const level = recommendation?.level;
-    if (level === 'Bright light with some direct sun') return 'Direct sunlight';
-    if (LIGHT_LEVELS.includes(level)) return level;
-    return 'Medium light';
+    if (level === 'Bright light with some direct sun' || level === 'Direct sunlight') return 'direct';
+    if (level === 'Bright indirect light') return 'bright_indirect';
+    if (level === 'Low light') return 'low';
+    return 'medium';
   };
 
   const handleMeasureLight = async () => {
@@ -450,19 +444,16 @@ const FindPlant = () => {
                   What's the light like where you'd put your plant?
                 </h2>
                 <div className="space-y-3">
-                  {LIGHT_LEVELS.map((level) => {
-                    const info = LIGHT_OPTIONS[level];
-                    return (
-                      <SelectionTile
-                        key={level}
-                        selected={quizData.light === level}
-                        onClick={() => handleChange('light', level)}
-                        icon={info.icon}
-                        label={level}
-                        desc={info.desc}
-                      />
-                    );
-                  })}
+                  {LIGHT_OPTIONS.map((option) => (
+                    <SelectionTile
+                      key={option.value}
+                      selected={quizData.light === option.value}
+                      onClick={() => handleChange('light', option.value)}
+                      icon={option.icon}
+                      label={option.label}
+                      desc={option.desc}
+                    />
+                  ))}
                 </div>
 
                 {/* Camera-based light measurement */}
@@ -494,9 +485,9 @@ const FindPlant = () => {
                       {measuredLight && (
                         <div className="mb-3 p-3 bg-white dark:bg-surface-darkCard rounded-organic-sm border border-water-200 dark:border-water-600/30">
                           <div className="flex items-center gap-2 mb-1">
-                            {(() => { const MIcon = LIGHT_OPTIONS[measuredLight.level]?.icon || Sun; return <MIcon className="w-5 h-5 text-accent-500" />; })()}
+                            {(() => { const match = LIGHT_OPTIONS.find(o => o.value === measuredLight.level); const MIcon = match?.icon || Sun; return <MIcon className="w-5 h-5 text-accent-500" />; })()}
                             <span className="text-sm font-semibold text-stone-900 dark:text-gray-100">
-                              {measuredLight.level}
+                              {LIGHT_OPTIONS.find(o => o.value === measuredLight.level)?.label || measuredLight.level}
                             </span>
                           </div>
                           <p className="text-xs text-stone-600 dark:text-gray-400 mb-3">
