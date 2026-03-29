@@ -54,34 +54,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Skip API calls entirely — let them go straight to network
-  if (event.request.url.includes('/api/')) {
+  // Skip API calls and hashed assets — let them go straight to network.
+  // Vite already fingerprints assets (e.g. index-rRE6AAJD.js) so browser
+  // caching is sufficient; SW caching on top causes stale bundles on iOS.
+  if (event.request.url.includes('/api/') || event.request.url.includes('/assets/')) {
     return;
   }
 
-  event.respondWith(
-    fetch(event.request)
-      .then((fetchResponse) => {
-        // Cache successful responses for offline use
-        if (fetchResponse && fetchResponse.status === 200 && fetchResponse.type === 'basic') {
-          const responseToCache = fetchResponse.clone();
-          caches.open(CACHE_NAME)
-            .then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
-        }
-        return fetchResponse;
-      })
-      .catch(() => {
-        // Network failed — for navigation requests (HTML pages), serve cached index
-        // so the SPA router can handle the route client-side
-        if (event.request.mode === 'navigate') {
-          return caches.match('/');
-        }
-        // For other assets, try cache as fallback
-        return caches.match(event.request);
-      })
-  );
+  // For navigation requests only: network-first with offline fallback
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match('/'))
+    );
+    return;
+  }
 });
 
 // Push event - handle push notifications from server
