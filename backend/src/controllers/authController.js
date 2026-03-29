@@ -173,7 +173,7 @@ export const getProfile = async (req, res) => {
 
 export const verifyEmail = async (req, res) => {
   try {
-    const { token } = req.body;
+    const { token } = req.query;
 
     if (!token) {
       return res.status(400).json({ error: 'Verification token is required' });

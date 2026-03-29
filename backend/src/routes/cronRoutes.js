@@ -1,11 +1,10 @@
 import express from 'express';
 import prisma from '../config/database.js';
-import { Resend } from 'resend';
+import { transporter, FROM_EMAIL } from '../services/emailService.js';
 import { generateWateringReminderEmail, generateWeeklySummaryEmail } from '../utils/emailTemplates.js';
 import { adjustWateringSchedules } from '../jobs/scheduleAdjuster.js';
 
 const router = express.Router();
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 // Verify cron secret (Railway will send this in header)
 const verifyCronSecret = (req, res, next) => {
@@ -90,8 +89,8 @@ router.post('/send-watering-reminders', verifyCronSecret, async (req, res) => {
         const emailContent = generateWateringReminderEmail(user, plantsToWater, overduePlants);
 
         // Send email
-        await resend.emails.send({
-          from: 'Plant Care App <notifications@plantcare.app>',
+        await transporter.sendMail({
+          from: FROM_EMAIL,
           to: user.email,
           subject: emailContent.subject,
           html: emailContent.html,
@@ -151,8 +150,8 @@ router.post('/send-weekly-summaries', verifyCronSecret, async (req, res) => {
 
         const emailContent = generateWeeklySummaryEmail(user, user.plants);
 
-        await resend.emails.send({
-          from: 'Plant Care App <notifications@plantcare.app>',
+        await transporter.sendMail({
+          from: FROM_EMAIL,
           to: user.email,
           subject: emailContent.subject,
           html: emailContent.html,
@@ -220,8 +219,8 @@ router.post('/test-email', verifyCronSecret, async (req, res) => {
 
     const emailContent = generateWateringReminderEmail(user, plantsToWater, overduePlants);
 
-    await resend.emails.send({
-      from: 'Plant Care App <notifications@plantcare.app>',
+    await transporter.sendMail({
+      from: FROM_EMAIL,
       to: user.email,
       subject: `[TEST] ${emailContent.subject}`,
       html: emailContent.html,

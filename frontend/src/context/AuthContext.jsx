@@ -55,19 +55,19 @@ export const AuthProvider = ({ children }) => {
   };
 
   const register = async (name, email, password, location) => {
-    const response = await api.post('/auth/register', { 
-      name, 
-      email, 
-      password, 
-      location 
+    const response = await api.post('/auth/register', {
+      name,
+      email,
+      password,
+      location
     });
-    const { token, user } = response.data;
-    
+    const { token, user, emailSent } = response.data;
+
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(user));
     setUser(user);
-    
-    return user;
+
+    return { user, emailSent };
   };
 
   const logout = () => {

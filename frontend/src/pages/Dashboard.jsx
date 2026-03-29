@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Plus, Droplet, CheckCircle, Leaf, Moon, Sun, Settings, Search, X, SlidersHorizontal, Sprout, ChevronDown } from 'lucide-react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
@@ -23,10 +23,20 @@ const Dashboard = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const location = useLocation();
+  const justRegistered = location.state?.justRegistered;
+  const emailSent = location.state?.emailSent;
 
   useEffect(() => {
     document.title = 'Dashboard | Plant Care';
   }, []);
+
+  // Clear navigation state after displaying welcome banner
+  useEffect(() => {
+    if (justRegistered) {
+      window.history.replaceState({}, document.title);
+    }
+  }, [justRegistered]);
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
@@ -207,7 +217,25 @@ const Dashboard = () => {
 
   return (
     <div id="main-content" tabIndex={-1} className="min-h-screen outline-none">
-      {user && user.emailVerified === false && <EmailVerificationBanner user={user} />}
+      {justRegistered && (
+        <div className="bg-primary-50 dark:bg-primary-900/20 border-b border-primary-200 dark:border-primary-800 px-4 py-4">
+          <div className="max-w-7xl mx-auto">
+            <h3 className="text-lg font-semibold text-primary-900 dark:text-primary-100">
+              Welcome to Plant Care!
+            </h3>
+            {emailSent ? (
+              <p className="text-sm text-primary-700 dark:text-primary-300 mt-1">
+                We sent a verification email to your inbox. Please check your email and click the link to verify your account.
+              </p>
+            ) : (
+              <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">
+                We couldn&apos;t send a verification email right now. You can use the app, but please click &quot;Resend Email&quot; below to verify your account.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+      {user && user.emailVerified === false && !justRegistered && <EmailVerificationBanner user={user} />}
 
       {/* Header */}
       <header className="bg-white/80 dark:bg-surface-darkCard/80 backdrop-blur-md border-b border-border-light dark:border-border-dark sticky top-0 z-10">

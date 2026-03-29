@@ -1,16 +1,33 @@
-import { Resend } from 'resend';
+import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+  console.warn(
+    'WARNING: GMAIL_USER and/or GMAIL_APP_PASSWORD not set. ' +
+    'Email sending will fail. See backend/.env.example for setup instructions.'
+  );
+}
+
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.GMAIL_USER,
+    pass: process.env.GMAIL_APP_PASSWORD,
+  },
+});
+
+const FROM_EMAIL = `Plant Care <${process.env.GMAIL_USER}>`;
+
+export { transporter, FROM_EMAIL };
 
 export const sendVerificationEmail = async (email, name, verificationToken) => {
   const verificationUrl = `${process.env.FRONTEND_URL}/verify-email?token=${verificationToken}`;
 
   try {
-    const { data, error } = await resend.emails.send({
-      from: 'Plant Care <onboarding@resend.dev>', // Use verified domain in production
+    const info = await transporter.sendMail({
+      from: FROM_EMAIL,
       to: email,
       subject: 'Verify your Plant Care account',
       html: `
@@ -92,7 +109,7 @@ export const sendVerificationEmail = async (email, name, verificationToken) => {
               <p>Hi ${name},</p>
               <p>Thanks for signing up! We're excited to help you take care of your plants.</p>
               <p>To get started, please verify your email address by clicking the button below:</p>
-              
+
               <div class="button-container">
                 <a href="${verificationUrl}" class="button">Verify Email Address</a>
               </div>
@@ -116,13 +133,8 @@ export const sendVerificationEmail = async (email, name, verificationToken) => {
       `,
     });
 
-    if (error) {
-      console.error('Resend email error:', error);
-      return { success: false, error };
-    }
-
-    console.log('Verification email sent:', data);
-    return { success: true, data };
+    console.log('Verification email sent:', info.messageId);
+    return { success: true, data: { id: info.messageId } };
   } catch (error) {
     console.error('Failed to send verification email:', error);
     return { success: false, error: error.message };
@@ -133,8 +145,8 @@ export const sendPasswordResetEmail = async (email, name, resetToken) => {
   const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
 
   try {
-    const { data, error } = await resend.emails.send({
-      from: 'Plant Care <onboarding@resend.dev>',
+    const info = await transporter.sendMail({
+      from: FROM_EMAIL,
       to: email,
       subject: 'Reset your Plant Care password',
       html: `
@@ -193,7 +205,7 @@ export const sendPasswordResetEmail = async (email, name, resetToken) => {
               <p>Hi ${name},</p>
               <p>We received a request to reset your password for your Plant Care account.</p>
               <p>Click the button below to reset your password:</p>
-              
+
               <div class="button-container">
                 <a href="${resetUrl}" class="button">Reset Password</a>
               </div>
@@ -210,12 +222,7 @@ export const sendPasswordResetEmail = async (email, name, resetToken) => {
       `,
     });
 
-    if (error) {
-      console.error('Resend password reset email error:', error);
-      return { success: false, error };
-    }
-
-    return { success: true, data };
+    return { success: true, data: { id: info.messageId } };
   } catch (error) {
     console.error('Failed to send password reset email:', error);
     return { success: false, error: error.message };

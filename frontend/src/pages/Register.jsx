@@ -67,8 +67,8 @@ const Register = () => {
     if (!validateForm()) { setError('Please fix the errors below'); return; }
     setLoading(true);
     try {
-      await register(formData.name, formData.email, formData.password, formData.location);
-      navigate('/dashboard');
+      const { emailSent } = await register(formData.name, formData.email, formData.password, formData.location);
+      navigate('/dashboard', { state: { justRegistered: true, emailSent } });
     } catch (err) {
       setError(err.response?.data?.error || 'Registration failed. Please try again.');
     } finally {

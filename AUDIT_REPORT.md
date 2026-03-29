@@ -275,10 +275,19 @@ A comprehensive audit identified 77 issues across frontend UX/accessibility, bac
 | 5.5 | Timezone-aware date handling | ⬜ |
 | 5.8 | Disabled button contrast | ⬜ |
 
+### Phase 6: Email Verification Fixes (March 2026)
+
+| # | Fix | Status |
+|---|-----|--------|
+| 6.1 | **Verify-email route fixed** — changed from POST to GET, reads token from `req.query` (frontend sends GET from email link) | ✅ |
+| 6.2 | **Email provider switched to Gmail SMTP** — replaced Resend SDK with Nodemailer + Gmail SMTP; Resend test domain only delivered to account owner | ✅ |
+| 6.3 | **Email status surfaced to user** — `register()` returns `emailSent` flag; Dashboard shows contextual welcome banner after registration | ✅ |
+| 6.4 | **Cron emails use shared transport** — cronRoutes.js imports transporter from emailService instead of separate Resend instance | ✅ |
+
 ### Audit Summary
 
-- **Total issues identified**: 77
-- **Issues resolved**: 40
+- **Total issues identified**: 81
+- **Issues resolved**: 44
 - **Remaining (low priority)**: 5 items deferred to future work
 - **Security issues**: 7/7 resolved
 - **Critical bugs**: 9/9 resolved
@@ -301,7 +310,7 @@ A comprehensive audit identified 77 issues across frontend UX/accessibility, bac
 - **Watering Factors**: 7 (type, pot size, location, light, season, temperature, humidity)
 - **AI Features**: 3 (Health Analysis, Watering Schedule, Recommendation Blurbs)
 - **Achievement Types**: 5
-- **Audit Issues Resolved**: 40/45 (77 identified, 32 duplicates/not-applicable consolidated)
+- **Audit Issues Resolved**: 44/49 (81 identified, 32 duplicates/not-applicable consolidated)
 
 ## 🎯 Recommended Next Steps
 
