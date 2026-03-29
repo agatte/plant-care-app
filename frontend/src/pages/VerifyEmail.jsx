@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CheckCircle, XCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -12,12 +12,16 @@ const VerifyEmail = () => {
   const [resendMessage, setResendMessage] = useState('');
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
+  const verificationAttempted = useRef(false);
 
   useEffect(() => {
     document.title = 'Verify Email | Plant Care';
   }, []);
 
   useEffect(() => {
+    if (verificationAttempted.current) return;
+    verificationAttempted.current = true;
+
     const verifyEmail = async () => {
       const token = searchParams.get('token');
 
