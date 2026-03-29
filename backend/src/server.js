@@ -99,13 +99,29 @@ const __dirname = path.dirname(__filename);
 const frontendDist = path.join(__dirname, '..', '..', 'frontend', 'dist');
 
 if (process.env.NODE_ENV === 'production') {
-  app.use(express.static(frontendDist));
+  // Hashed assets (JS/CSS) — cache forever (Vite adds content hashes)
+  app.use('/assets', express.static(path.join(frontendDist, 'assets'), {
+    maxAge: '1y',
+    immutable: true,
+  }));
 
-  // SPA fallback — serve index.html for all non-API routes
+  // Everything else (non-hashed static files) — short cache
+  app.use(express.static(frontendDist, {
+    maxAge: '1h',
+    setHeaders: (res, filePath) => {
+      // index.html and service-worker.js should never be cached
+      if (filePath.endsWith('.html') || filePath.endsWith('service-worker.js')) {
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      }
+    },
+  }));
+
+  // SPA fallback — serve index.html for all non-API routes (no-cache)
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api/')) {
       return next();
     }
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.join(frontendDist, 'index.html'));
   });
 }

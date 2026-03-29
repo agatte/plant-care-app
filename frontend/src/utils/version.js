@@ -1,12 +1,22 @@
-export const APP_VERSION = '1.4.2'; // Increment this with each deployment
+// Build-time injected version — auto-updates on every `vite build`
+// eslint-disable-next-line no-undef
+export const APP_VERSION = __APP_VERSION__;
 
 export const checkVersion = () => {
   const currentVersion = localStorage.getItem('app_version');
-  
+
   if (currentVersion && currentVersion !== APP_VERSION) {
-    // Version changed, clear cache and reload
+    // Version changed, clear caches and reload
     localStorage.setItem('app_version', APP_VERSION);
-    window.location.reload(true);
+
+    // Clear service worker caches
+    if ('caches' in window) {
+      caches.keys().then((names) => {
+        names.forEach((name) => caches.delete(name));
+      });
+    }
+
+    window.location.reload();
   } else if (!currentVersion) {
     localStorage.setItem('app_version', APP_VERSION);
   }

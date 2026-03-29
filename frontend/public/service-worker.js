@@ -1,9 +1,10 @@
 // Service Worker for Plant Care App
 // Handles background notifications, caching, and offline functionality
 
-const CACHE_NAME = 'plant-care-v1.3.0';
+const CACHE_NAME = 'plant-care-v2';
 const urlsToCache = [
-  '/',
+  // index.html is NOT cached here — Vercel serves it fresh with no-cache headers.
+  // The SW only handles push notifications and offline navigation fallback.
 ];
 
 // Install event - cache essential files
