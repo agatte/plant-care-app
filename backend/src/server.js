@@ -51,33 +51,36 @@ app.use(fileUpload({
   useTempFiles: false,
 }));
 
-// Rate limiting for auth endpoints
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10,
-  message: { error: 'Too many attempts, please try again later' },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+// Rate limiting for auth endpoints (disabled in test environment)
+if (process.env.NODE_ENV !== 'test') {
+  const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 10,
+    message: { error: 'Too many attempts, please try again later' },
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
 
-const registerLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
-  message: { error: 'Too many registration attempts, please try again later' },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+  const registerLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message: { error: 'Too many registration attempts, please try again later' },
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+
+  app.use('/api/auth/login', authLimiter);
+  app.use('/api/auth/register', registerLimiter);
+  app.use('/api/auth/resend-verification', rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 3,
+    message: { error: 'Too many verification requests, please try again later' },
+    standardHeaders: true,
+    legacyHeaders: false,
+  }));
+}
 
 // Routes
-app.use('/api/auth/login', authLimiter);
-app.use('/api/auth/register', registerLimiter);
-app.use('/api/auth/resend-verification', rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 3,
-  message: { error: 'Too many verification requests, please try again later' },
-  standardHeaders: true,
-  legacyHeaders: false,
-}));
 app.use('/api/auth', authRoutes);
 app.use('/api/plants', plantRoutes);
 app.use('/api/weather', weatherRoutes);
@@ -118,31 +121,37 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
 });
 
-app.listen(PORT, () => {
-  console.log(`ðŸŒ± Server running on port ${PORT}`);
-  console.log(`ðŸ”¡ Environment: ${process.env.NODE_ENV || 'development'}`);
+// Export app for testing
+export { app };
 
-  // Schedule daily weather-based watering adjustment at 6:00 AM UTC
-  cron.schedule('0 6 * * *', async () => {
-    console.log('[Cron] Running daily watering schedule adjustment...');
-    try {
-      const result = await adjustWateringSchedules();
-      console.log('[Cron] Schedule adjustment complete:', result);
-    } catch (error) {
-      console.error('[Cron] Schedule adjustment failed:', error.message);
-    }
-  }, { timezone: 'UTC' });
+// Only start server when run directly (not imported for tests)
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, () => {
+    console.log(`ðŸŒ± Server running on port ${PORT}`);
+    console.log(`ðŸ”¡ Environment: ${process.env.NODE_ENV || 'development'}`);
 
-  console.log('[Cron] Scheduled daily watering adjustment at 06:00 UTC');
+    // Schedule daily weather-based watering adjustment at 6:00 AM UTC
+    cron.schedule('0 6 * * *', async () => {
+      console.log('[Cron] Running daily watering schedule adjustment...');
+      try {
+        const result = await adjustWateringSchedules();
+        console.log('[Cron] Schedule adjustment complete:', result);
+      } catch (error) {
+        console.error('[Cron] Schedule adjustment failed:', error.message);
+      }
+    }, { timezone: 'UTC' });
 
-  // Run once on startup (delay 10s to let server fully boot)
-  setTimeout(async () => {
-    console.log('[Cron] Running initial schedule adjustment on startup...');
-    try {
-      const result = await adjustWateringSchedules();
-      console.log('[Cron] Initial adjustment complete:', result);
-    } catch (error) {
-      console.error('[Cron] Initial adjustment failed:', error.message);
-    }
-  }, 10000);
-});
+    console.log('[Cron] Scheduled daily watering adjustment at 06:00 UTC');
+
+    // Run once on startup (delay 10s to let server fully boot)
+    setTimeout(async () => {
+      console.log('[Cron] Running initial schedule adjustment on startup...');
+      try {
+        const result = await adjustWateringSchedules();
+        console.log('[Cron] Initial adjustment complete:', result);
+      } catch (error) {
+        console.error('[Cron] Initial adjustment failed:', error.message);
+      }
+    }, 10000);
+  });
+}
