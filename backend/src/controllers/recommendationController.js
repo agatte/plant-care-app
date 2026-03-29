@@ -59,6 +59,13 @@ function applyHardFilters(plants, quizAnswers) {
     filtered = filtered.filter((p) => p.difficulty <= 2);
   }
 
+  // Category filter: hide herbs and specialty plants from less experienced users
+  if (experience === 'beginner') {
+    filtered = filtered.filter((p) => p.category !== 'herb' && p.category !== 'specialty');
+  } else if (experience === 'some') {
+    filtered = filtered.filter((p) => p.category !== 'specialty');
+  }
+
   return filtered;
 }
 
@@ -272,15 +279,27 @@ export const getRecommendations = async (req, res) => {
     // Sort by score descending, then by difficulty ascending as tiebreaker
     scored.sort((a, b) => b.score - a.score || a.difficulty - b.difficulty);
 
+    // Cap herbs at 1 in results to avoid all-herb recommendations
+    let herbCount = 0;
+    scored = scored.filter((plant) => {
+      if (plant.category === 'herb') {
+        herbCount++;
+        return herbCount <= 1;
+      }
+      return true;
+    });
+
     // Step 3: Take top 5
     let topPlants = scored.slice(0, 5);
 
     // If fewer than 5, relax difficulty filter and re-score
+    // but still exclude specialty and herb plants from fallback
     if (topPlants.length < 5) {
       const relaxedFiltered = applyHardFilters(recommendationPlants, {
         ...quizAnswers,
-        experience: 'expert', // removes difficulty filter
-      });
+        experience: 'expert', // removes difficulty and category filters
+      }).filter((p) => p.category !== 'specialty' && p.category !== 'herb');
+
       const userGoals = quizAnswers.goals || [];
       const relaxedScored = relaxedFiltered
         .map((plant) => ({
