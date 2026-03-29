@@ -160,6 +160,7 @@ export const getProfile = async (req, res) => {
         email: true,
         name: true,
         location: true,
+        emailVerified: true,
         createdAt: true,
       },
     });
