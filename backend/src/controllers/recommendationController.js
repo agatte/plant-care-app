@@ -114,13 +114,20 @@ function scorePlant(plant, quizAnswers) {
     score -= 5;
   }
 
-  // Difficulty fit (10 pts): reward matching experience level
-  if (experience === 'beginner' && plant.difficulty === 1) {
-    score += 10;
-  } else if (experience === 'some' && plant.difficulty <= 2) {
-    score += 10;
+  // Difficulty fit (20 pts): reward plants that match the user's experience level.
+  // Penalizes mismatches so experience level meaningfully changes recommendations.
+  if (experience === 'beginner') {
+    if (plant.difficulty === 1) score += 20;
+    else if (plant.difficulty === 2) score += 5;
+    // difficulty 3: 0 pts (also hard-filtered out for beginners)
+  } else if (experience === 'some') {
+    if (plant.difficulty === 2) score += 20;
+    else if (plant.difficulty === 3) score += 10;
+    else if (plant.difficulty === 1) score += 5;
   } else if (experience === 'expert') {
-    score += 10;
+    if (plant.difficulty === 3) score += 20;
+    else if (plant.difficulty === 2) score += 10;
+    // difficulty 1: 0 pts — easy plants don't get a bonus for experts
   }
 
   return score;
