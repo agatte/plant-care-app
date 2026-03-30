@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Droplets, Sun, Plus, Sparkles, Leaf } from 'lucide-react';
 
 const DIFFICULTY_LABELS = {
@@ -8,14 +9,15 @@ const DIFFICULTY_LABELS = {
 
 const GOAL_LABELS = {
   air_purification: 'Air Purifier',
-  dramatic: 'Dramatic',
+  dramatic_look: 'Dramatic',
   stress_relief: 'Stress Relief',
   better_sleep: 'Better Sleep',
-  boosts_focus: 'Boosts Focus',
-  natural_fragrance: 'Fragrant',
+  focus_productivity: 'Boosts Focus',
+  fragrance: 'Fragrant',
 };
 
 const PlantRecommendationCard = ({ recommendation, rank, onAddPlant }) => {
+  const [imgError, setImgError] = useState(false);
   const {
     name,
     scientificName,
@@ -36,11 +38,12 @@ const PlantRecommendationCard = ({ recommendation, rank, onAddPlant }) => {
       <div className="flex flex-col sm:flex-row">
         {/* Image */}
         <div className="sm:w-2/5 aspect-video sm:aspect-auto relative overflow-hidden">
-          {imageUrl ? (
+          {imageUrl && !imgError ? (
             <img
               src={imageUrl}
               alt={name}
               className="w-full h-full object-cover min-h-[200px]"
+              onError={() => setImgError(true)}
             />
           ) : (
             <div className="w-full h-full min-h-[200px] bg-gradient-to-br from-earth-100 to-earth-200 dark:from-primary-900/30 dark:to-primary-800/20 flex items-center justify-center">
