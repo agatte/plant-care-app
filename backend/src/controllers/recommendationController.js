@@ -44,8 +44,8 @@ function applyHardFilters(plants, quizAnswers) {
   let filtered = [...plants];
 
   // Safety filter: remove toxic plants based on pet/child situation
-  const hasPets = ['pets_dogs', 'pets_cats', 'pets_both'].includes(petsKids);
-  const hasChildren = petsKids === 'children';
+  const hasPets = ['pets', 'pets_and_children'].includes(petsKids);
+  const hasChildren = ['children', 'pets_and_children'].includes(petsKids);
 
   if (hasPets) {
     filtered = filtered.filter((p) => !p.toxicToPets);
@@ -156,8 +156,10 @@ async function generateAiBlurbs(plants, quizAnswers) {
       petsKids === 'none'
         ? 'No pets or children to worry about.'
         : petsKids === 'children'
-          ? 'Has small children — only pet-safe plants were recommended.'
-          : `Has pets (${petsKids.replace('pets_', '')}) — only pet-safe plants were recommended.`;
+          ? 'Has small children — only child-safe plants were recommended.'
+          : petsKids === 'pets_and_children'
+            ? 'Has both pets and small children — only pet-safe and child-safe plants were recommended.'
+            : 'Has pets — only pet-safe plants were recommended.';
 
     const plantList = plants
       .map((p, i) => `${i + 1}. ${p.name} (${p.scientificName}) — ${p.description}`)
@@ -246,7 +248,7 @@ export const getRecommendations = async (req, res) => {
 
     // Validate enum values
     const validExperience = ['beginner', 'some', 'expert'];
-    const validPetsKids = ['none', 'pets_dogs', 'pets_cats', 'pets_both', 'children', 'pets_and_children'];
+    const validPetsKids = ['none', 'pets', 'children', 'pets_and_children'];
     const validMaintenance = ['low', 'moderate', 'high'];
     const validLight = ['low', 'medium', 'bright_indirect', 'direct'];
     const validSpace = ['desk', 'shelf', 'floor_small', 'floor_large', 'hanging'];

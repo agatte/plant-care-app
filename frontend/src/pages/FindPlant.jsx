@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Check, Search, Loader2, RotateCcw, Camera, RefreshCw,
   Sprout, TreePine, Trees,
-  Dog, Cat, PawPrint, Baby, ShieldCheck,
+  PawPrint, Baby, ShieldCheck,
   Clock, CalendarDays, Heart,
   CloudSun, Sun, SunDim, Moon,
   Monitor, Flower, ArrowDownFromLine,
@@ -22,10 +22,9 @@ const EXPERIENCE_OPTIONS = [
 ];
 
 const PETS_KIDS_OPTIONS = [
-  { value: 'pets_dogs', icon: Dog, label: 'Dogs', desc: 'I have dogs at home' },
-  { value: 'pets_cats', icon: Cat, label: 'Cats', desc: 'I have cats at home' },
-  { value: 'pets_both', icon: PawPrint, label: 'Dogs & Cats', desc: 'I have both dogs and cats' },
+  { value: 'pets', icon: PawPrint, label: 'Pets', desc: 'I have cats or dogs at home' },
   { value: 'children', icon: Baby, label: 'Small Children', desc: 'I have young kids at home' },
+  { value: 'pets_and_children', icon: ShieldCheck, label: 'Pets & Children', desc: 'I have both pets and young kids' },
   { value: 'none', icon: ShieldCheck, label: 'None', desc: 'No pets or small children' },
 ];
 
