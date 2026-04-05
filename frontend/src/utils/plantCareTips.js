@@ -357,6 +357,27 @@ export const plantCareTips = {
       'Symbolizes good luck and prosperity'
     ]
   },
+  'air plant': {
+    watering: 'Mist every 2-3 days or soak in water for 20-30 minutes weekly. Shake off excess water and let dry upside down to prevent rot in the base.',
+    light: 'Bright, indirect light is ideal. Can handle some direct morning sun but avoid harsh afternoon sun.',
+    humidity: 'Prefers 50-70% humidity. Regular misting helps, especially in dry environments.',
+    temperature: 'Prefers 50-90°F. Protect from frost — they are tropical plants.',
+    soil: 'No soil needed! Air plants absorb water and nutrients through their leaves (trichomes).',
+    fertilizer: 'Mist or soak with bromeliad or tillandsia fertilizer once a month during spring and summer.',
+    commonIssues: [
+      'Brown, dry leaf tips: Underwatering or too much direct sun',
+      'Soft, dark base: Rot from sitting in water — ensure thorough drying after soaking',
+      'Curling leaves: Dehydration — increase misting or soak longer',
+      'Pale or dull color: Needs more light'
+    ],
+    toxicity: 'Non-toxic to pets and humans',
+    tips: [
+      'Always dry upside down after soaking to prevent base rot',
+      'Good air circulation is essential',
+      'Display on driftwood, in terrariums, or mounted on walls',
+      'Produces pups (offsets) after blooming — propagate by separating them'
+    ]
+  },
   'default': {
     watering: 'Water when top inch of soil is dry. Most houseplants prefer evenly moist soil.',
     light: 'Most houseplants prefer bright, indirect light. Avoid direct midday sun.',

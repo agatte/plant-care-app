@@ -110,6 +110,7 @@ export const calculateWateringSchedule = (plantType, potSize, location, lightLev
     succulent: { base: 14, seasonal: { winter: 21, summer: 10 } },
     cactus: { base: 21, seasonal: { winter: 28, summer: 14 } },
     fern: { base: 5, seasonal: { winter: 7, summer: 3 } },
+    'air plant': { base: 4, seasonal: { winter: 7, summer: 3 } },
     'rubber plant': { base: 7, seasonal: { winter: 10, summer: 5 } },
     philodendron: { base: 7, seasonal: { winter: 10, summer: 5 } },
     default: { base: 7, seasonal: { winter: 10, summer: 5 } },
