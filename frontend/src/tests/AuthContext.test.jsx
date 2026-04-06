@@ -105,8 +105,10 @@ describe('AuthContext', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    act(() => {
-      result.current.logout();
+    api.post.mockRejectedValue(new Error('ignored'));
+
+    await act(async () => {
+      await result.current.logout();
     });
 
     expect(result.current.user).toBeNull();

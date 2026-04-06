@@ -2,6 +2,7 @@ import express from 'express';
 import prisma from '../config/database.js';
 import { authenticate } from '../middleware/auth.js';
 import webpush from 'web-push';
+import { logger } from '../utils/logger.js';
 
 const router = express.Router();
 
@@ -23,6 +24,55 @@ if (vapidKeys.publicKey && vapidKeys.privateKey) {
 // All routes require authentication
 router.use(authenticate);
 
+/**
+ * @openapi
+ * /api/notifications/subscribe:
+ *   post:
+ *     summary: Subscribe to push notifications
+ *     description: Saves a push notification subscription for the authenticated user.
+ *     tags:
+ *       - Notifications
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - endpoint
+ *               - keys
+ *             properties:
+ *               endpoint:
+ *                 type: string
+ *               keys:
+ *                 type: object
+ *                 required:
+ *                   - auth
+ *                   - p256dh
+ *                 properties:
+ *                   auth:
+ *                     type: string
+ *                   p256dh:
+ *                     type: string
+ *     responses:
+ *       200:
+ *         description: Subscription saved
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       400:
+ *         description: Invalid subscription data
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Failed to save subscription
+ */
 // Subscribe to push notifications
 router.post('/subscribe', async (req, res) => {
   try {
@@ -59,11 +109,49 @@ router.post('/subscribe', async (req, res) => {
       subscription,
     });
   } catch (error) {
-    console.error('Subscribe error:', error);
+    logger.error('Subscribe error', { error: error.message });
     res.status(500).json({ error: 'Failed to save subscription' });
   }
 });
 
+/**
+ * @openapi
+ * /api/notifications/unsubscribe:
+ *   post:
+ *     summary: Unsubscribe from push notifications
+ *     description: Removes a push notification subscription for the authenticated user.
+ *     tags:
+ *       - Notifications
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - endpoint
+ *             properties:
+ *               endpoint:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Subscription removed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       400:
+ *         description: Invalid subscription data
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Failed to remove subscription
+ */
 // Unsubscribe from push notifications
 router.post('/unsubscribe', async (req, res) => {
   try {
@@ -84,11 +172,38 @@ router.post('/unsubscribe', async (req, res) => {
 
     res.json({ message: 'Subscription removed' });
   } catch (error) {
-    console.error('Unsubscribe error:', error);
+    logger.error('Unsubscribe error', { error: error.message });
     res.status(500).json({ error: 'Failed to remove subscription' });
   }
 });
 
+/**
+ * @openapi
+ * /api/notifications/test:
+ *   post:
+ *     summary: Send a test push notification
+ *     description: Sends a test notification to all of the authenticated user's subscribed devices.
+ *     tags:
+ *       - Notifications
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Test notification sent
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: No subscriptions found
+ *       500:
+ *         description: Failed to send test notification
+ */
 // Send test notification
 router.post('/test', async (req, res) => {
   try {
@@ -146,11 +261,43 @@ router.post('/test', async (req, res) => {
       failed: failedIndices.length,
     });
   } catch (error) {
-    console.error('Test notification error:', error);
+    logger.error('Test notification error', { error: error.message });
     res.status(500).json({ error: 'Failed to send test notification' });
   }
 });
 
+/**
+ * @openapi
+ * /api/notifications/subscriptions:
+ *   get:
+ *     summary: Get user's push notification subscriptions
+ *     description: Returns all push notification subscriptions for the authenticated user.
+ *     tags:
+ *       - Notifications
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Array of subscription objects
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: string
+ *                   endpoint:
+ *                     type: string
+ *                   createdAt:
+ *                     type: string
+ *                     format: date-time
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Failed to get subscriptions
+ */
 // Get user's subscriptions
 router.get('/subscriptions', async (req, res) => {
   try {
@@ -167,7 +314,7 @@ router.get('/subscriptions', async (req, res) => {
 
     res.json(subscriptions);
   } catch (error) {
-    console.error('Get subscriptions error:', error);
+    logger.error('Get subscriptions error', { error: error.message });
     res.status(500).json({ error: 'Failed to get subscriptions' });
   }
 });

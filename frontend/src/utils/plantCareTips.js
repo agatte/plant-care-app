@@ -231,27 +231,6 @@ export const plantCareTips = {
       'Perfect for beginners or busy people'
     ]
   },
-  'zz plant': {
-    watering: 'Water every 2-3 weeks. Allow soil to dry completely between waterings. Extremely drought-tolerant.',
-    light: 'Tolerates low to bright indirect light. Very adaptable.',
-    humidity: 'Low humidity is fine. Very tolerant of dry air.',
-    temperature: 'Prefers 60-75°F. Very adaptable to different temperatures.',
-    soil: 'Well-draining cactus or succulent mix.',
-    fertilizer: 'Feed monthly during growing season with diluted fertilizer.',
-    commonIssues: [
-      'Yellow leaves: Usually from overwatering',
-      'Brown tips: Underwatering or low humidity',
-      'Leggy growth: Needs more light',
-      'Soft stems: Overwatering or root rot'
-    ],
-    toxicity: 'Toxic to pets and humans if ingested',
-    tips: [
-      'One of the easiest houseplants to care for',
-      'Can survive in very low light',
-      'Grows from rhizomes underground',
-      'Perfect for beginners and busy people'
-    ]
-  },
   'fiddle leaf fig': {
     watering: 'Water when top 2 inches of soil are dry. Prefers consistent moisture but not soggy soil.',
     light: 'Bright, indirect light is essential. Rotate regularly for even growth.',
@@ -273,27 +252,6 @@ export const plantCareTips = {
       'Can grow quite tall indoors'
     ]
   },
-  'rubber plant': {
-    watering: 'Water when top inch of soil is dry. Prefers evenly moist soil in summer, drier in winter.',
-    light: 'Bright, indirect light is best. Can tolerate some direct morning sun.',
-    humidity: 'Moderate humidity (40-60%). Mist occasionally.',
-    temperature: 'Prefers 60-75°F. Keep away from cold drafts.',
-    soil: 'Well-draining potting mix.',
-    fertilizer: 'Feed monthly during spring and summer.',
-    commonIssues: [
-      'Dropping leaves: Overwatering, underwatering, or temperature stress',
-      'Yellow leaves: Overwatering',
-      'Brown leaf edges: Low humidity or fluoride in water',
-      'Leggy growth: Insufficient light'
-    ],
-    toxicity: 'Toxic to pets and humans if ingested',
-    tips: [
-      'Wipe leaves to keep them shiny',
-      'Prune to encourage bushier growth',
-      'Can grow very large indoors',
-      'Easy to propagate from cuttings'
-    ]
-  },
   'aloe vera': {
     watering: 'Water every 2-3 weeks. Allow soil to dry completely between waterings.',
     light: 'Bright, indirect light. Can tolerate some direct sun.',
@@ -313,27 +271,6 @@ export const plantCareTips = {
       'Very easy to propagate from pups',
       'Perfect for sunny windowsills',
       'Minimal care required'
-    ]
-  },
-  'philodendron': {
-    watering: 'Water when top inch of soil is dry. Prefers consistently moist but not soggy soil.',
-    light: 'Medium to bright indirect light. Tolerates lower light.',
-    humidity: 'Prefers 60%+ humidity. Mist regularly.',
-    temperature: 'Prefers 65-80°F. Keep away from cold drafts.',
-    soil: 'Well-draining potting mix with peat moss.',
-    fertilizer: 'Feed monthly during spring and summer.',
-    commonIssues: [
-      'Yellow leaves: Overwatering',
-      'Brown leaf tips: Low humidity or underwatering',
-      'Leggy growth: Insufficient light',
-      'Pale leaves: Too much light'
-    ],
-    toxicity: 'Toxic to pets and humans if ingested',
-    tips: [
-      'Easy to propagate in water',
-      'Many varieties available (heart-leaf, brasil, etc.)',
-      'Climbing varieties benefit from support',
-      'Very forgiving and adaptable'
     ]
   },
   'jade plant': {

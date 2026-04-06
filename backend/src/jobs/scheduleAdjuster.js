@@ -1,6 +1,7 @@
 import prisma from '../config/database.js';
 import { calculateWateringSchedule } from '../services/aiService.js';
 import { getCurrentWeather, getTemperatureMultiplier, getHumidityMultiplier } from '../services/weatherService.js';
+import { logger } from '../utils/logger.js';
 
 /**
  * Recalculate watering schedules for all plants based on current weather.
@@ -25,7 +26,7 @@ export const adjustWateringSchedules = async () => {
     },
   });
 
-  console.log(`[ScheduleAdjuster] Found ${users.length} users with plants to adjust`);
+  logger.info('Found users with plants to adjust', { count: users.length });
 
   let adjustedCount = 0;
   let skippedCount = 0;
@@ -37,7 +38,7 @@ export const adjustWateringSchedules = async () => {
     try {
       weather = await getCurrentWeather(user.location);
     } catch (weatherError) {
-      console.warn(`[ScheduleAdjuster] Weather fetch failed for user ${user.id}:`, weatherError.message);
+      logger.warn('Weather fetch failed for user', { userId: user.id, error: weatherError.message });
       skippedCount += user.plants.length;
       continue;
     }
@@ -51,11 +52,14 @@ export const adjustWateringSchedules = async () => {
     const humidMultiplier = getHumidityMultiplier(weather.humidity);
     const weatherMultiplier = tempMultiplier * humidMultiplier;
 
-    console.log(
-      `[ScheduleAdjuster] Weather for "${user.location}": ` +
-      `${weather.temperature}°F, ${weather.humidity}% humidity → ` +
-      `temp ×${tempMultiplier}, humid ×${humidMultiplier}, combined ×${weatherMultiplier.toFixed(2)}`
-    );
+    logger.info('Weather data for user', {
+      location: user.location,
+      temperature: weather.temperature,
+      humidity: weather.humidity,
+      tempMultiplier,
+      humidMultiplier,
+      combinedMultiplier: parseFloat(weatherMultiplier.toFixed(2)),
+    });
 
     for (const plant of user.plants) {
       try {
@@ -85,11 +89,14 @@ export const adjustWateringSchedules = async () => {
 
         // Skip if frequency didn't change meaningfully
         if (Math.abs(newFrequency - plant.wateringFrequency) < 1) {
-          console.log(
-            `[ScheduleAdjuster] "${plant.name}": no change needed ` +
-            `(base ${baseFreq}d × ${weatherMultiplier.toFixed(2)} = ${newFrequency}d, ` +
-            `currently ${plant.wateringFrequency}d)${backfilled ? ' [backfilled base]' : ''}`
-          );
+          logger.info('No schedule change needed', {
+            plant: plant.name,
+            baseFrequency: baseFreq,
+            multiplier: parseFloat(weatherMultiplier.toFixed(2)),
+            newFrequency,
+            currentFrequency: plant.wateringFrequency,
+            backfilled,
+          });
           skippedCount++;
           continue;
         }
@@ -113,11 +120,12 @@ export const adjustWateringSchedules = async () => {
         newNext.setHours(0, 0, 0, 0);
         const dayDiff = Math.abs((newNext - existingNext) / (1000 * 60 * 60 * 24));
         if (dayDiff < 1) {
-          console.log(
-            `[ScheduleAdjuster] "${plant.name}": frequency changed ` +
-            `(${plant.wateringFrequency}d → ${newFrequency}d) but next date didn't shift ` +
-            `(still ${existingNext.toISOString().split('T')[0]})`
-          );
+          logger.info('Frequency changed but next date unchanged', {
+            plant: plant.name,
+            oldFrequency: plant.wateringFrequency,
+            newFrequency,
+            nextDate: existingNext.toISOString().split('T')[0],
+          });
           skippedCount++;
           continue;
         }
@@ -130,15 +138,18 @@ export const adjustWateringSchedules = async () => {
           },
         });
 
-        console.log(
-          `[ScheduleAdjuster] Adjusted "${plant.name}": ` +
-          `${plant.wateringFrequency}d → ${newFrequency}d, ` +
-          `next watering ${existingNext.toISOString().split('T')[0]} → ${newNext.toISOString().split('T')[0]} ` +
-          `(base ${baseFreq}d × ${weatherMultiplier.toFixed(2)})`
-        );
+        logger.info('Adjusted watering schedule', {
+          plant: plant.name,
+          oldFrequency: plant.wateringFrequency,
+          newFrequency,
+          oldNextDate: existingNext.toISOString().split('T')[0],
+          newNextDate: newNext.toISOString().split('T')[0],
+          baseFrequency: baseFreq,
+          multiplier: parseFloat(weatherMultiplier.toFixed(2)),
+        });
         adjustedCount++;
       } catch (plantError) {
-        console.error(`[ScheduleAdjuster] Error adjusting plant ${plant.id}:`, plantError.message);
+        logger.error('Error adjusting plant schedule', { plantId: plant.id, error: plantError.message });
         errorCount++;
       }
     }
@@ -151,10 +162,12 @@ export const adjustWateringSchedules = async () => {
     usersProcessed: users.length,
   };
 
-  console.log(
-    `[ScheduleAdjuster] Complete: ${adjustedCount} adjusted, ` +
-    `${skippedCount} skipped, ${errorCount} errors, ${users.length} users`
-  );
+  logger.info('Schedule adjustment complete', {
+    adjustedCount,
+    skippedCount,
+    errorCount,
+    usersProcessed: users.length,
+  });
 
   return summary;
 };

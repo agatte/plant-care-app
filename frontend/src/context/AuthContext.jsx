@@ -70,7 +70,8 @@ export const AuthProvider = ({ children }) => {
     return { user, emailSent };
   };
 
-  const logout = () => {
+  const logout = async () => {
+    try { await api.post('/auth/logout'); } catch (e) { /* ignore */ }
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);

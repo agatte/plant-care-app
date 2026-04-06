@@ -131,7 +131,7 @@ const EditPlant = () => {
 
   useEffect(() => {
     fetchPlant();
-  }, [id]);
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchPlant = async () => {
     try {

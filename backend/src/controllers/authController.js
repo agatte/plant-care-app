@@ -1,8 +1,35 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
+import { randomUUID } from 'crypto';
 import prisma from '../config/database.js';
 import { sendVerificationEmail } from '../services/emailService.js';
+import { logger } from '../utils/logger.js';
+
+const ACCESS_TOKEN_EXPIRY = '15m';
+const REFRESH_TOKEN_EXPIRY_DAYS = 7;
+
+function generateAccessToken(userId) {
+  return jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: ACCESS_TOKEN_EXPIRY });
+}
+
+async function generateRefreshToken(userId) {
+  const token = randomUUID();
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_EXPIRY_DAYS);
+  await prisma.refreshToken.create({ data: { token, userId, expiresAt } });
+  return { token, expiresAt };
+}
+
+function setRefreshTokenCookie(res, token, expiresAt) {
+  res.cookie('refreshToken', token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+    expires: expiresAt,
+    path: '/api/auth',
+  });
+}
 
 export const register = async (req, res) => {
   try {
@@ -85,14 +112,14 @@ export const register = async (req, res) => {
     const emailResult = await sendVerificationEmail(email, name, verificationToken);
     
     if (!emailResult.success) {
-      console.error('Failed to send verification email:', emailResult.error);
+      logger.error('Failed to send verification email', { error: emailResult.error });
       // Don't fail registration if email fails - user can resend later
     }
 
-    // Generate JWT (user can still access app but will see verification prompt)
-    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, {
-      expiresIn: '30d',
-    });
+    // Generate tokens
+    const token = generateAccessToken(user.id);
+    const refreshToken = await generateRefreshToken(user.id);
+    setRefreshTokenCookie(res, refreshToken.token, refreshToken.expiresAt);
 
     res.status(201).json({
       message: 'User created successfully. Please check your email to verify your account.',
@@ -101,7 +128,7 @@ export const register = async (req, res) => {
       emailSent: emailResult.success,
     });
   } catch (error) {
-    console.error('Registration error:', error);
+    logger.error('Registration error', { error: error.message });
     res.status(500).json({ error: 'Failed to register user' });
   }
 };
@@ -129,10 +156,10 @@ export const login = async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    // Generate JWT
-    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, {
-      expiresIn: '30d',
-    });
+    // Generate tokens
+    const token = generateAccessToken(user.id);
+    const refreshToken = await generateRefreshToken(user.id);
+    setRefreshTokenCookie(res, refreshToken.token, refreshToken.expiresAt);
 
     res.json({
       message: 'Login successful',
@@ -146,7 +173,7 @@ export const login = async (req, res) => {
       token,
     });
   } catch (error) {
-    console.error('Login error:', error);
+    logger.error('Login error', { error: error.message });
     res.status(500).json({ error: 'Failed to login' });
   }
 };
@@ -167,7 +194,7 @@ export const getProfile = async (req, res) => {
 
     res.json(user);
   } catch (error) {
-    console.error('Get profile error:', error);
+    logger.error('Get profile error', { error: error.message });
     res.status(500).json({ error: 'Failed to get profile' });
   }
 };
@@ -211,7 +238,7 @@ export const verifyEmail = async (req, res) => {
       success: true,
     });
   } catch (error) {
-    console.error('Verify email error:', error);
+    logger.error('Verify email error', { error: error.message });
     res.status(500).json({ error: 'Failed to verify email' });
   }
 };
@@ -261,7 +288,7 @@ export const resendVerification = async (req, res) => {
       success: true,
     });
   } catch (error) {
-    console.error('Resend verification error:', error);
+    logger.error('Resend verification error', { error: error.message });
     res.status(500).json({ error: 'Failed to resend verification email' });
   }
 };
@@ -291,7 +318,7 @@ export const updateProfile = async (req, res) => {
       user,
     });
   } catch (error) {
-    console.error('Update profile error:', error);
+    logger.error('Update profile error', { error: error.message });
     res.status(500).json({ error: 'Failed to update profile' });
   }
 };
@@ -337,8 +364,49 @@ export const updateNotificationSettings = async (req, res) => {
       user,
     });
   } catch (error) {
-    console.error('Update notification settings error:', error);
+    logger.error('Update notification settings error', { error: error.message });
     res.status(500).json({ error: 'Failed to update notification settings' });
+  }
+};
+
+export const refresh = async (req, res) => {
+  try {
+    const { refreshToken } = req.cookies;
+    if (!refreshToken) {
+      return res.status(401).json({ error: 'No refresh token' });
+    }
+
+    const stored = await prisma.refreshToken.findUnique({ where: { token: refreshToken } });
+    if (!stored || stored.expiresAt < new Date()) {
+      if (stored) await prisma.refreshToken.delete({ where: { id: stored.id } });
+      res.clearCookie('refreshToken', { path: '/api/auth' });
+      return res.status(401).json({ error: 'Invalid or expired refresh token' });
+    }
+
+    // Rotate: delete old, create new
+    await prisma.refreshToken.delete({ where: { id: stored.id } });
+    const newRefresh = await generateRefreshToken(stored.userId);
+    const accessToken = generateAccessToken(stored.userId);
+
+    setRefreshTokenCookie(res, newRefresh.token, newRefresh.expiresAt);
+    res.json({ token: accessToken });
+  } catch (error) {
+    logger.error('Token refresh error', { error: error.message });
+    res.status(500).json({ error: 'Failed to refresh token' });
+  }
+};
+
+export const logoutUser = async (req, res) => {
+  try {
+    const { refreshToken } = req.cookies;
+    if (refreshToken) {
+      await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
+    }
+    res.clearCookie('refreshToken', { path: '/api/auth' });
+    res.json({ message: 'Logged out' });
+  } catch (error) {
+    logger.error('Logout error', { error: error.message });
+    res.status(500).json({ error: 'Failed to logout' });
   }
 };
 

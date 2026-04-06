@@ -1,13 +1,13 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, Check, Search, Loader2, RotateCcw, Camera, RefreshCw,
+  ArrowLeft, Check, Loader2, RotateCcw, Camera, RefreshCw,
   Sprout, TreePine, Trees,
   PawPrint, Baby, ShieldCheck,
   Clock, CalendarDays, Heart,
   CloudSun, Sun, SunDim, Moon,
   Monitor, Flower, ArrowDownFromLine,
-  Wind, Sparkles, Brain, Flower2, Focus, Leaf,
+  Wind, Sparkles, Brain, Flower2, Leaf,
 } from 'lucide-react';
 import api from '../utils/api';
 import lightMeterService from '../utils/lightMeterService';
@@ -267,7 +267,7 @@ const FindPlant = () => {
               Your Perfect Matches
             </h1>
             <p className="text-stone-600 dark:text-gray-400 mt-2 text-sm">
-              Based on your answers, here are the plants we think you'll love.
+              Based on your answers, here are the plants we think you&apos;ll love.
             </p>
           </div>
 
@@ -397,7 +397,7 @@ const FindPlant = () => {
                     Do you have pets or small children?
                   </h2>
                   <p className="text-sm text-stone-600 dark:text-gray-400 mt-1">
-                    We'll only recommend plants that are safe for your household.
+                    We&apos;ll only recommend plants that are safe for your household.
                   </p>
                 </div>
                 <div className="space-y-3">
@@ -440,7 +440,7 @@ const FindPlant = () => {
             {step === 4 && (
               <div className="space-y-5">
                 <h2 className="text-xl font-serif font-semibold text-stone-900 dark:text-gray-100">
-                  What's the light like where you'd put your plant?
+                  What&apos;s the light like where you&apos;d put your plant?
                 </h2>
                 <div className="space-y-3">
                   {LIGHT_OPTIONS.map((option) => (

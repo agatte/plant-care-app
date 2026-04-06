@@ -170,7 +170,7 @@ const Login = () => {
           </form>
 
           <p className="text-center text-sm text-stone-600 dark:text-gray-400 mt-8">
-            Don't have an account?{' '}
+            Don&apos;t have an account?{' '}
             <Link to="/register" className="text-primary-600 hover:text-primary-700 dark:text-primary-400 font-semibold">
               Sign up
             </Link>

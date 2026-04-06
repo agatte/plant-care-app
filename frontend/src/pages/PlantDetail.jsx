@@ -145,7 +145,7 @@ const PlantDetail = () => {
   const fileInputRef = useRef(null);
   const healthImageInputRef = useRef(null);
 
-  useEffect(() => { fetchPlant(); }, [id]);
+  useEffect(() => { fetchPlant(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (plant) {
@@ -304,7 +304,7 @@ const PlantDetail = () => {
                   {healthAnalysisResult.status}
                 </span>
                 <p className="text-xs text-stone-600 dark:text-gray-400 mt-2">
-                  Analyzed on {new Date(healthAnalysisResult.analyzedAt).toLocaleDateString()}
+                  Analyzed on {formatDate(healthAnalysisResult.analyzedAt)}
                 </p>
               </div>
               {healthAnalysisResult.issues?.length > 0 && (

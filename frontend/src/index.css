@@ -19,9 +19,9 @@
            hover:bg-primary-700 active:scale-[0.97]
            transition-all duration-200 font-medium font-sans
            shadow-sm hover:shadow-natural
-           disabled:bg-stone-300 disabled:text-stone-500 disabled:shadow-none
+           disabled:bg-stone-300 disabled:text-stone-600 disabled:shadow-none
            disabled:cursor-not-allowed disabled:active:scale-100
-           dark:disabled:bg-gray-700 dark:disabled:text-gray-500;
+           dark:disabled:bg-gray-700 dark:disabled:text-gray-400;
   }
 
   .btn-secondary {
@@ -31,13 +31,19 @@
            active:scale-[0.97]
            transition-all duration-200 font-medium font-sans
            dark:bg-surface-darkCard dark:text-gray-200
-           dark:border-border-dark dark:hover:bg-primary-900/30;
+           dark:border-border-dark dark:hover:bg-primary-900/30
+           disabled:bg-stone-100 disabled:text-stone-500 disabled:border-stone-200
+           disabled:cursor-not-allowed disabled:active:scale-100
+           dark:disabled:bg-gray-800 dark:disabled:text-gray-500 dark:disabled:border-gray-700;
   }
 
   .btn-danger {
     @apply bg-red-600 text-white px-6 py-3 rounded-organic-sm
            hover:bg-red-700 active:scale-[0.97]
-           transition-all duration-200 font-medium font-sans;
+           transition-all duration-200 font-medium font-sans
+           disabled:bg-stone-300 disabled:text-stone-600 disabled:shadow-none
+           disabled:cursor-not-allowed disabled:active:scale-100
+           dark:disabled:bg-gray-700 dark:disabled:text-gray-400;
   }
 
   .input-field {

@@ -254,7 +254,7 @@ const AddPlant = () => {
             {step === 1 && (
               <div className="space-y-6">
                 <h2 className="text-xl font-serif font-semibold text-stone-900 dark:text-gray-100">
-                  Let's start with the basics
+                  Let&apos;s start with the basics
                 </h2>
 
                 <div>

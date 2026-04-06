@@ -26,6 +26,7 @@ model User {
   updatedAt             DateTime           @updatedAt
   plants                Plant[]
   pushSubscriptions     PushSubscription[]
+  refreshTokens         RefreshToken[]
 
   @@map("users")
 }
@@ -110,4 +111,17 @@ model PushSubscription {
 
   @@unique([userId, endpoint])
   @@map("push_subscriptions")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@map("refresh_tokens")
 }

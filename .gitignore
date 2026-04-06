@@ -41,6 +41,9 @@ CLAUDE.md
 COMPLETE_PROJECT_CONTEXT*.md
 PROJECT_STRUCTURE*.txt
 
+# Screenshots
+/*.png
+
 # OS
 .DS_Store
 Thumbs.db

@@ -305,7 +305,7 @@ const LightMeter = ({ plantId, onComplete, onCancel }) => {
               <ol className="list-decimal list-inside space-y-1">
                 <li>Point your camera where the plant will be</li>
                 <li>Press the camera button below</li>
-                <li>Take a photo (don't worry, it won't be saved)</li>
+                <li>Take a photo (don&apos;t worry, it won&apos;t be saved)</li>
               </ol>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import { getTemperatureMultiplier, getHumidityMultiplier } from './weatherService.js';
+import { logger } from '../utils/logger.js';
 
 dotenv.config();
 
@@ -71,7 +72,7 @@ Be specific and practical in your recommendations. Tailor advice to the plant ty
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      console.error('Anthropic API error:', response.status, errorData);
+      logger.error('Anthropic API error', { status: response.status, errorData });
       throw new Error(`API request failed: ${response.statusText}`);
     }
 
@@ -94,7 +95,7 @@ Be specific and practical in your recommendations. Tailor advice to the plant ty
       recommendations: analysis.recommendations || [],
     };
   } catch (error) {
-    console.error('Plant health analysis error:', error);
+    logger.error('Plant health analysis error', { error: error.message });
     throw new Error('Failed to analyze plant health');
   }
 };

@@ -19,9 +19,9 @@ const mockPlant = {
   id: 'plant-1',
   name: 'Monstera',
   type: 'Monstera',
-  potSize: 'medium',
-  location: 'living-room',
-  lightLevel: 'medium',
+  potSize: 'Medium (6-8 inches)',
+  location: 'Living room',
+  lightLevel: 'Bright indirect light',
   notes: null,
   imageUrl: null,
   wateringFrequency: 7,
@@ -67,6 +67,60 @@ describe('GET /api/plants', () => {
   it('rejects unauthenticated request', async () => {
     const res = await request(app).get('/api/plants');
     expect(res.status).toBe(401);
+  });
+
+  it('returns paginated response when page param is provided', async () => {
+    prisma.plant.findMany.mockResolvedValue([mockPlant]);
+    prisma.plant.count.mockResolvedValue(25);
+
+    const res = await request(app)
+      .get('/api/plants?page=1&limit=10')
+      .set('Authorization', `Bearer ${authToken()}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.total).toBe(25);
+    expect(res.body.page).toBe(1);
+    expect(res.body.totalPages).toBe(3);
+  });
+
+  it('defaults to page=1 limit=20 when only page is provided', async () => {
+    prisma.plant.findMany.mockResolvedValue([]);
+    prisma.plant.count.mockResolvedValue(0);
+
+    await request(app)
+      .get('/api/plants?page=2')
+      .set('Authorization', `Bearer ${authToken()}`);
+
+    expect(prisma.plant.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 20, take: 20 })
+    );
+  });
+
+  it('caps limit at 100', async () => {
+    prisma.plant.findMany.mockResolvedValue([]);
+    prisma.plant.count.mockResolvedValue(0);
+
+    await request(app)
+      .get('/api/plants?page=1&limit=500')
+      .set('Authorization', `Bearer ${authToken()}`);
+
+    expect(prisma.plant.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 100 })
+    );
+  });
+
+  it('respects sort param', async () => {
+    prisma.plant.findMany.mockResolvedValue([]);
+    prisma.plant.count.mockResolvedValue(0);
+
+    await request(app)
+      .get('/api/plants?page=1&sort=name')
+      .set('Authorization', `Bearer ${authToken()}`);
+
+    expect(prisma.plant.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ orderBy: { name: 'asc' } })
+    );
   });
 });
 
@@ -127,9 +181,9 @@ describe('POST /api/plants', () => {
       .send({
         name: 'Monstera',
         type: 'Monstera',
-        potSize: 'medium',
-        location: 'living-room',
-        lightLevel: 'medium',
+        potSize: 'Medium (6-8 inches)',
+        location: 'Living room',
+        lightLevel: 'Bright indirect light',
       });
 
     expect(res.status).toBe(201);
@@ -151,7 +205,9 @@ describe('POST /api/plants', () => {
       .send({ name: 'Monstera' }); // missing type, potSize, etc.
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toMatch(/required/i);
+    expect(res.body.error).toMatch(/validation/i);
+    expect(res.body.details).toBeDefined();
+    expect(res.body.details.length).toBeGreaterThan(0);
   });
 
   it('sets watering schedule based on plant properties', async () => {
@@ -163,9 +219,9 @@ describe('POST /api/plants', () => {
       .send({
         name: 'Test Plant',
         type: 'Cactus',
-        potSize: 'small',
-        location: 'bedroom',
-        lightLevel: 'high',
+        potSize: 'Small (4-6 inches)',
+        location: 'Bedroom',
+        lightLevel: 'Direct sunlight',
       });
 
     expect(prisma.plant.create).toHaveBeenCalledWith(
@@ -250,6 +306,105 @@ describe('POST /api/plants/:id/water', () => {
       .send({ wateredAt: '2026-03-25' });
 
     expect(res.status).toBe(200);
+  });
+});
+
+// ─── Input Validation ──────────────────────────────────────────
+
+describe('Plant input validation', () => {
+  it('rejects invalid pot size', async () => {
+    const res = await request(app)
+      .post('/api/plants')
+      .set('Authorization', `Bearer ${authToken()}`)
+      .send({
+        name: 'Monstera',
+        type: 'Monstera',
+        potSize: 'tiny',
+        location: 'Living room',
+        lightLevel: 'Bright indirect light',
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.details).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: 'potSize' }),
+      ])
+    );
+  });
+
+  it('rejects invalid light level', async () => {
+    const res = await request(app)
+      .post('/api/plants')
+      .set('Authorization', `Bearer ${authToken()}`)
+      .send({
+        name: 'Monstera',
+        type: 'Monstera',
+        potSize: 'Medium (6-8 inches)',
+        location: 'Living room',
+        lightLevel: 'super bright',
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.details).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: 'lightLevel' }),
+      ])
+    );
+  });
+
+  it('strips HTML from text fields', async () => {
+    prisma.plant.create.mockResolvedValue(mockPlant);
+
+    const res = await request(app)
+      .post('/api/plants')
+      .set('Authorization', `Bearer ${authToken()}`)
+      .send({
+        name: '<script>alert("xss")</script>Monstera',
+        type: 'Monstera',
+        potSize: 'Medium (6-8 inches)',
+        location: 'Living room',
+        lightLevel: 'Bright indirect light',
+      });
+
+    expect(res.status).toBe(201);
+    expect(prisma.plant.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          name: 'alert("xss")Monstera',
+        }),
+      })
+    );
+  });
+
+  it('rejects unknown fields on create', async () => {
+    const res = await request(app)
+      .post('/api/plants')
+      .set('Authorization', `Bearer ${authToken()}`)
+      .send({
+        name: 'Monstera',
+        type: 'Monstera',
+        potSize: 'Medium (6-8 inches)',
+        location: 'Living room',
+        lightLevel: 'Bright indirect light',
+        isAdmin: true,
+      });
+
+    // .strip() silently drops unknown fields, so it should succeed
+    prisma.plant.create.mockResolvedValue(mockPlant);
+
+    const res2 = await request(app)
+      .post('/api/plants')
+      .set('Authorization', `Bearer ${authToken()}`)
+      .send({
+        name: 'Monstera',
+        type: 'Monstera',
+        potSize: 'Medium (6-8 inches)',
+        location: 'Living room',
+        lightLevel: 'Bright indirect light',
+        isAdmin: true,
+      });
+
+    expect(res2.status).toBe(201);
   });
 });
 

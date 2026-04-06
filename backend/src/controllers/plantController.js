@@ -2,6 +2,7 @@ import prisma from '../config/database.js';
 import cloudinary from '../config/cloudinary.js';
 import { analyzePlantHealth, calculateWateringSchedule } from '../services/aiService.js';
 import { getCurrentWeather } from '../services/weatherService.js';
+import { logger } from '../utils/logger.js';
 
 const MAX_HEALTH_CHECKS_PER_DAY = 5;
 const MAX_GROWTH_PHOTOS_PER_PLANT = 50;
@@ -10,24 +11,55 @@ const MAX_GROWTH_NOTE_LENGTH = 500;
 
 export const getAllPlants = async (req, res) => {
   try {
-    const plants = await prisma.plant.findMany({
-      where: { userId: req.user.id },
-      include: {
-        wateringLogs: {
-          orderBy: { wateredAt: 'desc' },
-          take: 1,
-        },
-        healthChecks: {
-          orderBy: { analyzedAt: 'desc' },
-          take: 1,
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const { page, limit, sort } = req.query;
+    const isPaginated = page !== undefined || limit !== undefined;
 
-    res.json(plants);
+    const orderByMap = {
+      name: { name: 'asc' },
+      dateAdded: { createdAt: 'desc' },
+      nextWatering: { nextWateringDate: 'asc' },
+    };
+    const orderBy = orderByMap[sort] || { createdAt: 'desc' };
+
+    const where = { userId: req.user.id };
+    const include = {
+      wateringLogs: {
+        orderBy: { wateredAt: 'desc' },
+        take: 1,
+      },
+      healthChecks: {
+        orderBy: { analyzedAt: 'desc' },
+        take: 1,
+      },
+    };
+
+    if (!isPaginated) {
+      const plants = await prisma.plant.findMany({ where, include, orderBy });
+      return res.json(plants);
+    }
+
+    const parsedPage = Math.max(1, parseInt(page) || 1);
+    const parsedLimit = Math.max(1, Math.min(100, parseInt(limit) || 20));
+
+    const [plants, total] = await Promise.all([
+      prisma.plant.findMany({
+        where,
+        include,
+        orderBy,
+        skip: (parsedPage - 1) * parsedLimit,
+        take: parsedLimit,
+      }),
+      prisma.plant.count({ where }),
+    ]);
+
+    res.json({
+      data: plants,
+      total,
+      page: parsedPage,
+      totalPages: Math.ceil(total / parsedLimit),
+    });
   } catch (error) {
-    console.error('Get plants error:', error);
+    logger.error('Get plants error', { error: error.message });
     res.status(500).json({ error: 'Failed to fetch plants' });
   }
 };
@@ -88,7 +120,7 @@ export const getPlantById = async (req, res) => {
 
     res.json({ ...plant, weatherAdjustment });
   } catch (error) {
-    console.error('Get plant error:', error);
+    logger.error('Get plant error', { error: error.message });
     res.status(500).json({ error: 'Failed to fetch plant' });
   }
 };
@@ -109,7 +141,7 @@ export const createPlant = async (req, res) => {
     try {
       weather = await getCurrentWeather(req.user.location);
     } catch (weatherError) {
-      console.error('Weather fetch error (non-fatal):', weatherError.message);
+      logger.error('Weather fetch error (non-fatal)', { error: weatherError.message });
     }
 
     // Calculate initial watering schedule with weather
@@ -180,13 +212,12 @@ export const createPlant = async (req, res) => {
       } : null,
     });
   } catch (error) {
-    console.error('Create plant error:', error);
-    console.error('Error details:', {
-      message: error.message,
+    logger.error('Create plant error', {
+      error: error.message,
       stack: error.stack,
       code: error.code,
     });
-    res.status(500).json({ error: 'Failed to create plant', details: error.message });
+    res.status(500).json({ error: 'Failed to create plant' });
   }
 };
 
@@ -215,7 +246,7 @@ export const updatePlant = async (req, res) => {
           const publicId = existingPlant.imageUrl.split('/').pop().split('.')[0];
           await cloudinary.uploader.destroy(`plant-care/${publicId}`);
         } catch (cloudinaryError) {
-          console.warn('Failed to delete image from Cloudinary:', cloudinaryError.message);
+          logger.warn('Failed to delete image from Cloudinary', { error: cloudinaryError.message });
         }
       }
 
@@ -259,7 +290,7 @@ export const updatePlant = async (req, res) => {
       try {
         weather = await getCurrentWeather(req.user.location);
       } catch (weatherError) {
-        console.error('Weather fetch error (non-fatal):', weatherError.message);
+        logger.error('Weather fetch error (non-fatal)', { error: weatherError.message });
       }
 
       const schedule = calculateWateringSchedule(
@@ -305,7 +336,7 @@ export const updatePlant = async (req, res) => {
       weatherAdjustment,
     });
   } catch (error) {
-    console.error('Update plant error:', error);
+    logger.error('Update plant error', { error: error.message });
     res.status(500).json({ error: 'Failed to update plant' });
   }
 };
@@ -330,7 +361,7 @@ export const deletePlant = async (req, res) => {
         const publicId = plant.imageUrl.split('/').pop().split('.')[0];
         await cloudinary.uploader.destroy(`plant-care/${publicId}`);
       } catch (cloudinaryError) {
-        console.warn('Failed to delete image from Cloudinary:', cloudinaryError.message);
+        logger.warn('Failed to delete image from Cloudinary', { error: cloudinaryError.message });
       }
     }
 
@@ -340,7 +371,7 @@ export const deletePlant = async (req, res) => {
         const publicId = photo.imageUrl.split('/').pop().split('.')[0];
         await cloudinary.uploader.destroy(`plant-care/growth-photos/${publicId}`);
       } catch (err) {
-        console.error(`Failed to delete growth photo ${photo.id} from Cloudinary:`, err.message);
+        logger.error('Failed to delete growth photo from Cloudinary', { photoId: photo.id, error: err.message });
       }
     }
 
@@ -349,7 +380,7 @@ export const deletePlant = async (req, res) => {
 
     res.json({ message: 'Plant deleted successfully' });
   } catch (error) {
-    console.error('Delete plant error:', error);
+    logger.error('Delete plant error', { error: error.message });
     res.status(500).json({ error: 'Failed to delete plant' });
   }
 };
@@ -373,8 +404,8 @@ export const waterPlant = async (req, res) => {
     let wateringDate;
     const dateInput = wateredAt || customDate;
     if (dateInput) {
-      // Parse the date string and set to noon local time to avoid timezone issues
-      wateringDate = new Date(dateInput + 'T12:00:00');
+      // Set to noon UTC to prevent date-shifting across timezones (±12hr buffer)
+      wateringDate = new Date(dateInput + 'T12:00:00Z');
     } else {
       wateringDate = new Date();
     }
@@ -390,7 +421,7 @@ export const waterPlant = async (req, res) => {
     try {
       weather = await getCurrentWeather(req.user.location);
     } catch (weatherError) {
-      console.error('Weather fetch error (non-fatal):', weatherError.message);
+      logger.error('Weather fetch error (non-fatal)', { error: weatherError.message });
     }
     const temperature = weather?.temperature || null;
 
@@ -467,7 +498,7 @@ export const waterPlant = async (req, res) => {
       } : null,
     });
   } catch (error) {
-    console.error('Water plant error:', error);
+    logger.error('Water plant error', { error: error.message });
     res.status(500).json({ error: 'Failed to water plant' });
   }
 };
@@ -568,7 +599,7 @@ export const analyzeHealth = async (req, res) => {
       healthCheck,
     });
   } catch (error) {
-    console.error('Analyze health error:', error);
+    logger.error('Analyze health error', { error: error.message });
     res.status(500).json({ error: 'Failed to analyze plant health' });
   }
 };
@@ -617,7 +648,7 @@ export const deleteWateringLog = async (req, res) => {
         try {
           weather = await getCurrentWeather(req.user.location);
         } catch (weatherError) {
-          console.warn('Weather fetch failed during delete:', weatherError.message);
+          logger.warn('Weather fetch failed during delete', { error: weatherError.message });
         }
 
         // Recalculate frequency with current weather
@@ -642,13 +673,13 @@ export const deleteWateringLog = async (req, res) => {
         data: { nextWateringDate },
       });
     } catch (recalcError) {
-      console.error('Error recalculating watering date after delete:', recalcError);
+      logger.error('Error recalculating watering date after delete', { error: recalcError.message });
       // Don't fail the whole operation - log was still deleted
     }
 
     res.json({ message: 'Watering log deleted successfully' });
   } catch (error) {
-    console.error('Delete watering log error:', error);
+    logger.error('Delete watering log error', { error: error.message });
     res.status(500).json({ error: 'Failed to delete watering log' });
   }
 };
@@ -714,7 +745,7 @@ export const updatePlantPhoto = async (req, res) => {
       plant: updatedPlant,
     });
   } catch (error) {
-    console.error('Update photo error:', error);
+    logger.error('Update photo error', { error: error.message });
     res.status(500).json({ error: 'Failed to update photo' });
   }
 };
@@ -776,7 +807,8 @@ export const addGrowthPhoto = async (req, res) => {
     // Parse takenAt date or default to now
     let photoDate = new Date();
     if (takenAt) {
-      photoDate = new Date(takenAt + 'T12:00:00');
+      // Set to noon UTC to prevent date-shifting across timezones
+      photoDate = new Date(takenAt + 'T12:00:00Z');
     }
 
     const growthPhoto = await prisma.growthPhoto.create({
@@ -793,7 +825,7 @@ export const addGrowthPhoto = async (req, res) => {
       growthPhoto,
     });
   } catch (error) {
-    console.error('Add growth photo error:', error);
+    logger.error('Add growth photo error', { error: error.message });
     res.status(500).json({ error: 'Failed to add growth photo' });
   }
 };
@@ -818,7 +850,7 @@ export const getGrowthPhotos = async (req, res) => {
 
     res.json(growthPhotos);
   } catch (error) {
-    console.error('Get growth photos error:', error);
+    logger.error('Get growth photos error', { error: error.message });
     res.status(500).json({ error: 'Failed to fetch growth photos' });
   }
 };
@@ -850,7 +882,7 @@ export const deleteGrowthPhoto = async (req, res) => {
       const publicId = growthPhoto.imageUrl.split('/').pop().split('.')[0];
       await cloudinary.uploader.destroy(`plant-care/growth-photos/${publicId}`);
     } catch (err) {
-      console.error('Failed to delete growth photo from Cloudinary:', err.message);
+      logger.error('Failed to delete growth photo from Cloudinary', { error: err.message });
     }
 
     // Delete from database
@@ -858,7 +890,7 @@ export const deleteGrowthPhoto = async (req, res) => {
 
     res.json({ message: 'Growth photo deleted' });
   } catch (error) {
-    console.error('Delete growth photo error:', error);
+    logger.error('Delete growth photo error', { error: error.message });
     res.status(500).json({ error: 'Failed to delete growth photo' });
   }
 };

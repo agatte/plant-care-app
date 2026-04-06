@@ -214,7 +214,7 @@ const GrowthTimeline = ({ plantId, growthPhotos = [], onUpdate }) => {
         <div className="text-center py-8">
           <Sprout className="w-10 h-10 text-stone-300 dark:text-gray-600 mx-auto mb-3" />
           <p className="text-sm text-stone-500 dark:text-gray-400">No growth photos yet.</p>
-          <p className="text-xs text-stone-400 dark:text-gray-500 mt-1">Start tracking your plant's progress!</p>
+          <p className="text-xs text-stone-400 dark:text-gray-500 mt-1">Start tracking your plant&apos;s progress!</p>
         </div>
       ) : (
         <div className="space-y-0">

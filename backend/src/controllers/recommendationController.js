@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import recommendationPlants from '../data/recommendationPlants.js';
+import { logger } from '../utils/logger.js';
 
 dotenv.config();
 
@@ -145,7 +146,7 @@ async function generateAiBlurbs(plants, quizAnswers) {
   try {
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
-      console.warn('ANTHROPIC_API_KEY not set — skipping AI blurbs');
+      logger.warn('ANTHROPIC_API_KEY not set — skipping AI blurbs');
       return {};
     }
 
@@ -199,7 +200,7 @@ Return ONLY a JSON array with no other text: [{"name": "Plant Name", "blurb": "Y
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      console.error('Anthropic API error for blurbs:', response.status, errorData);
+      logger.error('Anthropic API error for blurbs', { status: response.status, errorData });
       return {};
     }
 
@@ -218,7 +219,7 @@ Return ONLY a JSON array with no other text: [{"name": "Plant Name", "blurb": "Y
     }
     return blurbMap;
   } catch (error) {
-    console.error('AI blurb generation failed (graceful degradation):', error.message);
+    logger.error('AI blurb generation failed (graceful degradation)', { error: error.message });
     return {};
   }
 }
@@ -364,7 +365,7 @@ export const getRecommendations = async (req, res) => {
 
     return res.json({ recommendations });
   } catch (error) {
-    console.error('Recommendation error:', error);
+    logger.error('Recommendation error', { error: error.message });
     return res.status(500).json({ error: 'Failed to generate recommendations' });
   }
 };

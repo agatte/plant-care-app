@@ -105,8 +105,8 @@ const NotificationSettings = () => {
             <div className="text-sm text-red-700 dark:text-red-300">
               <p className="font-semibold mb-1">Notifications Blocked</p>
               <p>
-                You've blocked notifications for this site. To enable them, click the lock icon
-                in your browser's address bar and allow notifications.
+                You&apos;ve blocked notifications for this site. To enable them, click the lock icon
+                in your browser&apos;s address bar and allow notifications.
               </p>
             </div>
           </div>

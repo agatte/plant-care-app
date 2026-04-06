@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Cloud, Droplets, ThermometerSun } from 'lucide-react';
+import { Cloud, Droplets } from 'lucide-react';
 import api from '../utils/api';
 
 const WeatherWidget = () => {

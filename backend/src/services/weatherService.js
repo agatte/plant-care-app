@@ -1,5 +1,6 @@
 import https from 'https';
 import dotenv from 'dotenv';
+import { logger } from '../utils/logger.js';
 
 dotenv.config();
 
@@ -36,7 +37,7 @@ export const getCurrentWeather = async (location) => {
 
     const apiKey = process.env.OPENWEATHER_API_KEY;
     if (!apiKey) {
-      console.error('OpenWeather API key not configured');
+      logger.error('OpenWeather API key not configured');
       return null;
     }
 
@@ -48,7 +49,7 @@ export const getCurrentWeather = async (location) => {
     const response = await httpsGet(url);
 
     if (!response.ok) {
-      console.error(`Weather API error: ${response.status}`, response.data);
+      logger.error('Weather API error', { status: response.status, data: response.data });
       return null;
     }
 
@@ -63,7 +64,7 @@ export const getCurrentWeather = async (location) => {
       city: data.name,
     };
   } catch (error) {
-    console.error('Failed to fetch weather:', error.message);
+    logger.error('Failed to fetch weather', { error: error.message });
     return null;
   }
 };

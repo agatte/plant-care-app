@@ -1,12 +1,15 @@
 import express from 'express';
+import helmet from 'helmet';
 import cors from 'cors';
 import morgan from 'morgan';
 import fileUpload from 'express-fileupload';
 import rateLimit from 'express-rate-limit';
+import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
 import cron from 'node-cron';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import * as Sentry from '@sentry/node';
 import authRoutes from './routes/authRoutes.js';
 import plantRoutes from './routes/plantRoutes.js';
 import weatherRoutes from './routes/weatherRoutes.js';
@@ -14,8 +17,21 @@ import cronRoutes from './routes/cronRoutes.js';
 import recommendationRoutes from './routes/recommendationRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import { adjustWateringSchedules } from './jobs/scheduleAdjuster.js';
+import swaggerUi from 'swagger-ui-express';
+import { swaggerSpec } from './config/swagger.js';
+import prisma from './config/database.js';
+import { logger } from './utils/logger.js';
 
 dotenv.config();
+
+// Initialize Sentry (only if DSN is configured)
+if (process.env.SENTRY_DSN) {
+  Sentry.init({
+    dsn: process.env.SENTRY_DSN,
+    environment: process.env.NODE_ENV || 'development',
+    tracesSampleRate: 0.1,
+  });
+}
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -23,9 +39,13 @@ const PORT = process.env.PORT || 5000;
 // Trust proxy (Railway, Vercel, etc. run behind a reverse proxy)
 app.set('trust proxy', 1);
 
+// Security headers
+app.use(helmet());
+
 // Middleware
 const allowedOrigins = [
   process.env.FRONTEND_URL || 'http://localhost:3000',
+  process.env.STAGING_FRONTEND_URL,
   'http://localhost:5000',
 ].filter(Boolean);
 
@@ -42,9 +62,12 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(morgan('dev'));
+app.use(cookieParser());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(morgan('short', {
+  stream: { write: (msg) => logger.info(msg.trim(), { type: 'http' }) },
+}));
 app.use(fileUpload({
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max
   abortOnLimit: true,
@@ -88,9 +111,24 @@ app.use('/api/cron', cronRoutes);
 app.use('/api/recommendations', recommendationRoutes);
 app.use('/api/notifications', notificationRoutes);
 
+// API documentation (served unless explicitly disabled)
+if (process.env.DISABLE_API_DOCS !== 'true') {
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+    customSiteTitle: 'Plant Care API Docs',
+  }));
+}
+
 // Health check
-app.get('/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Plant Care API is running' });
+app.get('/health', async (req, res) => {
+  const dbHealthy = await prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false);
+  const status = dbHealthy ? 'OK' : 'DEGRADED';
+  res.status(dbHealthy ? 200 : 503).json({
+    status,
+    uptime: process.uptime(),
+    memory: process.memoryUsage(),
+    database: dbHealthy ? 'connected' : 'disconnected',
+    timestamp: new Date().toISOString(),
+  });
 });
 
 // Serve frontend static files in production
@@ -126,9 +164,14 @@ if (process.env.NODE_ENV === 'production') {
   });
 }
 
+// Sentry error handler (must be before custom error handler)
+if (process.env.SENTRY_DSN) {
+  Sentry.setupExpressErrorHandler(app);
+}
+
 // Error handling
-app.use((err, req, res, next) => {
-  console.error(err.stack);
+app.use((err, req, res, _next) => {
+  logger.error(err.message, { stack: err.stack });
   res.status(500).json({ error: 'Something went wrong!' });
 });
 
@@ -143,30 +186,30 @@ export { app };
 // Only start server when run directly (not imported for tests)
 if (process.env.NODE_ENV !== 'test') {
   app.listen(PORT, () => {
-    console.log(`ðŸŒ± Server running on port ${PORT}`);
-    console.log(`ðŸ”¡ Environment: ${process.env.NODE_ENV || 'development'}`);
+    logger.info(`Server running on port ${PORT}`);
+    logger.info(`Environment: ${process.env.NODE_ENV || 'development'}`);
 
     // Schedule daily weather-based watering adjustment at 6:00 AM UTC
     cron.schedule('0 6 * * *', async () => {
-      console.log('[Cron] Running daily watering schedule adjustment...');
+      logger.info('[Cron] Running daily watering schedule adjustment...');
       try {
         const result = await adjustWateringSchedules();
-        console.log('[Cron] Schedule adjustment complete:', result);
+        logger.info('[Cron] Schedule adjustment complete', { result });
       } catch (error) {
-        console.error('[Cron] Schedule adjustment failed:', error.message);
+        logger.error('[Cron] Schedule adjustment failed', { error: error.message });
       }
     }, { timezone: 'UTC' });
 
-    console.log('[Cron] Scheduled daily watering adjustment at 06:00 UTC');
+    logger.info('[Cron] Scheduled daily watering adjustment at 06:00 UTC');
 
     // Run once on startup (delay 10s to let server fully boot)
     setTimeout(async () => {
-      console.log('[Cron] Running initial schedule adjustment on startup...');
+      logger.info('[Cron] Running initial schedule adjustment on startup...');
       try {
         const result = await adjustWateringSchedules();
-        console.log('[Cron] Initial adjustment complete:', result);
+        logger.info('[Cron] Initial adjustment complete', { result });
       } catch (error) {
-        console.error('[Cron] Initial adjustment failed:', error.message);
+        logger.error('[Cron] Initial adjustment failed', { error: error.message });
       }
     }, 10000);
   });

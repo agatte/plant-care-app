@@ -1,4 +1,5 @@
 import { getCurrentWeather } from '../services/weatherService.js';
+import { logger } from '../utils/logger.js';
 
 export const getWeather = async (req, res) => {
   try {
@@ -20,7 +21,7 @@ export const getWeather = async (req, res) => {
 
     res.json(weather);
   } catch (error) {
-    console.error('Get weather error:', error);
+    logger.error('Get weather error', { error: error.message });
     res.status(500).json({ error: 'Failed to fetch weather data' });
   }
 };

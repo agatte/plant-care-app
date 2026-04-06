@@ -1,8 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
-import { TrendingUp, Award, Droplet, Calendar, Target, Flame, Star, Trophy } from 'lucide-react';
+import { useMemo } from 'react';
+import { TrendingUp, Award, Droplet, Calendar, Target, Flame, Trophy } from 'lucide-react';
 
 const EnhancedStatistics = ({ plants = [] }) => {
-  const [selectedPeriod, setSelectedPeriod] = useState('week'); // week, month, all
 
   // Calculate comprehensive statistics
   const stats = useMemo(() => {

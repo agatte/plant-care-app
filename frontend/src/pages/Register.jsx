@@ -32,7 +32,6 @@ const Register = () => {
 
   const allPasswordRequirementsMet = Object.values(passwordRequirements).every(Boolean);
   const metCount = Object.values(passwordRequirements).filter(Boolean).length;
-  const strengthPercent = (metCount / 5) * 100;
   const strengthColor = metCount <= 2 ? 'bg-red-500' : metCount <= 4 ? 'bg-amber-500' : 'bg-emerald-500';
 
   const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);

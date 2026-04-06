@@ -43,6 +43,13 @@ vi.mock('../config/database.js', () => {
         delete: vi.fn(),
         count: vi.fn(),
       },
+      refreshToken: {
+        findUnique: vi.fn(),
+        create: vi.fn(),
+        delete: vi.fn(),
+        deleteMany: vi.fn(),
+      },
+      $queryRaw: vi.fn().mockResolvedValue([{ '?column?': 1 }]),
       $transaction: vi.fn((fn) => fn({
         wateringLog: {
           findFirst: vi.fn(),

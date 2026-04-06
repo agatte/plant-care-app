@@ -25,6 +25,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   // Restore default mock return values after clearAllMocks resets them
   sendVerificationEmail.mockResolvedValue({ success: true });
+  // Mock refresh token creation for login/register
+  prisma.refreshToken.create.mockResolvedValue({ id: 'rt-1', token: 'refresh-token' });
 });
 
 // ─── Registration ───────────────────────────────────────────────
@@ -313,5 +315,94 @@ describe('PUT /api/auth/profile', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.user.name).toBe('New Name');
+  });
+});
+
+// ─── Token Refresh ─────────────────────────────────────────────
+
+describe('POST /api/auth/refresh', () => {
+  it('returns new access token with valid refresh token', async () => {
+    const storedToken = {
+      id: 'rt-1',
+      token: 'valid-refresh-token',
+      userId: 'user-1',
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    };
+    prisma.refreshToken.findUnique.mockResolvedValue(storedToken);
+    prisma.refreshToken.delete.mockResolvedValue(storedToken);
+    prisma.refreshToken.create.mockResolvedValue({ id: 'rt-2', token: 'new-refresh-token' });
+
+    const res = await request(app)
+      .post('/api/auth/refresh')
+      .set('Cookie', 'refreshToken=valid-refresh-token');
+
+    expect(res.status).toBe(200);
+    expect(res.body.token).toBeDefined();
+    expect(prisma.refreshToken.delete).toHaveBeenCalledWith({ where: { id: 'rt-1' } });
+    expect(prisma.refreshToken.create).toHaveBeenCalled();
+  });
+
+  it('rejects when no refresh token cookie', async () => {
+    const res = await request(app)
+      .post('/api/auth/refresh');
+
+    expect(res.status).toBe(401);
+    expect(res.body.error).toMatch(/no refresh token/i);
+  });
+
+  it('rejects expired refresh token', async () => {
+    const storedToken = {
+      id: 'rt-1',
+      token: 'expired-token',
+      userId: 'user-1',
+      expiresAt: new Date(Date.now() - 1000), // expired
+    };
+    prisma.refreshToken.findUnique.mockResolvedValue(storedToken);
+    prisma.refreshToken.delete.mockResolvedValue(storedToken);
+
+    const res = await request(app)
+      .post('/api/auth/refresh')
+      .set('Cookie', 'refreshToken=expired-token');
+
+    expect(res.status).toBe(401);
+    expect(prisma.refreshToken.delete).toHaveBeenCalled();
+  });
+
+  it('rejects unknown refresh token', async () => {
+    prisma.refreshToken.findUnique.mockResolvedValue(null);
+
+    const res = await request(app)
+      .post('/api/auth/refresh')
+      .set('Cookie', 'refreshToken=unknown-token');
+
+    expect(res.status).toBe(401);
+  });
+});
+
+// ─── Logout ────────────────────────────────────────────────────
+
+describe('POST /api/auth/logout', () => {
+  it('clears refresh token from DB and cookie', async () => {
+    prisma.user.findUnique.mockResolvedValue(mockUser);
+    prisma.refreshToken.deleteMany.mockResolvedValue({ count: 1 });
+
+    const res = await request(app)
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${authToken()}`)
+      .set('Cookie', 'refreshToken=some-token');
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/logged out/i);
+    expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({ where: { token: 'some-token' } });
+  });
+
+  it('succeeds even without refresh token cookie', async () => {
+    prisma.user.findUnique.mockResolvedValue(mockUser);
+
+    const res = await request(app)
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${authToken()}`);
+
+    expect(res.status).toBe(200);
   });
 });

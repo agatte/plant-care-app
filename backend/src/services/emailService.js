@@ -1,12 +1,12 @@
 import { BrevoClient } from '@getbrevo/brevo';
 import dotenv from 'dotenv';
+import { logger } from '../utils/logger.js';
 
 dotenv.config();
 
 if (!process.env.BREVO_API_KEY) {
-  console.warn(
-    'WARNING: BREVO_API_KEY not set. ' +
-    'Email sending will fail. See backend/.env.example for setup instructions.'
+  logger.warn(
+    'BREVO_API_KEY not set — email sending will fail. See backend/.env.example for setup instructions.'
   );
 }
 
@@ -134,10 +134,10 @@ export const sendVerificationEmail = async (email, name, verificationToken) => {
       `,
     });
 
-    console.log('Verification email sent:', data.messageId);
+    logger.info('Verification email sent', { messageId: data.messageId });
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send verification email:', error);
+    logger.error('Failed to send verification email', { error: error.message });
     return { success: false, error: error.message };
   }
 };
@@ -224,7 +224,7 @@ export const sendPasswordResetEmail = async (email, name, resetToken) => {
 
     return { success: true, data };
   } catch (error) {
-    console.error('Failed to send password reset email:', error);
+    logger.error('Failed to send password reset email', { error: error.message });
     return { success: false, error: error.message };
   }
 };
