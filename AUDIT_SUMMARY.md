@@ -192,7 +192,7 @@ These are features that differentiate top plant care apps and could set this app
 | Context Providers | 2 (Auth, Theme) |
 | Backend Services | 3 (AI, Email, Weather) |
 | Supported Plant Types | 11 |
-| Quiz Plant Database | 50 plants |
+| Quiz Plant Database | 41 plants |
 | Watering Factors | 7 (type, pot, location, light, season, temp, humidity) |
 | AI Features | 3 (Health Analysis, Watering Schedule, Recommendation Blurbs) |
 | Achievement Types | 5 |

@@ -9,7 +9,8 @@
  *   spaceType: 'desk' | 'shelf' | 'floor_small' | 'floor_large' | 'hanging'
  *   goals: 'air_purification' | 'dramatic_look' | 'stress_relief' | 'better_sleep' | 'focus_productivity' | 'fragrance'
  *   category: 'houseplant' | 'succulent' | 'herb' | 'specialty'
- *   imageUrl: Unsplash photo URL for the plant thumbnail
+ *   popularity: 3=iconic (household name), 2=common (plant-lover known), 1=niche
+ *   imageUrl: Wikimedia Commons photo URL for the plant thumbnail (fetched via backend/scripts/fetchWikipediaImages.js)
  *   addPlantType: maps to COMMON_PLANTS in AddPlant.jsx, or 'Other' for unlisted types
  */
 

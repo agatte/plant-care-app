@@ -287,7 +287,7 @@ plant-care-app/
 │   │   ├── utils/
 │   │   │   └── emailTemplates.js      # HTML email templates
 │   │   ├── data/
-│   │   │   └── recommendationPlants.js # 50-plant database for quiz recommendations
+│   │   │   └── recommendationPlants.js # 41-plant database for quiz recommendations
 │   │   └── server.js                  # Express app entry (port 5000)
 │   ├── package.json
 │   └── .env
