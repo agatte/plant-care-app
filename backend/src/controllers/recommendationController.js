@@ -131,6 +131,10 @@ function scorePlant(plant, quizAnswers) {
     // difficulty 1: 0 pts — easy plants don't get a bonus for experts
   }
 
+  // Popularity boost (5-15 pts): iconic plants (3) beat common plants (2) on ties.
+  // This is the decisive signal that floats household-name plants to the top of the list.
+  score += (plant.popularity || 2) * 5;
+
   return score;
 }
 
@@ -286,8 +290,14 @@ export const getRecommendations = async (req, res) => {
       score: scorePlant(plant, quizAnswers),
     }));
 
-    // Sort by score descending, then by difficulty ascending as tiebreaker
-    scored.sort((a, b) => b.score - a.score || a.difficulty - b.difficulty);
+    // Sort by score descending, then by popularity descending (iconic > common),
+    // then by difficulty ascending as final tiebreaker.
+    scored.sort(
+      (a, b) =>
+        b.score - a.score ||
+        (b.popularity || 2) - (a.popularity || 2) ||
+        a.difficulty - b.difficulty
+    );
 
     // Cap herbs at 1 in results to avoid all-herb recommendations
     let herbCount = 0;
@@ -320,7 +330,11 @@ export const getRecommendations = async (req, res) => {
         .sort((a, b) => {
           // Prefer plants with at least one matching goal
           if (a.hasGoalMatch !== b.hasGoalMatch) return b.hasGoalMatch - a.hasGoalMatch;
-          return b.score - a.score || a.difficulty - b.difficulty;
+          return (
+            b.score - a.score ||
+            (b.popularity || 2) - (a.popularity || 2) ||
+            a.difficulty - b.difficulty
+          );
         });
 
       // Add plants not already in topPlants
