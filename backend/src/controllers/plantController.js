@@ -6,7 +6,9 @@ import { logger } from '../utils/logger.js';
 
 const MAX_HEALTH_CHECKS_PER_DAY = 5;
 const MAX_GROWTH_PHOTOS_PER_PLANT = 50;
-const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+// Anthropic's vision API rejects base64 images > 5 MB. Base64 inflates raw bytes by 4/3,
+// so the raw upload cap must be 3.75 MB to ensure the encoded payload fits.
+const MAX_IMAGE_SIZE_BYTES = 3.75 * 1024 * 1024;
 const MAX_GROWTH_NOTE_LENGTH = 500;
 
 export const getAllPlants = async (req, res) => {
@@ -540,7 +542,7 @@ export const analyzeHealth = async (req, res) => {
       return res.status(400).json({ error: 'Invalid image type. Supported formats: JPEG, PNG, WebP' });
     }
     if (image.size > MAX_IMAGE_SIZE_BYTES) {
-      return res.status(400).json({ error: 'Image too large. Maximum size is 5MB' });
+      return res.status(400).json({ error: 'Image too large. Maximum size is 3.75MB' });
     }
 
     // Convert image to base64 for Claude API
