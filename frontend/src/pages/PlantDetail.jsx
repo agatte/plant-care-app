@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, MapPin, Sun, Calendar, Droplets, Camera, Trash2, Edit, X, Lightbulb, BarChart, Leaf, AlertTriangle, CheckCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import api from '../utils/api';
 import { plantCareTips } from '../utils/plantCareTips';
+import { resizeImage } from '../utils/resizeImage';
 import PlantStatistics from '../components/PlantStatistics';
 import GrowthTimeline from '../components/GrowthTimeline';
 import LightMeter from '../components/LightMeter';
@@ -210,8 +211,16 @@ const PlantDetail = () => {
     setError('');
     setHealthAnalysisResult(null);
     try {
+      let upload;
+      try {
+        upload = await resizeImage(file);
+      } catch (resizeErr) {
+        console.error('Image resize failed:', resizeErr);
+        setError('Could not process image. Try a different photo.');
+        return;
+      }
       const formData = new FormData();
-      formData.append('image', file);
+      formData.append('image', upload, 'plant.jpg');
       const response = await api.post(`/plants/${id}/analyze`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
       setHealthAnalysisResult(response.data.healthCheck);
       setShowHealthAnalysis(true);
