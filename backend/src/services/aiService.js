@@ -72,8 +72,8 @@ Be specific and practical in your recommendations. Tailor advice to the plant ty
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      logger.error('Anthropic API error', { status: response.status, errorData });
       const apiMessage = errorData?.error?.message || response.statusText || 'unknown error';
+      logger.error(`Anthropic API error: status=${response.status} model=${model} mediaType=${mediaType} message=${apiMessage} body=${JSON.stringify(errorData)}`);
       throw new Error(`API request failed: ${response.status} ${apiMessage}`);
     }
 
@@ -96,7 +96,7 @@ Be specific and practical in your recommendations. Tailor advice to the plant ty
       recommendations: analysis.recommendations || [],
     };
   } catch (error) {
-    logger.error('Plant health analysis error', { error: error.message, stack: error.stack });
+    logger.error(`Plant health analysis error: ${error.message} | stack: ${error.stack}`);
     throw new Error('Failed to analyze plant health');
   }
 };
