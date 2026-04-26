@@ -560,6 +560,7 @@ export const analyzeHealth = async (req, res) => {
       type: plant.type,
       lightLevel: plant.lightLevel,
       wateringFrequency: plant.wateringFrequency,
+      mediaType: image.mimetype,
       healthHistory: recentHealthChecks.map(hc => ({
         status: hc.status,
         issues: hc.issues,

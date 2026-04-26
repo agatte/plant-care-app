@@ -12,7 +12,7 @@ export const analyzePlantHealth = async (imageBase64, plantContext = {}) => {
   try {
     const model = process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5-20251001';
 
-    const { name, type, lightLevel, wateringFrequency } = plantContext;
+    const { name, type, lightLevel, wateringFrequency, mediaType = 'image/jpeg' } = plantContext;
     const contextLine = type
       ? `This is a ${type}${name ? ` named "${name}"` : ''}. It receives ${lightLevel || 'unknown'} light and is watered every ${wateringFrequency || 'unknown'} days.\n\n`
       : '';
@@ -40,7 +40,7 @@ export const analyzePlantHealth = async (imageBase64, plantContext = {}) => {
                 type: 'image',
                 source: {
                   type: 'base64',
-                  media_type: 'image/jpeg',
+                  media_type: mediaType,
                   data: imageBase64,
                 },
               },
@@ -73,7 +73,8 @@ Be specific and practical in your recommendations. Tailor advice to the plant ty
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       logger.error('Anthropic API error', { status: response.status, errorData });
-      throw new Error(`API request failed: ${response.statusText}`);
+      const apiMessage = errorData?.error?.message || response.statusText || 'unknown error';
+      throw new Error(`API request failed: ${response.status} ${apiMessage}`);
     }
 
     const data = await response.json();
@@ -95,7 +96,7 @@ Be specific and practical in your recommendations. Tailor advice to the plant ty
       recommendations: analysis.recommendations || [],
     };
   } catch (error) {
-    logger.error('Plant health analysis error', { error: error.message });
+    logger.error('Plant health analysis error', { error: error.message, stack: error.stack });
     throw new Error('Failed to analyze plant health');
   }
 };
