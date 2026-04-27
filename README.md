@@ -233,7 +233,8 @@ Vercel auto-deploys on push to `main`. Connected to the GitHub repo with root di
 - `DELETE /:id` - Delete plant
 - `POST /:id/water` - Log watering
 - `DELETE /:id/watering/:logId` - Delete watering log entry
-- `POST /:id/analyze` - AI health analysis
+- `POST /:id/analyze` - AI health analysis (response may include `suggestedWateringFrequencyDays`)
+- `POST /:id/apply-watering-suggestion` - Apply an AI-suggested base watering frequency
 
 ### Recommendations (`/api/recommendations/`)
 - `POST /recommend` - Get personalized plant recommendations from quiz answers
@@ -368,6 +369,8 @@ plant-care-app/
    - Overall health status (Healthy / Needs Attention / Critical)
    - Specific issues detected
    - Actionable recommendations
+   - Optional watering-frequency suggestion when there's clear evidence of over/underwatering — one-click "Apply this schedule" sets the new base while weather and light still adjust on top
+5. Click any past check in the "Recent Health Checks" section to open a detail modal with the full photo, all issues, and all recommendations
 
 ### Notifications
 1. Enable push notifications from the dashboard settings
