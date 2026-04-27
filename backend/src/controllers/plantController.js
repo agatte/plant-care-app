@@ -594,6 +594,7 @@ export const analyzeHealth = async (req, res) => {
         status: analysis.status,
         issues: analysis.issues,
         recommendations: analysis.recommendations,
+        suggestedWateringFrequencyDays: analysis.suggestedWateringFrequencyDays,
       },
     });
 
@@ -604,6 +605,84 @@ export const analyzeHealth = async (req, res) => {
   } catch (error) {
     logger.error('Analyze health error', { error: error.message });
     res.status(500).json({ error: 'Failed to analyze plant health' });
+  }
+};
+
+// Apply an AI-suggested watering frequency: sets baseWateringFrequency to the suggestion
+// and recomputes wateringFrequency with current weather still adjusting on top.
+export const applyWateringSuggestion = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { suggestedFrequency } = req.body;
+
+    if (!Number.isInteger(suggestedFrequency) || suggestedFrequency < 1 || suggestedFrequency > 90) {
+      return res.status(400).json({ error: 'suggestedFrequency must be an integer between 1 and 90' });
+    }
+
+    // Verify ownership
+    const plant = await prisma.plant.findFirst({
+      where: { id, userId: req.user.id },
+    });
+
+    if (!plant) {
+      return res.status(404).json({ error: 'Plant not found' });
+    }
+
+    // No-op if already applied
+    if (plant.baseWateringFrequency === suggestedFrequency) {
+      return res.json({ unchanged: true, plant });
+    }
+
+    // Fetch weather (non-fatal)
+    let weather = null;
+    try {
+      weather = await getCurrentWeather(req.user.location);
+    } catch (weatherError) {
+      logger.error('Weather fetch error (non-fatal)', { error: weatherError.message });
+    }
+
+    const schedule = calculateWateringSchedule(
+      plant.type,
+      plant.potSize,
+      plant.location,
+      plant.lightLevel,
+      weather?.temperature || null,
+      weather?.humidity || null,
+      suggestedFrequency,
+    );
+
+    // Recompute next watering date from last log (or today if none)
+    const lastLog = await prisma.wateringLog.findFirst({
+      where: { plantId: id },
+      orderBy: { wateredAt: 'desc' },
+    });
+    const baseDate = lastLog ? new Date(lastLog.wateredAt) : new Date();
+    const nextWateringDate = new Date(baseDate);
+    nextWateringDate.setDate(nextWateringDate.getDate() + schedule.frequency);
+
+    const updatedPlant = await prisma.plant.update({
+      where: { id },
+      data: {
+        baseWateringFrequency: schedule.baseFrequency,
+        wateringFrequency: schedule.frequency,
+        nextWateringDate,
+      },
+    });
+
+    res.json({
+      message: 'Watering schedule updated',
+      plant: updatedPlant,
+      weatherAdjustment: weather ? {
+        baseFrequency: schedule.baseFrequency,
+        adjustedFrequency: schedule.frequency,
+        temperature: weather.temperature,
+        humidity: weather.humidity,
+        multiplier: schedule.multiplier,
+      } : null,
+    });
+  } catch (error) {
+    logger.error('Apply watering suggestion error', { error: error.message });
+    res.status(500).json({ error: 'Failed to apply watering suggestion' });
   }
 };
 

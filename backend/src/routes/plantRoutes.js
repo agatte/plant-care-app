@@ -7,6 +7,7 @@ import {
   deletePlant,
   waterPlant,
   analyzeHealth,
+  applyWateringSuggestion,
   deleteWateringLog,
   updatePlantPhoto,
   addGrowthPhoto,
@@ -419,6 +420,43 @@ router.delete('/:id/watering/:logId', deleteWateringLog);
  *               $ref: '#/components/schemas/Error'
  */
 router.post('/:id/analyze', analyzeHealth);
+/**
+ * @openapi
+ * /api/plants/{id}/apply-watering-suggestion:
+ *   post:
+ *     summary: Apply an AI-recommended base watering frequency from a health check
+ *     tags: [Plants]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Plant ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - suggestedFrequency
+ *             properties:
+ *               suggestedFrequency:
+ *                 type: integer
+ *                 minimum: 1
+ *                 maximum: 90
+ *     responses:
+ *       200:
+ *         description: Watering schedule updated (or unchanged if already at this base)
+ *       400:
+ *         description: Invalid suggestedFrequency
+ *       404:
+ *         description: Plant not found
+ */
+router.post('/:id/apply-watering-suggestion', applyWateringSuggestion);
 /**
  * @openapi
  * /api/plants/{id}/growth-photos:

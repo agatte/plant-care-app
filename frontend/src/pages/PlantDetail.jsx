@@ -4,9 +4,12 @@ import { ArrowLeft, MapPin, Sun, Calendar, Droplets, Camera, Trash2, Edit, X, Li
 import api from '../utils/api';
 import { plantCareTips } from '../utils/plantCareTips';
 import { resizeImage } from '../utils/resizeImage';
+import { healthBadgeClass, formatDate } from '../utils/plantHelpers';
 import PlantStatistics from '../components/PlantStatistics';
 import GrowthTimeline from '../components/GrowthTimeline';
 import LightMeter from '../components/LightMeter';
+import HealthCheckDetailModal from '../components/HealthCheckDetailModal';
+import ApplyWateringSuggestion from '../components/ApplyWateringSuggestion';
 import lightMeterService from '../utils/lightMeterService';
 
 // ─── Circular watering progress ring ─────────────────────────────────────────
@@ -94,16 +97,6 @@ const MetaPill = ({ icon: Icon, children }) => (
   </div>
 );
 
-// ─── Health status colors ─────────────────────────────────────────────────────
-const healthBadgeClass = (status) => {
-  switch (status) {
-    case 'Healthy':   return 'bg-emerald-100/90 text-emerald-800 border-emerald-300 dark:bg-emerald-900/60 dark:text-emerald-300 dark:border-emerald-700';
-    case 'Needs Attention': return 'bg-amber-100/90 text-amber-800 border-amber-300 dark:bg-amber-900/60 dark:text-amber-300 dark:border-amber-700';
-    case 'Critical':  return 'bg-red-100/90 text-red-800 border-red-300 dark:bg-red-900/60 dark:text-red-300 dark:border-red-700';
-    default:          return 'bg-gray-100/90 text-gray-800 border-gray-300 dark:bg-gray-700/60 dark:text-gray-300 dark:border-gray-600';
-  }
-};
-
 // ─── Collapsible care tip section ─────────────────────────────────────────────
 const CareTipSection = ({ icon: Icon, iconColor, bgColor, borderColor, title, children }) => {
   const [open, setOpen] = useState(false);
@@ -142,6 +135,7 @@ const PlantDetail = () => {
   const [showLightMeter, setShowLightMeter] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [lightMeasurements, setLightMeasurements] = useState(null);
+  const [detailCheck, setDetailCheck] = useState(null);
   const hasCameraSupport = lightMeterService.isCameraSupported();
   const fileInputRef = useRef(null);
   const healthImageInputRef = useRef(null);
@@ -255,9 +249,6 @@ const PlantDetail = () => {
     }
   };
 
-  const formatDate = (dateString) =>
-    new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-
   const getDaysUntilWatering = (nextWateringDate) =>
     Math.ceil((new Date(nextWateringDate) - new Date()) / (1000 * 60 * 60 * 24));
 
@@ -340,6 +331,7 @@ const PlantDetail = () => {
                   </ul>
                 </div>
               )}
+              <ApplyWateringSuggestion healthCheck={healthAnalysisResult} plant={plant} onApplied={fetchPlant} />
               <button onClick={() => setShowHealthAnalysis(false)} className="btn-primary w-full">Close</button>
             </div>
           </div>
@@ -745,8 +737,14 @@ const PlantDetail = () => {
           <div className="card">
             <SectionHeading icon={BarChart} title="Recent Health Checks" />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {plant.healthChecks.slice(0, 3).map((check, index) => (
-                <div key={index} className="p-4 bg-stone-50 dark:bg-gray-700/50 rounded-organic-sm border border-border-light dark:border-border-dark">
+              {plant.healthChecks.slice(0, 3).map((check) => (
+                <button
+                  key={check.id}
+                  type="button"
+                  onClick={() => setDetailCheck(check)}
+                  className="text-left p-4 bg-stone-50 dark:bg-gray-700/50 rounded-organic-sm border border-border-light dark:border-border-dark hover:border-primary-400 hover:shadow-natural-md focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all"
+                  aria-label={`View full details of ${check.status} check from ${formatDate(check.analyzedAt)}`}
+                >
                   <div className="flex items-center justify-between mb-3">
                     <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${healthBadgeClass(check.status)}`}>
                       {check.status}
@@ -761,13 +759,32 @@ const PlantDetail = () => {
                           {issue}
                         </li>
                       ))}
-                      {check.issues.length > 2 && <li className="text-stone-400 dark:text-gray-500 pl-2.5">+{check.issues.length - 2} more</li>}
+                      {check.issues.length > 2 && (
+                        <li className="text-primary-600 dark:text-primary-400 pl-2.5 font-medium">
+                          +{check.issues.length - 2} more — view all
+                        </li>
+                      )}
                     </ul>
                   )}
-                </div>
+                  {(!check.issues || check.issues.length === 0) && check.recommendations?.length > 0 && (
+                    <p className="text-xs text-primary-600 dark:text-primary-400 font-medium">
+                      View recommendations
+                    </p>
+                  )}
+                </button>
               ))}
             </div>
           </div>
+        )}
+
+        {detailCheck && (
+          <HealthCheckDetailModal
+            healthCheck={detailCheck}
+            plant={plant}
+            isLatest={detailCheck.id === plant.healthChecks[0]?.id}
+            onClose={() => setDetailCheck(null)}
+            onApplied={fetchPlant}
+          />
         )}
 
       </div>

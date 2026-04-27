@@ -50,7 +50,8 @@ export const analyzePlantHealth = async (imageBase64, plantContext = {}) => {
 {
   "status": "Healthy" | "Needs Attention" | "Critical",
   "issues": ["array of specific issues found"],
-  "recommendations": ["array of actionable recommendations"]
+  "recommendations": ["array of actionable recommendations"],
+  "suggestedWateringFrequencyDays": null | integer
 }
 
 Look for:
@@ -61,6 +62,8 @@ Look for:
 - Signs of underwatering (dry, crispy leaves)
 - Nutrient deficiencies
 - General plant vigor
+
+Only set suggestedWateringFrequencyDays when there is clear visual evidence of overwatering (yellow leaves, soft/mushy stems, mold, root rot signs) or underwatering (crispy edges, drooping, dry/cracked soil). Otherwise return null. Value must be an integer between 1 and 90 representing the recommended base interval in days; weather and light multipliers will still be applied on top by the app.
 
 Be specific and practical in your recommendations. Tailor advice to the plant type if known. If the plant looks healthy, say so. Return ONLY the JSON object, no additional text.`,
               },
@@ -90,10 +93,17 @@ Be specific and practical in your recommendations. Tailor advice to the plant ty
     const cleanedText = analysisText.replace(/```json\n?|\n?```/g, '');
     const analysis = JSON.parse(cleanedText);
 
+    const rawSuggested = analysis.suggestedWateringFrequencyDays;
+    const suggestedWateringFrequencyDays =
+      Number.isInteger(rawSuggested) && rawSuggested >= 1 && rawSuggested <= 90
+        ? rawSuggested
+        : null;
+
     return {
       status: analysis.status,
       issues: analysis.issues || [],
       recommendations: analysis.recommendations || [],
+      suggestedWateringFrequencyDays,
     };
   } catch (error) {
     logger.error(`Plant health analysis error: ${error.message} | stack: ${error.stack}`);
@@ -101,7 +111,7 @@ Be specific and practical in your recommendations. Tailor advice to the plant ty
   }
 };
 
-export const calculateWateringSchedule = (plantType, potSize, location, lightLevel, temperature = null, humidity = null) => {
+export const calculateWateringSchedule = (plantType, potSize, location, lightLevel, temperature = null, humidity = null, baseOverride = null) => {
   // Base watering frequencies (in days) for common plants
   const plantWateringGuide = {
     pothos: { base: 7, seasonal: { winter: 10, summer: 5 } },
@@ -118,47 +128,56 @@ export const calculateWateringSchedule = (plantType, potSize, location, lightLev
     default: { base: 7, seasonal: { winter: 10, summer: 5 } },
   };
 
-  // Get plant-specific watering frequency or use default
-  const plantKey = plantType.toLowerCase();
-  const plantData = plantWateringGuide[plantKey] || plantWateringGuide.default;
+  const useOverride = Number.isInteger(baseOverride) && baseOverride >= 1 && baseOverride <= 90;
+  let frequency;
 
-  // Determine current season (Northern Hemisphere)
-  const month = new Date().getMonth();
-  let season;
-  if (month >= 2 && month <= 4) season = 'spring';
-  else if (month >= 5 && month <= 8) season = 'summer';
-  else if (month >= 9 && month <= 10) season = 'fall';
-  else season = 'winter';
-  
-  // Spring and fall use the base frequency; summer and winter use seasonal overrides
-  let frequency = (season === 'spring' || season === 'fall')
-    ? plantData.base
-    : plantData.seasonal[season];
+  if (useOverride) {
+    // AI saw the actual plant — its suggestion already accounts for pot size and light.
+    // Use the suggestion as-is for the base; only weather will layer on top.
+    frequency = baseOverride;
+  } else {
+    // Get plant-specific watering frequency or use default
+    const plantKey = plantType.toLowerCase();
+    const plantData = plantWateringGuide[plantKey] || plantWateringGuide.default;
 
-  // Adjust for pot size
-  const potSizeMultiplier = {
-    small: 0.8,  // Smaller pots dry faster
-    medium: 1.0,
-    large: 1.2,  // Larger pots retain moisture longer
-  };
+    // Determine current season (Northern Hemisphere)
+    const month = new Date().getMonth();
+    let season;
+    if (month >= 2 && month <= 4) season = 'spring';
+    else if (month >= 5 && month <= 8) season = 'summer';
+    else if (month >= 9 && month <= 10) season = 'fall';
+    else season = 'winter';
 
-  const potKey = potSize.toLowerCase().includes('small') ? 'small' :
-                 potSize.toLowerCase().includes('large') ? 'large' : 'medium';
-  frequency *= potSizeMultiplier[potKey];
+    // Spring and fall use the base frequency; summer and winter use seasonal overrides
+    frequency = (season === 'spring' || season === 'fall')
+      ? plantData.base
+      : plantData.seasonal[season];
 
-  // Adjust for light level
-  const lightMultiplier = {
-    'direct sunlight': 0.8,      // More light = faster drying
-    'bright indirect': 1.0,
-    'medium light': 1.2,
-    'low light': 1.4,            // Less light = slower drying
-  };
+    // Adjust for pot size
+    const potSizeMultiplier = {
+      small: 0.8,  // Smaller pots dry faster
+      medium: 1.0,
+      large: 1.2,  // Larger pots retain moisture longer
+    };
 
-  const lightKey = lightLevel.toLowerCase();
-  for (const [key, multiplier] of Object.entries(lightMultiplier)) {
-    if (lightKey.includes(key.replace(' ', ''))) {
-      frequency *= multiplier;
-      break;
+    const potKey = potSize.toLowerCase().includes('small') ? 'small' :
+                   potSize.toLowerCase().includes('large') ? 'large' : 'medium';
+    frequency *= potSizeMultiplier[potKey];
+
+    // Adjust for light level
+    const lightMultiplier = {
+      'direct sunlight': 0.8,      // More light = faster drying
+      'bright indirect': 1.0,
+      'medium light': 1.2,
+      'low light': 1.4,            // Less light = slower drying
+    };
+
+    const lightKey = lightLevel.toLowerCase();
+    for (const [key, multiplier] of Object.entries(lightMultiplier)) {
+      if (lightKey.includes(key.replace(' ', ''))) {
+        frequency *= multiplier;
+        break;
+      }
     }
   }
 

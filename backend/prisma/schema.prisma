@@ -71,15 +71,16 @@ model WateringLog {
 }
 
 model HealthCheck {
-  id              String   @id @default(uuid())
-  plantId         String
-  imageUrl        String?
-  status          String   // Healthy, Needs Attention, Critical
-  issues          String[] // Array of issues found
-  recommendations String[] // Array of recommendations
-  analyzedAt      DateTime @default(now())
-  createdAt       DateTime @default(now())
-  plant           Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  id                              String   @id @default(uuid())
+  plantId                         String
+  imageUrl                        String?
+  status                          String   // Healthy, Needs Attention, Critical
+  issues                          String[] // Array of issues found
+  recommendations                 String[] // Array of recommendations
+  suggestedWateringFrequencyDays  Int?     // AI-suggested base frequency, null when no clear evidence
+  analyzedAt                      DateTime @default(now())
+  createdAt                       DateTime @default(now())
+  plant                           Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
 
   @@index([plantId])
   @@map("health_checks")
