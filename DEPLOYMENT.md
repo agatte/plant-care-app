@@ -27,7 +27,7 @@ This guide covers the current production deployment of the Plant Care Dashboard.
 │                                                                 │
 │   External Services:                                            │
 │   • Cloudinary (image storage)                                  │
-│   • Anthropic Claude (AI health analysis)                       │
+│   • OpenAI (photo analysis and quiz explanations)               │
 │   • OpenWeatherMap (weather data)                               │
 │   • Brevo (email delivery)                                      │
 │   • Web Push (browser notifications)                            │
@@ -51,7 +51,7 @@ This guide covers the current production deployment of the Plant Care Dashboard.
   - [Railway](https://railway.app/) (Backend + Database)
   - [Vercel](https://vercel.com/) (Frontend)
   - [Cloudinary](https://cloudinary.com/) (Image storage)
-- Optional integrations use Cloudinary, Anthropic, OpenWeatherMap and Brevo.
+- Optional integrations use Cloudinary, OpenAI, OpenWeatherMap and Brevo.
 
 ## Step 1: Database Setup (Railway PostgreSQL)
 
@@ -108,8 +108,8 @@ For a new installation, configure the service as above and add environment varia
    CLOUDINARY_CLOUD_NAME=<your-value>
    CLOUDINARY_API_KEY=<your-value>
    CLOUDINARY_API_SECRET=<your-value>
-   ANTHROPIC_API_KEY=<your-value>
-   ANTHROPIC_MODEL=claude-haiku-4-5-20251001
+   OPENAI_API_KEY=
+   OPENAI_MODEL=gpt-6.1-terra
    OPENWEATHER_API_KEY=<your-value>
    BREVO_API_KEY=<your-value>
    VAPID_PUBLIC_KEY=<your-value>
@@ -204,14 +204,14 @@ git remote set-url origin git@github.com:agatte/plant-care-app.git
 
 ## Cost
 
-All services have free/hobby tiers:
+Keep `OPENAI_API_KEY` in the backend secret settings only. Leave it empty until API costs and data sharing are approved. The default model supports image inputs and structured outputs. A replacement must also support low reasoning effort on the Responses API. Verify both features with synthetic data before using real photos. A ChatGPT subscription has [separate billing](https://help.openai.com/en/articles/8156019).
 
 | Service | Plan | Limit |
 |---------|------|-------|
 | Railway | Hobby ($5/mo credit) | 500 hours, 512MB RAM |
 | Vercel | Hobby (free) | Unlimited deploys, 100GB bandwidth |
 | Cloudinary | Free | 25GB storage, 25GB bandwidth |
-| Anthropic | Pay per use | ~$0.001 per health analysis |
+| OpenAI | Optional, pay per use | [Model and token pricing](https://openai.com/api/pricing/) varies with the image, context and response |
 | OpenWeatherMap | Free | 1,000 calls/day |
 | Brevo | Account dependent | Check the sending account |
 

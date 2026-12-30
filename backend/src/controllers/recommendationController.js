@@ -1,4 +1,4 @@
-import { requestClaudeJson } from '../services/aiService.js';
+import { analysisConfigured, explainMatches } from '../services/aiService.js';
 import dotenv from 'dotenv';
 import recommendationPlants from '../data/recommendationPlants.js';
 import { logger } from '../utils/logger.js';
@@ -149,40 +149,11 @@ function scorePlant(plant, quizAnswers) {
  */
 async function generateAiBlurbs(plants, quizAnswers) {
   try {
-    if (!process.env.ANTHROPIC_API_KEY) return {};
-    const { experience, petsKids, maintenance, light, space, goals } = quizAnswers;
-
-    const petsContext =
-      petsKids === 'none'
-        ? 'No pets or children to worry about.'
-        : petsKids === 'children'
-          ? 'Has small children — only child-safe plants were recommended.'
-          : petsKids === 'pets_and_children'
-            ? 'Has both pets and small children — only pet-safe and child-safe plants were recommended.'
-            : 'Has pets — only pet-safe plants were recommended.';
-
-    const plantList = plants
-      .map((p, i) => `${i + 1}. ${p.name} (${p.scientificName}) — ${p.description}`)
-      .join('\n');
-
-    const prompt = `You are a friendly, knowledgeable plant expert helping someone find their perfect houseplant.
-
-User profile:
-- Experience: ${experience}
-- Maintenance preference: ${maintenance}
-- Available light: ${light}
-- Space: ${space}
-- Goals: ${(goals || []).join(', ')}
-- ${petsContext}
-
-For each of the following recommended plants, write a short personalized blurb (2-3 sentences) explaining why this specific plant is a great fit for THIS specific user. Reference their actual preferences. Be warm, encouraging, and specific — not generic.
-
-Plants:
-${plantList}
-
-Return ONLY a JSON array with no other text: [{"name": "Plant Name", "blurb": "Your personalized blurb here"}, ...]`;
-
-    const items = await requestClaudeJson(prompt);
+    if (!analysisConfigured() || !plants.length) return {};
+    const items = await explainMatches({
+      preferences: quizAnswers,
+      plants: plants.map(({ name, scientificName, description }) => ({ name, scientificName, description })),
+    });
     const blurbMap = Object.create(null);
     if (!Array.isArray(items)) return {};
     for (const item of items) {
@@ -192,7 +163,7 @@ Return ONLY a JSON array with no other text: [{"name": "Plant Name", "blurb": "Y
     }
     return blurbMap;
   } catch (error) {
-    logger.warn('Quiz using catalog guidance because Claude is unavailable');
+    logger.warn('Quiz using catalog guidance because OpenAI is unavailable');
     return {};
   }
 }

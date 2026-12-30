@@ -492,11 +492,11 @@ const PlantView = ({ id }) => {
             {/* Health Analysis */}
             <div className="card">
               <SectionHeading icon={CheckCircle} title="Health Check" iconColor="text-emerald-600 dark:text-emerald-400" />
-              {plant.healthAnalysisAvailable === false ? (
-                <p className="text-sm text-stone-600 dark:text-gray-300">Photo analysis is unavailable. Claude and photo storage must both be configured. Soil checks still work.</p>
+              {!plant.healthAnalysisAvailable ? (
+                <p className="text-sm text-stone-600 dark:text-gray-300">Photo analysis is unavailable. It needs OpenAI and photo storage. You can still log soil readings.</p>
               ) : (
                 <>
-                <p className="text-sm text-stone-600 dark:text-gray-300 mb-3">Sends a photo, plant type, pot, light and mix settings, recent care details and past health results to Claude. Saves the photo with the result.</p>
+                <p className="text-sm text-stone-600 dark:text-gray-300 mb-3">OpenAI analyzes your photo using the plant type, pot, lighting, soil mix, recent care and past health results. Plant Care saves the photo with the report.</p>
               <input aria-label="Health check photo" type="file" ref={healthImageInputRef} onChange={handleHealthAnalysis} accept="image/*" className="hidden" />
               <button
                 onClick={() => healthImageInputRef.current?.click()}

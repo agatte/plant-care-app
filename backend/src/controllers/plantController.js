@@ -1,6 +1,6 @@
 import prisma from '../config/database.js';
 import cloudinary from '../config/cloudinary.js';
-import { analyzePlantHealth } from '../services/aiService.js';
+import { analysisConfigured, analyzePlantHealth } from '../services/aiService.js';
 import { careInputs, careSchedule, dayDistance, dayStamp, gardenDay, hasGrowLight, isOutdoors, latestReading, scheduleFields } from '../services/careSchedule.js';
 import { presentList, saveCare, weatherFor } from '../services/plantCare.js';
 import { photoError, photoStorageReady, uploadPhoto } from '../services/photoService.js';
@@ -28,8 +28,7 @@ function eventDate(value, now) {
 
 const MAX_HEALTH_CHECKS_PER_DAY = 5;
 const MAX_GROWTH_PHOTOS_PER_PLANT = 50;
-// Anthropic's vision API rejects base64 images > 5 MB. Base64 inflates raw bytes by 4/3,
-// so the raw upload cap must be 3.75 MB to ensure the encoded payload fits.
+// Keep the existing health photo limit to bound the base64 request size.
 const MAX_IMAGE_SIZE_BYTES = 3.75 * 1024 * 1024;
 const MAX_GROWTH_NOTE_LENGTH = 500;
 
@@ -123,7 +122,7 @@ export const getPlantById = async (req, res) => {
     const weather = await weatherFor(plant, req.user.location);
     res.json({
       ...plant, ...careSchedule(plant, weather),
-      healthAnalysisAvailable: Boolean(process.env.ANTHROPIC_API_KEY) && photoStorageReady(),
+      healthAnalysisAvailable: analysisConfigured() && photoStorageReady(),
     });
   } catch (error) {
     logger.error('Get plant error', { error: error.message });
@@ -302,8 +301,8 @@ export const analyzeHealth = async (req, res) => {
     if (!plant) return missing(res);
     const issue = photoError(req.files?.image);
     if (issue) return res.status(400).json({ error: issue });
-    if (!process.env.ANTHROPIC_API_KEY || !photoStorageReady()) {
-      return res.status(503).json({ error: 'Health checks need both photo storage and Claude. No analysis was run.' });
+    if (!analysisConfigured() || !photoStorageReady()) {
+      return res.status(503).json({ error: 'Health checks need both photo storage and OpenAI. No analysis was run.' });
     }
 
     // Rate limit: max 5 health checks per plant per day
@@ -328,7 +327,7 @@ export const analyzeHealth = async (req, res) => {
       return res.status(400).json({ error: 'Image too large. Maximum size is 3.75MB' });
     }
 
-    // Convert image to base64 for Claude API
+    // Send the validated image directly, without a public image URL.
     const imageBase64 = image.data.toString('base64');
 
     // Fetch recent health checks for context

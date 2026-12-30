@@ -48,7 +48,7 @@ async function start() {
   // Use the app's test entry so no server, mail, or scheduled work starts on import.
   // Disable dotenv for this process and mask any inherited provider configuration.
   backend('dotenv').config = () => ({ parsed: {} })
-  for (const name of ['ANTHROPIC_API_KEY', 'BREVO_API_KEY', 'RESEND_API_KEY', 'OPENWEATHER_API_KEY',
+  for (const name of ['OPENAI_API_KEY', 'OPENAI_MODEL', 'BREVO_API_KEY', 'RESEND_API_KEY', 'OPENWEATHER_API_KEY',
     'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'SENTRY_DSN', 'CLOUDINARY_URL', 'CLOUDINARY_API_KEY',
     'CLOUDINARY_API_SECRET', 'CLOUDINARY_CLOUD_NAME', 'CRON_SECRET', 'STAGING_FRONTEND_URL']) process.env[name] = ''
   Object.assign(process.env, {

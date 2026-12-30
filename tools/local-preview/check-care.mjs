@@ -2,6 +2,14 @@
 import assert from 'node:assert/strict'
 import { sampleWeather } from './daylight.mjs'
 
+const openAIReply = value => Response.json({
+  status: 'completed',
+  output: [{
+    type: 'message', role: 'assistant', status: 'completed',
+    content: [{ type: 'output_text', text: JSON.stringify(value) }],
+  }],
+})
+
 export async function checkCare({ request, token, origin, prisma, cloud }) {
   const call = (path, method, data) => request(path, method, data, token)
   const fields = {
@@ -183,23 +191,32 @@ export async function checkCare({ request, token, origin, prisma, cloud }) {
 
     globalThis.fetch = async (url, options) => {
       if (String(url).startsWith(origin + '/')) return originalFetch(url, options)
-      assert.equal(url, 'https://api.anthropic.com/v1/messages')
+      assert.equal(url, 'https://api.openai.com/v1/responses')
       providerBody = JSON.parse(options.body)
-      return reply === null ? new Response('', { status: 401 }) : Response.json({
-        stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(reply) }],
-      })
+      return reply === null ? new Response('', { status: 401 }) : openAIReply(reply)
     }
-    process.env.ANTHROPIC_API_KEY = 'synthetic'
     const answers = {
       experience: 'beginner', petsKids: 'none', maintenance: 'low', light: 'medium', space: 'desk', goals: ['stress_relief'],
     }
     const quizRoute = '/api/recommendations/recommend'
     const catalog = (await request(quizRoute, 'POST', answers)).recommendations
+    assert.deepEqual((await call(quizRoute, 'POST', answers)).recommendations, catalog)
+    assert.equal((await detail()).healthAnalysisAvailable, false)
+    await send('/analyze', image(), 503)
+    process.env.OPENAI_API_KEY = 'synthetic'
+    assert.equal((await detail()).healthAnalysisAvailable, true)
+    assert.deepEqual((await request(quizRoute, 'POST', answers)).recommendations, catalog)
     assert.equal(providerBody, undefined)
     assert.ok(catalog.length > 0 && catalog.every(item => !item.aiBlurb && item.catalogTip))
     const matched = catalog[0].name
-    reply = [{ name: matched, blurb: 'Sample match' }, { name: catalog[1].name, blurb: 7 }, { name: 'Unexpected', blurb: 'No' }]
+    reply = { matches: [{ name: matched, blurb: 'Sample match' }, { name: catalog[1].name, blurb: 7 }, { name: 'Unexpected', blurb: 'No' }] }
     const withModel = (await call(quizRoute, 'POST', answers)).recommendations
+    assert.equal(providerBody.text.format.name, 'plant_matches')
+    assert.equal(providerBody.store, false)
+    assert.equal(providerBody.model, 'gpt-6.1-terra')
+    assert.deepEqual(JSON.parse(providerBody.input[0].content[0].text), {
+      preferences: answers, plants: catalog.map(({ name, scientificName, description }) => ({ name, scientificName, description })),
+    })
     assert.deepEqual(withModel.map(item => item.name), catalog.map(item => item.name))
     assert.equal(withModel[0].aiBlurb, 'Sample match')
     assert.ok(withModel.slice(1).every(item => !item.aiBlurb))
@@ -217,7 +234,8 @@ export async function checkCare({ request, token, origin, prisma, cloud }) {
     const checked = await detail()
     assert.equal(checked.healthChecks[0].suggestedWateringFrequencyDays, null)
     assert.equal(checked.wateringLogs.length, 3)
-    assert.equal(providerBody.messages[0].content[0].source.media_type, 'image/png')
+    assert.equal(providerBody.text.format.name, 'plant_health')
+    assert.match(providerBody.input[0].content[0].image_url, /^data:image\/png;base64,/)
     assert.ok(!JSON.stringify(providerBody).includes(damp.note))
     assert.ok(!JSON.stringify(providerBody).includes('Leave my interval alone'))
     assert.equal((await call('/api/plants')).find(p => p.id === plant.id).healthChecks[0].status, 'Needs Attention')
@@ -336,13 +354,13 @@ export async function checkCare({ request, token, origin, prisma, cloud }) {
     // Soil context may guide a health check, but only the grower can adopt an interval.
     globalThis.fetch = async (url, options) => {
       if (String(url).startsWith(origin + '/')) return originalFetch(url, options)
-      assert.equal(url, 'https://api.anthropic.com/v1/messages')
+      assert.equal(url, 'https://api.openai.com/v1/responses')
       providerBody = JSON.parse(options.body)
       const analysis = { status: 'Needs Attention', issues: ['Yellow leaf'], recommendations: ['Check drainage'], suggestedWateringFrequencyDays: 16 }
-      return Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(analysis) }] })
+      return openAIReply(analysis)
     }
     await send('/analyze', image(), 200)
-    const context = providerBody.messages[0].content[1].text
+    const context = providerBody.input[0].content[1].text
     assert.ok(context.includes('"scheduledLightHours":10') && context.includes('"soilMix":"fast"'))
     assert.ok(context.includes('"soil":"damp"') && context.includes('"depthInches":3'))
     assert.ok(!context.includes(damp.note) && !context.includes(plant.id) && !context.includes(fields.name))
@@ -352,7 +370,7 @@ export async function checkCare({ request, token, origin, prisma, cloud }) {
     await consistent(shiftDay(today, 11), 3, 11)
   } finally {
     globalThis.fetch = originalFetch
-    process.env.ANTHROPIC_API_KEY = ''
+    process.env.OPENAI_API_KEY = ''
     process.env.OPENWEATHER_API_KEY = ''
     cloud.config = config
     cloud.uploader.upload_stream = stream

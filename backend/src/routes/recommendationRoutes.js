@@ -51,7 +51,7 @@ const router = express.Router();
  *                 uniqueItems: true
  *     responses:
  *       200:
- *         description: Ranked catalog matches with optional Claude text for signed-in users
+ *         description: Ranked catalog matches with optional OpenAI explanations for signed-in users
  *         content:
  *           application/json:
  *             schema:

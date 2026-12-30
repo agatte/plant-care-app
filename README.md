@@ -9,8 +9,8 @@ Plant Care tracks watering, soil observations and photos for each pot. A check d
 - **Soil moisture** records touch checks, 1–10 meter values and sensor percentages entered by hand. Keep depth, time, notes and optional room conditions with each observation.
 - **Weather** uses the garden city for daytime cloud forecasts. Window and outdoor plants can respond to changes in daylight. Only balcony and patio pots use outdoor temperature and humidity.
 - **Watering history** supports older dates, same-day duplicate detection, a weekly chart and the average gap between confirmed dates.
-- **Photos** use Cloudinary for the main image, growth timeline and saved health images. Optional Claude analysis can suggest a check interval for review.
-- **Plant finder** ranks a local catalog using six answers. Signed-in users may also see explanations from Claude. Catalog guidance is labeled separately.
+- **Photos** use Cloudinary for the main image, growth timeline and saved health images. Optional OpenAI analysis can suggest a check interval for review.
+- **Plant finder** ranks a local catalog using six answers. Signed-in users may also see explanations from OpenAI. Catalog guidance is labeled separately.
 - **Dashboard reminders** are opt-in on this device. The app checks for due pots when loading the dashboard. Email routes require a separate trigger.
 
 ## Local sample garden
@@ -33,7 +33,7 @@ With Node 24, the frontend, backend and `tools/local-preview` dependencies insta
 - PostgreSQL + Prisma ORM 5.7
 - JWT authentication + bcryptjs
 - Cloudinary (image storage)
-- Anthropic Claude Haiku 4.5 by default (optional)
+- OpenAI Responses API with [GPT-6.1 Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra) by default (optional)
 - Brevo (email service)
 - OpenWeatherMap API
 - Web-push (existing subscription and test endpoints)
@@ -42,7 +42,7 @@ With Node 24, the frontend, backend and `tools/local-preview` dependencies insta
 
 For a persistent development database, use Node.js 24, npm and a separate local PostgreSQL database. The local sample garden uses PGlite in memory.
 
-Configure only the providers you want to exercise. [Cloudinary](https://cloudinary.com/) stores photos. [Anthropic](https://console.anthropic.com/) provides optional analysis and quiz explanations. [Brevo](https://www.brevo.com/) handles email. [OpenWeather](https://openweathermap.org/api/current) supplies outdoor conditions and daylight hours. The same key requests the [three-hour forecast](https://openweathermap.org/api/forecast5) for daytime cloud cover. Leave missing provider keys empty.
+Configure only the providers you want to exercise. [Cloudinary](https://cloudinary.com/) stores photos. [OpenAI](https://developers.openai.com/api/docs/quickstart) provides optional analysis and quiz explanations. [Brevo](https://www.brevo.com/) handles email. [OpenWeather](https://openweathermap.org/api/current) supplies outdoor conditions and daylight hours. The same key requests the [three-hour forecast](https://openweathermap.org/api/forecast5) for daytime cloud cover. Leave missing provider keys empty.
 
 ## Getting Started
 
@@ -79,8 +79,8 @@ JWT_SECRET="your-super-secret-jwt-key-here"
 CLOUDINARY_CLOUD_NAME=""
 CLOUDINARY_API_KEY=""
 CLOUDINARY_API_SECRET=""
-ANTHROPIC_API_KEY=""
-ANTHROPIC_MODEL="claude-haiku-4-5-20251001"
+OPENAI_API_KEY=""
+OPENAI_MODEL="gpt-6.1-terra"
 BREVO_API_KEY=""
 OPENWEATHER_API_KEY=""
 VAPID_PUBLIC_KEY=""
@@ -259,7 +259,7 @@ plant-care-app/
 │   │   │   ├── notificationRoutes.js
 │   │   │   └── cronRoutes.js
 │   │   ├── services/
-│   │   │   ├── aiService.js           # Claude AI integration
+│   │   │   ├── aiService.js           # OpenAI photo analysis and quiz explanations
 │   │   │   ├── emailService.js        # Brevo email delivery
 │   │   │   └── weatherService.js      # OpenWeatherMap integration
 │   │   ├── utils/
@@ -321,7 +321,7 @@ plant-care-app/
    - Step 4: Available light conditions
    - Step 5: Space type (desk, floor, hanging)
    - Step 6: Goals — what benefits matter most (air purification, better sleep, stress relief, focus, fragrance, dramatic look)
-3. Review up to five matches, including any available Claude explanations.
+3. Review up to five matches. With OpenAI configured, signed-in requests send the six answers and top catalog matches to OpenAI for explanations. Guests and failed requests receive catalog guidance. The model cannot change the ranking.
 4. Add any recommendation directly to your collection
 
 ### Adding a Plant
@@ -351,7 +351,9 @@ Use **Why this date?** to check the reasoning. The numbers are starting estimate
 
 ### Health analysis
 
-With photo storage and Claude configured, **Analyze Health** sends the chosen image, plant type, growing conditions, days since the last recorded watering, recent soil condition and past health summaries for analysis. The app stores a completed result with its photo. **Use this interval** asks for confirmation. A photo cannot measure soil moisture.
+With photo storage and OpenAI configured, **Analyze Health** sends the chosen image, plant type, growing conditions, days since the last recorded watering, recent soil condition and up to three past health summaries to OpenAI. The app stores a completed result with its photo. **Use this interval** asks for confirmation. A photo cannot measure soil moisture.
+
+Both AI features use the backend's OpenAI API key and request `store: false`. They have no access to personal ChatGPT conversations. [API usage is billed separately](https://help.openai.com/en/articles/8156019). Leave the key empty to disable AI. Watering and soil checks still work.
 
 ### Reminders and history
 
@@ -370,8 +372,8 @@ Enable **Dashboard reminders** to request notifications on this device when the 
 - Ensure file format is supported (JPG, PNG)
 
 ### AI Analysis Not Working
-- Verify your Anthropic API key is valid
-- Check you have API credits
+- Check backend OpenAI key configuration, model access and API billing
+- Check photo storage and choose a JPEG, PNG or WebP no larger than 3.75 MB
 - Ensure the image is clear and shows the plant
 
 ### Dashboard reminders

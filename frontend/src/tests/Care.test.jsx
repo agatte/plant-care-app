@@ -5,6 +5,7 @@ import AddPlant from '../pages/AddPlant';
 import EditPlant from '../pages/EditPlant';
 import Dashboard from '../pages/Dashboard';
 import PlantDetail from '../pages/PlantDetail';
+import FindPlant from '../pages/FindPlant';
 import PlantCard from '../components/PlantCard';
 import SoilMoisture from '../components/SoilMoisture';
 import WeatherWidget from '../components/WeatherWidget';
@@ -180,7 +181,36 @@ describe('Growing conditions', () => {
   });
 });
 
+describe('Plant finder', () => {
+  it.each([true, false])('distinguishes OpenAI explanations from catalog tips when signed in is %s', async signedIn => {
+    useAuth.mockReturnValue({ user: signedIn ? { emailVerified: true } : null });
+    api.post.mockResolvedValueOnce({ data: { recommendations: [{
+      name: 'Sample vine', goals: ['stress_relief'], careHighlights: ['Check soil'],
+      aiBlurb: signedIn ? 'A good match for your desk.' : null, catalogTip: 'Check soil',
+    }] } });
+    mount(<FindPlant />);
+    for (const label of ['Beginner', 'None', 'Minimal', 'Medium light', 'Desk / Shelf']) {
+      fireEvent.click(screen.getByText(label));
+      fireEvent.click(button('Continue'));
+    }
+    fireEvent.click(screen.getByText('Stress relief'));
+    expect(Boolean(screen.queryByText(/send your answers and top matches to OpenAI/))).toBe(signedIn);
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.click(button('Find My Plants'));
+    expect(await screen.findByText(signedIn ? 'OpenAI · Why it may fit' : 'Catalog care tip')).toBeVisible();
+    expect(api.post).toHaveBeenCalledOnce();
+  });
+});
+
 describe('Plant details', () => {
+  it('discloses OpenAI before a health photo is chosen and sends nothing on page load', async () => {
+    api.get.mockResolvedValueOnce({ data: { ...sample, healthAnalysisAvailable: true } });
+    await mountDetail();
+    expect(screen.getByText(/OpenAI analyzes your photo/)).toBeVisible();
+    expect(button('Analyze Health')).toBeEnabled();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
   it('opens the first photo picker, displays a failed upload and retries the very same file', async () => {
     await mountDetail();
     const input = screen.getByLabelText('Plant photo');

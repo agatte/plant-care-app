@@ -79,6 +79,8 @@ vi.mock('../config/cloudinary.js', () => ({
 
 // Mock AI service
 vi.mock('../services/aiService.js', () => ({
+  analysisConfigured: vi.fn(() => false),
+  explainMatches: vi.fn().mockResolvedValue([]),
   analyzePlantHealth: vi.fn().mockResolvedValue({
     status: 'Healthy',
     issues: [],

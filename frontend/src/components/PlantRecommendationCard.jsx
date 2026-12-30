@@ -84,7 +84,7 @@ const PlantRecommendationCard = ({ recommendation, rank, onAddPlant }) => {
               <div className="flex items-center gap-1.5 mb-1">
                 <Sparkles className="w-3.5 h-3.5 text-purple-500 dark:text-purple-400" />
                 <span className="text-[10px] font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wide">
-                  {aiBlurb ? 'Claude · Why it may fit' : 'Catalog care tip'}
+                  {aiBlurb ? 'OpenAI · Why it may fit' : 'Catalog care tip'}
                 </span>
               </div>
               <p className="text-sm text-purple-900 dark:text-purple-200 leading-relaxed">{aiBlurb || catalogTip}</p>

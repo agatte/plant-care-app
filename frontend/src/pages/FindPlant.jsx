@@ -10,6 +10,7 @@ import {
   Wind, Sparkles, Brain, Flower2, Leaf,
 } from 'lucide-react';
 import api from '../utils/api';
+import { useAuth } from '../context/AuthContext';
 import lightMeterService from '../utils/lightMeterService';
 import PlantRecommendationCard from '../components/PlantRecommendationCard';
 
@@ -99,6 +100,7 @@ const SelectionTile = ({ selected, onClick, icon: Icon, label, desc, disabled = 
 };
 
 const FindPlant = () => {
+  const { user } = useAuth();
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState('forward');
   const [quizData, setQuizData] = useState({
@@ -587,6 +589,11 @@ const FindPlant = () => {
 
           {/* Navigation */}
           <div className="mt-8">
+            {step === 6 && user && (
+              <p className="mb-3 text-sm text-stone-600 dark:text-gray-300">
+                Plant Care ranks your matches. It may send your answers and top matches to OpenAI to explain why they fit.
+              </p>
+            )}
             {step < 6 ? (
               <button
                 onClick={handleNext}

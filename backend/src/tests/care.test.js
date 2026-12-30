@@ -252,21 +252,48 @@ describe('Provider behavior with synthetic responses', () => {
     expect(stub).toHaveBeenCalledTimes(4);
   });
 
+  it('makes no external request without an OpenAI key', async () => {
+    vi.stubEnv('OPENAI_API_KEY', '  ');
+    const stub = vi.fn();
+    vi.stubGlobal('fetch', stub);
+    await expect(analyzePlantHealth('sample')).rejects.toThrow('unavailable');
+    expect(stub).not.toHaveBeenCalled();
+  });
+
   it('discards contradictory interval suggestions and rejects truncated or malformed analyses', async () => {
-    vi.stubEnv('ANTHROPIC_API_KEY', 'synthetic');
+    vi.stubEnv('OPENAI_API_KEY', 'synthetic');
+    vi.stubEnv('OPENAI_MODEL', 'test-model');
     const result = { status: 'Needs Attention', issues: ['Wilt'], recommendations: ['Check drainage'], suggestedWateringFrequencyDays: 5 };
-    const stub = vi.fn(async () => Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(result) }] }));
+    const answer = () => ({
+      type: 'message', role: 'assistant', status: 'completed',
+      content: [{ type: 'output_text', text: JSON.stringify(result) }],
+    });
+    const stub = vi.fn(async () => Response.json({ status: 'completed', output: [{ type: 'reasoning' }, answer()] }));
     vi.stubGlobal('fetch', stub);
     const ctx = { baseCheckDays: 10 };
     expect((await analyzePlantHealth('sample', ctx)).suggestedWateringFrequencyDays).toBeNull();
+    const [url, options] = stub.mock.calls[0];
+    expect(url).toBe('https://api.openai.com/v1/responses');
+    expect(options.headers.Authorization).toBe('Bearer synthetic');
+    expect(JSON.parse(options.body)).toMatchObject({
+      model: 'test-model', store: false,
+      text: { format: { name: 'plant_health', type: 'json_schema', strict: true, schema: { additionalProperties: false } } },
+      input: [{ role: 'user', content: [{ type: 'input_image', image_url: 'data:image/jpeg;base64,sample' }, { type: 'input_text' }] }],
+    });
     expect((await analyzePlantHealth('sample', { ...ctx, soil: 'wet' })).suggestedWateringFrequencyDays).toBeNull();
     expect((await analyzePlantHealth('sample', { ...ctx, soil: 'dry' })).suggestedWateringFrequencyDays).toBeNull();
     expect((await analyzePlantHealth('sample', { ...ctx, soil: 'dry', depthInches: 2 })).suggestedWateringFrequencyDays).toBe(5);
     expect((await analyzePlantHealth('sample', { ...ctx, soil: 'dry', depthInches: 0 })).suggestedWateringFrequencyDays).toBeNull();
-    stub.mockResolvedValueOnce(Response.json({ content: [{ type: 'text', text: JSON.stringify(result) }] }));
-    await expect(analyzePlantHealth('sample', ctx)).rejects.toThrow();
-    stub.mockResolvedValueOnce(Response.json({ stop_reason: 'max_tokens', content: [{ type: 'text', text: JSON.stringify(result) }] }));
-    await expect(analyzePlantHealth('sample', ctx)).rejects.toThrow();
+    for (const response of [
+      { output: [answer()] },
+      { status: 'incomplete', output: [answer()] },
+      { status: 'completed', output: [{ ...answer(), status: 'incomplete' }] },
+      { status: 'completed', output: [{ ...answer(), content: [{ type: 'refusal', refusal: 'No' }] }] },
+      { status: 'completed', output: [answer(), answer()] },
+    ]) {
+      stub.mockResolvedValueOnce(Response.json(response));
+      await expect(analyzePlantHealth('sample', ctx)).rejects.toThrow();
+    }
     result.issues = 'bad shape';
     await expect(analyzePlantHealth('sample', ctx)).rejects.toThrow();
   });
