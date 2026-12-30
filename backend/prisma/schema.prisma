@@ -39,16 +39,21 @@ model Plant {
   potSize            String
   location           String
   lightLevel         String
+  lightSource        String?        // window, mixed, grow or unknown
+  growLightHours     Float?         // scheduled hours per day, not a measurement
+  soilMix            String?        // fast or retentive when known
   measuredLightData  Json?
   imageUrl           String?
   notes              String?
-  wateringFrequency      Int            // in days (weather-adjusted)
-  baseWateringFrequency  Int?           // in days (before weather adjustment)
+  wateringFrequency      Int            // estimated check interval including climate
+  baseWateringFrequency  Int?           // before climate or observations
+  wateringOverrideDays   Int?           // an explicitly saved base, null for automatic
   nextWateringDate       DateTime
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
   user               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   wateringLogs       WateringLog[]
+  moistureReadings   MoistureReading[]
   healthChecks       HealthCheck[]
   growthPhotos       GrowthPhoto[]
 
@@ -68,6 +73,25 @@ model WateringLog {
 
   @@index([plantId, wateredAt])
   @@map("watering_logs")
+}
+
+model MoistureReading {
+  id              String   @id @default(uuid())
+  plantId         String
+  observedAt      DateTime
+  method          String
+  condition       String?
+  value           Float?
+  unit            String?
+  depthInches     Float?
+  temperatureF    Float?
+  humidityPercent Float?
+  note            String?
+  createdAt       DateTime @default(now())
+  plant           Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
+
+  @@index([plantId, observedAt])
+  @@map("moisture_readings")
 }
 
 model HealthCheck {

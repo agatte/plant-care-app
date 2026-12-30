@@ -144,16 +144,14 @@ const FindPlant = () => {
     setCameraError('');
     setMeasuredLight(null);
     try {
-      const measurement = await lightMeterService.measureLight('midday');
+      const measurement = await lightMeterService.measureLight();
       const mappedLevel = mapMeasuredLevel(measurement.recommendation);
       setMeasuredLight({
         level: mappedLevel,
         lux: measurement.luxEstimate,
       });
-      lightMeterService.stopCamera();
     } catch (err) {
       setCameraError('Could not access camera. Please select your light level manually.');
-      lightMeterService.stopCamera();
     } finally {
       setMeasuring(false);
     }
@@ -214,6 +212,8 @@ const FindPlant = () => {
   const handleRetakeQuiz = () => {
     setQuizData({ experience: '', petsKids: '', maintenance: '', light: '', space: '', goals: [] });
     setRecommendations(null);
+    setMeasuredLight(null);
+    setCameraError('');
     setError('');
     setStep(1);
   };
@@ -223,6 +223,7 @@ const FindPlant = () => {
       state: {
         prefill: {
           type: recommendation.addPlantType,
+          customType: recommendation.addPlantType === 'Other' ? recommendation.name : '',
           lightLevel: recommendation.suggestedLightLevel,
           potSize: recommendation.suggestedPotSize,
           fromRecommendation: true,
@@ -472,7 +473,7 @@ const FindPlant = () => {
                         </h3>
                       </div>
                       <p className="text-xs text-water-600 dark:text-water-400 mb-3 leading-relaxed">
-                        Point your camera toward the nearest light source for a more accurate reading.
+                        Aim at the plant’s spot under typical daytime light. Camera exposure affects this estimate.
                       </p>
 
                       {cameraError && (
@@ -490,7 +491,7 @@ const FindPlant = () => {
                             </span>
                           </div>
                           <p className="text-xs text-stone-600 dark:text-gray-400 mb-3">
-                            ~{measuredLight.lux.toLocaleString()} lux measured
+                            ~{measuredLight.lux.toLocaleString()} lux estimated
                           </p>
                           <div className="flex gap-2">
                             <button onClick={handleUseMeasurement} className="btn-primary text-xs !px-3 !py-1.5 flex items-center gap-1.5">

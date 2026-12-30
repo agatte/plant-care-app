@@ -11,5 +11,18 @@ export const healthBadgeClass = (status) => {
   }
 };
 
-export const formatDate = (dateString) =>
-  new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+// Match the garden calendar on the API, regardless of server or phone time zone.
+export const gardenTimeZone = 'America/New_York';
+const calendar = new Intl.DateTimeFormat('sv-SE', { timeZone: gardenTimeZone });
+export const gardenDay = (date = new Date()) => calendar.format(new Date(date));
+
+export const daysUntil = (date, now = new Date()) =>
+  date ? (Date.parse(gardenDay(date)) - Date.parse(gardenDay(now))) / 86400000 : null;
+
+export const formatDate = (date, options = { month: 'short', day: 'numeric', year: 'numeric' }) =>
+  new Date(date).toLocaleDateString('en-US', { ...options, timeZone: gardenTimeZone });
+
+export const shortDate = date => formatDate(date, { month: 'short', day: 'numeric' });
+
+export const apiMessage = (error, fallback) =>
+  error.response?.data?.details?.[0]?.message || error.response?.data?.error || fallback;

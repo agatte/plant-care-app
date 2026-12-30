@@ -147,7 +147,7 @@ const Register = () => {
               <label htmlFor="location" className="block text-sm font-medium text-stone-700 dark:text-gray-300 mb-1.5">Location (Optional)</label>
               <input id="location" name="location" type="text" value={formData.location} onChange={handleChange}
                 className={`input-field ${fieldErrors.location ? 'border-red-500' : ''}`} placeholder="San Diego, California" />
-              <p className="mt-1 text-xs text-stone-500 dark:text-gray-500">Helps determine seasonal watering schedules</p>
+              <p className="mt-1 text-xs text-stone-500 dark:text-gray-500">Used for daylight forecasts and outdoor conditions where your plants live.</p>
               {fieldErrors.location && <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.location}</p>}
             </div>
 

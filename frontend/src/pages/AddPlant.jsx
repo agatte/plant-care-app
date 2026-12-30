@@ -2,114 +2,11 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Upload, Leaf, Check } from 'lucide-react';
 import api from '../utils/api';
+import { preparePhoto } from '../utils/resizeImage';
+import { apiMessage } from '../utils/plantHelpers';
 
-const COMMON_PLANTS = [
-  'Pothos',
-  'Snake Plant',
-  'ZZ Plant',
-  'Spider Plant',
-  'Peace Lily',
-  'Monstera',
-  'Philodendron',
-  'Rubber Plant',
-  'Fiddle Leaf Fig',
-  'Air Plant',
-  'Aloe Vera',
-  'Jade Plant',
-  'String of Pearls',
-  'Bird of Paradise',
-  'Calathea',
-  'Prayer Plant',
-  'Boston Fern',
-  'Dracaena',
-  'Chinese Evergreen',
-  'Anthurium',
-  'Bromeliad',
-  'Succulent',
-  'Cactus',
-  'Fern',
-  'Other',
-];
-
-const PLANT_EMOJIS = {
-  'Pothos': '🌿',
-  'Snake Plant': '🐍',
-  'ZZ Plant': '⚡',
-  'Spider Plant': '🕷️',
-  'Peace Lily': '🕊️',
-  'Monstera': '🍃',
-  'Philodendron': '💚',
-  'Rubber Plant': '🌱',
-  'Fiddle Leaf Fig': '🎋',
-  'Air Plant': '🌬️',
-  'Aloe Vera': '🌵',
-  'Jade Plant': '💎',
-  'String of Pearls': '✨',
-  'Bird of Paradise': '🦜',
-  'Calathea': '🎨',
-  'Prayer Plant': '🙏',
-  'Boston Fern': '🌿',
-  'Dracaena': '🌴',
-  'Chinese Evergreen': '🍀',
-  'Anthurium': '🌺',
-  'Bromeliad': '🍍',
-  'Succulent': '🪴',
-  'Cactus': '🌵',
-  'Fern': '🌿',
-  'Other': '➕',
-};
-
-const POT_SIZES = [
-  'Small (4-6 inches)',
-  'Medium (6-8 inches)',
-  'Large (8-10 inches)',
-  'Extra Large (10+ inches)',
-];
-
-const POT_SIZE_INFO = {
-  'Small (4-6 inches)': { emoji: '🌱', desc: 'Seedlings & small plants' },
-  'Medium (6-8 inches)': { emoji: '🪴', desc: 'Most common size' },
-  'Large (8-10 inches)': { emoji: '🏺', desc: 'Established plants' },
-  'Extra Large (10+ inches)': { emoji: '🌳', desc: 'Statement plants' },
-};
-
-const LOCATIONS = [
-  'Living room',
-  'Bedroom',
-  'Kitchen',
-  'Bathroom',
-  'Office',
-  'Dining room',
-  'Hallway',
-  'Balcony',
-  'Patio',
-];
-
-const LOCATION_EMOJIS = {
-  'Living room': '🛋️',
-  'Bedroom': '🛏️',
-  'Kitchen': '🍳',
-  'Bathroom': '🚿',
-  'Office': '💼',
-  'Dining room': '🍽️',
-  'Hallway': '🚪',
-  'Balcony': '🌇',
-  'Patio': '☀️',
-};
-
-const LIGHT_LEVELS = [
-  'Direct sunlight',
-  'Bright indirect light',
-  'Medium light',
-  'Low light',
-];
-
-const LIGHT_INFO = {
-  'Direct sunlight': { emoji: '☀️', desc: 'Gets direct sun for several hours per day' },
-  'Bright indirect light': { emoji: '🌤️', desc: 'Near a window but no direct sun' },
-  'Medium light': { emoji: '⛅', desc: 'Some natural light but not near windows' },
-  'Low light': { emoji: '🌙', desc: 'Away from windows, minimal natural light' },
-};
+import GrowingConditions from '../components/GrowingConditions';
+import { growingConditions, lightSetup, SOIL_MIXES, COMMON_PLANTS, PLANT_EMOJIS, POT_SIZES, POT_SIZE_INFO, LOCATIONS, LOCATION_EMOJIS, LIGHT_LEVELS, LIGHT_INFO } from '../utils/plantOptions';
 
 const STEP_LABELS = ['Basics', 'Location', 'Light', 'Photo'];
 
@@ -121,12 +18,13 @@ const AddPlant = () => {
   const [formData, setFormData] = useState({
     name: '',
     type: prefill?.type || '',
-    customType: '',
+    customType: prefill?.customType || '',
     potSize: prefill?.potSize || '',
     location: '',
     lightLevel: prefill?.lightLevel || '',
     notes: '',
   });
+  const settings = growingConditions(formData);
   const [image, setImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -168,12 +66,15 @@ const AddPlant = () => {
       submitData.append('potSize', formData.potSize);
       submitData.append('location', formData.location);
       submitData.append('lightLevel', formData.lightLevel);
+      for (const [key, value] of Object.entries(settings)) {
+        if (value != null) submitData.append(key, String(value));
+      }
       if (formData.notes) submitData.append('notes', formData.notes);
-      if (image) submitData.append('image', image);
+      if (image) submitData.append('image', await preparePhoto(image));
       await api.post('/plants', submitData, { headers: { 'Content-Type': 'multipart/form-data' } });
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to add plant');
+      setError(apiMessage(err, err.response ? 'Failed to add plant' : err.message));
     } finally {
       setLoading(false);
     }
@@ -181,9 +82,10 @@ const AddPlant = () => {
 
   const canProceed = () => {
     switch (step) {
-      case 1: return formData.name && (formData.type !== 'Other' ? formData.type : formData.customType);
+      case 1: return formData.name.trim() && (formData.type !== 'Other' ? formData.type : formData.customType.trim());
       case 2: return formData.potSize && formData.location;
-      case 3: return formData.lightLevel;
+      case 3: return formData.lightLevel &&
+        (settings.growLightHours == null || (settings.growLightHours >= 0 && settings.growLightHours <= 24));
       case 4: return true;
       default: return false;
     }
@@ -442,11 +344,7 @@ const AddPlant = () => {
                   })}
                 </div>
 
-                <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
-                  <p className="text-xs text-blue-800 dark:text-blue-300">
-                    💡 Tip: You can measure exact light levels from the plant detail page after adding it!
-                  </p>
-                </div>
+                <GrowingConditions form={formData} onChange={handleChange} />
               </div>
             )}
 
@@ -511,6 +409,8 @@ const AddPlant = () => {
                       { emoji: POT_SIZE_INFO[formData.potSize]?.emoji || '🪴', label: 'Pot', value: formData.potSize },
                       { emoji: LOCATION_EMOJIS[formData.location] || '📍', label: 'Room', value: formData.location },
                       { emoji: LIGHT_INFO[formData.lightLevel]?.emoji || '☀️', label: 'Light', value: formData.lightLevel },
+                      ...(settings.lightSource ? [{ emoji: '💡', label: 'Source', value: lightSetup(settings) }] : []),
+                      ...(settings.soilMix ? [{ emoji: '🪴', label: 'Mix', value: SOIL_MIXES[settings.soilMix] }] : []),
                     ].map(({ emoji, label, value }) => (
                       <div key={label} className="flex items-center gap-3 px-4 py-2.5">
                         <span className="text-base w-5 text-center flex-shrink-0">{emoji}</span>

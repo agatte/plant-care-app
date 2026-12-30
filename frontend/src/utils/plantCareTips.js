@@ -22,42 +22,48 @@ export const plantCareTips = {
     ]
   },
   'snake plant': {
-    watering: 'Water every 2-3 weeks. Allow soil to dry completely between waterings. Very drought-tolerant.',
-    light: 'Tolerates low light but grows best in indirect bright light. Avoid direct sun.',
+    watering: 'Allow soil to dry completely between waterings. Very drought-tolerant.',
+    light: 'Bright, indirect light works well. After moving closer to a window, check for direct rays, cold glass and drafts.',
     humidity: 'Low humidity is fine. Does not need misting.',
     temperature: 'Prefers 60-85°F. Very adaptable.',
     soil: 'Well-draining cactus or succulent mix.',
     fertilizer: 'Feed 2-3 times during growing season with diluted fertilizer.',
     commonIssues: [
-      'Soft, mushy leaves: Overwatering',
-      'Wrinkled leaves: Underwatering (rare)',
-      'Brown tips: Inconsistent watering or tap water with fluoride',
+      'Soft leaf bases warrant a check for persistently wet mix and standing water.',
+      'If leaves wrinkle, check deeper in the pot and compare its weight with a dry day.',
+      'Look for new damage since a move. Check for cold exposure or a sudden increase in sun.',
       'Slow growth: Normal - snake plants grow slowly'
     ],
     toxicity: 'Toxic to pets if ingested',
     tips: [
-      'One of the easiest houseplants',
-      'Can survive weeks without water',
-      'NASA clean air study plant',
+      'Use a pot that drains freely.',
+      'Lift the pot to learn its dry weight.',
+      'Check beneath the surface even with a fast-draining mix.',
       'Propagates from leaf cuttings'
     ]
   },
+  'money tree': {
+    watering: 'Check below the surface and lift the nursery pot. Water when the upper mix has dried, then let excess water drain and empty the outer pot.',
+    light: 'Aim for bright, indirect light. Compare new growth with the lower leaves and check how close the lamp is before increasing its hours.',
+    commonIssues: ['Drooping can occur in dry or wet soil. Test the mix before watering.', 'If water runs straight through, lift the pot and feel below the surface. Some of the mix may still be dry.', 'Check the base for soft areas and the braid for tight ties.'],
+    tips: ['Compare new growth and lower leaves separately.', 'Check another spot if the surface is hard or dry.'],
+  },
   'monstera': {
-    watering: 'Water when top 2-3 inches of soil are dry. Likes consistently moist but not soggy soil.',
-    light: 'Bright, indirect light is ideal. Can tolerate some direct morning sun.',
-    humidity: 'Prefers 60%+ humidity. Mist regularly or use a humidifier.',
+    watering: 'Check 2–3 inches down in a few places. The center of a big pot can stay damp after the edges dry. If it’s damp, wait and recheck.',
+    light: 'Aim for bright, indirect light. Check whether the lamp reaches the lower leaves as well as the top. Take photos from the same angle to spot changes.',
+    humidity: 'Check the room near the plant, especially where warm air blows across the leaves.',
     temperature: 'Prefers 65-85°F. Keep away from cold drafts.',
     soil: 'Rich, well-draining mix with peat moss or coco coir.',
     fertilizer: 'Feed monthly during spring and summer with balanced fertilizer.',
     commonIssues: [
-      'Yellow leaves: Overwatering or low light',
-      'Brown leaf tips: Low humidity or inconsistent watering',
-      'No leaf holes: Young plants or insufficient light',
+      'Mark which leaves turn yellow this week. Check deeper moisture and drainage before changing the schedule.',
+      'Compare new brown patches with earlier photos. Check for drafts and uneven exposure to the lamp.',
+      'If several stems share a pot, check the soil near each stem. A soft base or sour smell warrants a closer look.',
       'Leggy growth: Needs more light'
     ],
     toxicity: 'Toxic to pets and humans if ingested',
     tips: [
-      'Provide a moss pole or trellis for climbing',
+      'When considering a new pot, compare the root mass with the pot size. Leaf spread alone can mislead.',
       'Wipe leaves regularly to keep them dust-free',
       'Mature plants develop iconic split leaves',
       'Easy to propagate from stem cuttings'
@@ -211,23 +217,23 @@ export const plantCareTips = {
     ]
   },
   'zz plant': {
-    watering: 'Water every 2-3 weeks. Very drought-tolerant. Let soil dry completely between waterings.',
-    light: 'Tolerates low light but prefers bright, indirect light.',
+    watering: 'Very drought-tolerant. Let soil dry completely between waterings.',
+    light: 'Bright, indirect light suits this plant. Near a window, check for shade and cold drafts before changing the interval.',
     humidity: 'Low humidity is fine. Very adaptable.',
     temperature: 'Prefers 60-75°F. Very adaptable.',
     soil: 'Well-draining potting mix or cactus mix.',
     fertilizer: 'Feed 2-3 times during growing season with diluted fertilizer.',
     commonIssues: [
-      'Yellow leaves: Overwatering',
-      'Brown leaf tips: Inconsistent watering or low humidity',
+      'If leaves yellow, check moisture deeper down and look for standing water.',
+      'For new brown tips, check for drafts and sudden changes in direct sunlight.',
       'Slow growth: Normal - ZZ plants grow slowly',
-      'Stems falling over: Overwatering or rot'
+      'If a stem collapses, check the base for softness and inspect the mix.'
     ],
     toxicity: 'Toxic to pets and humans if ingested',
     tips: [
-      'One of the most low-maintenance plants',
-      'Can survive in low light',
-      'Stores water in rhizomes',
+      'The underground rhizomes store water.',
+      'Compare the weight of the pot with a dry day.',
+      'Empty the outer pot after watering.',
       'Perfect for beginners or busy people'
     ]
   },
@@ -253,7 +259,7 @@ export const plantCareTips = {
     ]
   },
   'aloe vera': {
-    watering: 'Water every 2-3 weeks. Allow soil to dry completely between waterings.',
+    watering: 'Allow soil to dry completely between waterings.',
     light: 'Bright, indirect light. Can tolerate some direct sun.',
     humidity: 'Low humidity is fine. Very drought-tolerant.',
     temperature: 'Prefers 55-80°F. Sensitive to cold.',
@@ -274,7 +280,7 @@ export const plantCareTips = {
     ]
   },
   'jade plant': {
-    watering: 'Water every 2-3 weeks. Allow soil to dry completely between waterings.',
+    watering: 'Allow soil to dry completely between waterings.',
     light: 'Bright light with some direct sun. South or west-facing window is ideal.',
     humidity: 'Low humidity is fine. Very drought-tolerant.',
     temperature: 'Prefers 65-75°F. Can tolerate cooler temperatures.',

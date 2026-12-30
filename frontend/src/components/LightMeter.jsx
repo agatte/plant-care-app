@@ -1,371 +1,87 @@
-import { useState, useEffect } from 'react';
-import { Sun, Sunrise, Sunset, Camera, Check, X, Info, TrendingUp } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Camera, Sun } from 'lucide-react';
 import lightMeterService from '../utils/lightMeterService';
+import { hasLamp } from '../utils/plantOptions';
+import { gardenTimeZone } from '../utils/plantHelpers';
 
-const LightMeter = ({ plantId, onComplete, onCancel }) => {
-  const [step, setStep] = useState(1); // 1=morning, 2=midday, 3=evening
-  const [measurements, setMeasurements] = useState({
-    morning: null,
-    midday: null,
-    evening: null,
-  });
-  const [measuring, setMeasuring] = useState(false);
+const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: gardenTimeZone });
+
+export default function LightMeter({ saved, daylight, lightSource, customInterval, onComplete, onCancel }) {
+  const [estimate, setEstimate] = useState(null);
+  const [night, setNight] = useState(false);
+  const [lampOn, setLampOn] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [analysis, setAnalysis] = useState(null);
+  useEffect(() => () => lightMeterService.stopCamera(), []);
 
-  useEffect(() => {
-    // Load any existing measurements for this plant
-    if (plantId) {
-      lightMeterService.loadMeasurements(plantId);
-      setMeasurements({
-        morning: null,
-        midday: null,
-        evening: null,
-      });
-    }
-  }, [plantId]);
-
-  const getCurrentStepInfo = () => {
-    const steps = {
-      1: {
-        title: 'Morning Light',
-        icon: Sunrise,
-        description: 'Measure light levels in the morning (8-10 AM)',
-        timeOfDay: 'morning',
-        color: 'text-orange-500',
-        bgColor: 'bg-orange-50 dark:bg-orange-900/20',
-      },
-      2: {
-        title: 'Midday Light',
-        icon: Sun,
-        description: 'Measure when the sun is brightest (12-2 PM)',
-        timeOfDay: 'midday',
-        color: 'text-yellow-500',
-        bgColor: 'bg-yellow-50 dark:bg-yellow-900/20',
-      },
-      3: {
-        title: 'Evening Light',
-        icon: Sunset,
-        description: 'Measure light levels in the evening (5-7 PM)',
-        timeOfDay: 'evening',
-        color: 'text-purple-500',
-        bgColor: 'bg-purple-50 dark:bg-purple-900/20',
-      },
-    };
-    return steps[step];
-  };
-
-  const handleMeasure = async () => {
-    setMeasuring(true);
+  const measure = async () => {
+    setBusy(true);
     setError('');
-
+    setEstimate(null);
+    setLampOn(false);
     try {
-      const stepInfo = getCurrentStepInfo();
-      const measurement = await lightMeterService.measureLight(stepInfo.timeOfDay);
-
-      setMeasurements(prev => ({
-        ...prev,
-        [stepInfo.timeOfDay]: measurement,
-      }));
-
-      // Move to next step or finish
-      if (step < 3) {
-        setStep(step + 1);
-      } else {
-        // All measurements complete - analyze
-        analyzeResults();
+      const sample = await lightMeterService.measureLight(daylight);
+      const atNight = sample.timeOfDay === 'night';
+      if (atNight && !hasLamp(lightSource)) {
+        setError('It’s nighttime in the garden. Try during daylight, or set a grow light in Edit plant to measure under the lamp.');
+        return;
       }
-    } catch (err) {
-      console.error('Measurement error:', err);
-      setError(err.message || 'Failed to measure light. Please try again.');
+      setNight(atNight);
+      setEstimate(lightMeterService.summarize(sample, saved, daylight));
+    } catch {
+      setError('The camera could not read the light. Try again or choose the light level in Edit plant.');
     } finally {
-      setMeasuring(false);
+      setBusy(false);
     }
   };
 
-  const analyzeResults = () => {
-    const timeAnalysis = lightMeterService.getTimeOfDayAnalysis();
-    const avgAnalysis = lightMeterService.getAverageLightLevel();
-
-    setAnalysis({
-      timeOfDay: timeAnalysis,
-      average: avgAnalysis,
-    });
-
-    // Save measurements for this plant
-    if (plantId) {
-      lightMeterService.saveMeasurements(plantId);
+  const save = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await onComplete(estimate);
+    } catch {
+      setError('Could not confirm the light setting. Retry or reload to check it.');
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleComplete = () => {
-    if (onComplete && analysis) {
-      onComplete({
-        measurements: measurements,
-        analysis: analysis,
-        lightLevel: analysis.average.recommendation.level,
-      });
-    }
-  };
-
-  const handleSkipStep = () => {
-    if (step < 3) {
-      setStep(step + 1);
-    } else {
-      onCancel && onCancel();
-    }
-  };
-
-  const stepInfo = getCurrentStepInfo();
-  const StepIcon = stepInfo.icon;
-
-  // If analysis is complete, show results
-  if (analysis) {
-    return (
-      <div className="card">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-stone-900 dark:text-gray-100">
-            Light Analysis Complete
-          </h3>
-          <Check className="w-6 h-6 text-green-600 dark:text-green-400" />
-        </div>
-
-        {/* Average Light Level */}
-        <div className="mb-6 p-4 bg-primary-50 dark:bg-primary-900/20 rounded-lg border border-primary-200 dark:border-primary-800">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-stone-700 dark:text-gray-300">
-              Average Light Level
-            </span>
-            <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-              {analysis.average.averageLux} lux
-            </span>
-          </div>
-          <p className="text-sm text-stone-600 dark:text-gray-400">
-            <strong>{analysis.average.recommendation.level}</strong>
-            <br />
-            {analysis.average.recommendation.description}
-          </p>
-        </div>
-
-        {/* Time of Day Breakdown */}
-        <div className="space-y-3 mb-6">
-          <h4 className="text-sm font-semibold text-stone-900 dark:text-gray-100">
-            Light Throughout the Day
-          </h4>
-
-          {measurements.morning && (
-            <div className="flex items-center justify-between p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
-              <div className="flex items-center space-x-3">
-                <Sunrise className="w-5 h-5 text-orange-500" />
-                <div>
-                  <p className="text-sm font-medium text-stone-900 dark:text-gray-100">Morning</p>
-                  <p className="text-xs text-stone-600 dark:text-gray-400">
-                    {measurements.morning.luxEstimate} lux
-                  </p>
-                </div>
-              </div>
-              <div className="h-2 flex-1 mx-4 bg-stone-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-orange-500"
-                  style={{ width: `${(measurements.morning.lightLevel / 255) * 100}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {measurements.midday && (
-            <div className="flex items-center justify-between p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
-              <div className="flex items-center space-x-3">
-                <Sun className="w-5 h-5 text-yellow-500" />
-                <div>
-                  <p className="text-sm font-medium text-stone-900 dark:text-gray-100">Midday</p>
-                  <p className="text-xs text-stone-600 dark:text-gray-400">
-                    {measurements.midday.luxEstimate} lux
-                  </p>
-                </div>
-              </div>
-              <div className="h-2 flex-1 mx-4 bg-stone-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-yellow-500"
-                  style={{ width: `${(measurements.midday.lightLevel / 255) * 100}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {measurements.evening && (
-            <div className="flex items-center justify-between p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
-              <div className="flex items-center space-x-3">
-                <Sunset className="w-5 h-5 text-purple-500" />
-                <div>
-                  <p className="text-sm font-medium text-stone-900 dark:text-gray-100">Evening</p>
-                  <p className="text-xs text-stone-600 dark:text-gray-400">
-                    {measurements.evening.luxEstimate} lux
-                  </p>
-                </div>
-              </div>
-              <div className="h-2 flex-1 mx-4 bg-stone-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-purple-500"
-                  style={{ width: `${(measurements.evening.lightLevel / 255) * 100}%` }}
-                />
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Watering Recommendation */}
-        <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800 mb-4">
-          <div className="flex items-start">
-            <TrendingUp className="w-5 h-5 text-blue-600 dark:text-blue-400 mr-2 mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold text-stone-900 dark:text-gray-100 mb-1">
-                Watering Impact
-              </p>
-              <p className="text-sm text-stone-700 dark:text-gray-300">
-                Based on these light levels, plants in this location may need{' '}
-                {analysis.average.averageBrightness < 50
-                  ? 'less frequent watering'
-                  : analysis.average.averageBrightness < 100
-                  ? 'normal watering'
-                  : 'more frequent watering'}{' '}
-                than the default schedule.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex space-x-3">
-          <button onClick={handleComplete} className="btn-primary flex-1">
-            Use These Measurements
-          </button>
-          <button
-            onClick={() => {
-              setAnalysis(null);
-              setMeasurements({ morning: null, midday: null, evening: null });
-              setStep(1);
-              lightMeterService.clearMeasurements();
-            }}
-            className="btn-secondary"
-          >
-            Retake
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // Measurement steps
   return (
-    <div className="card">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-stone-900 dark:text-gray-100">
-          Measure Light Levels
-        </h3>
-        <button onClick={onCancel} className="text-stone-400 hover:text-gray-600 dark:hover:text-gray-200">
-          <X className="w-5 h-5" />
-        </button>
-      </div>
-
-      {/* Progress Indicator */}
-      <div className="flex items-center justify-center space-x-2 mb-6">
-        {[1, 2, 3].map(i => (
-          <div
-            key={i}
-            className={`h-2 flex-1 rounded-full ${
-              i <= step
-                ? 'bg-primary-600'
-                : measurements[i === 1 ? 'morning' : i === 2 ? 'midday' : 'evening']
-                ? 'bg-green-500'
-                : 'bg-stone-200 dark:bg-gray-700'
-            }`}
-          />
-        ))}
-      </div>
-
-      {/* Current Step */}
-      <div className={`p-6 ${stepInfo.bgColor} rounded-lg mb-6`}>
-        <div className="flex items-center justify-center mb-4">
-          <StepIcon className={`w-16 h-16 ${stepInfo.color}`} />
-        </div>
-        <h4 className="text-xl font-bold text-center text-stone-900 dark:text-gray-100 mb-2">
-          {stepInfo.title}
-        </h4>
-        <p className="text-center text-stone-700 dark:text-gray-300 mb-4">
-          {stepInfo.description}
-        </p>
-
-        {/* Instructions */}
-        <div className="p-3 bg-white dark:bg-gray-800 rounded-lg border border-stone-200 dark:border-gray-700">
-          <div className="flex items-start">
-            <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 mr-2 mt-0.5" />
-            <div className="text-xs text-stone-600 dark:text-gray-400">
-              <p className="font-semibold mb-1">How to measure:</p>
-              <ol className="list-decimal list-inside space-y-1">
-                <li>Point your camera where the plant will be</li>
-                <li>Press the camera button below</li>
-                <li>Take a photo (don&apos;t worry, it won&apos;t be saved)</li>
-              </ol>
-            </div>
+    <div className="space-y-3 text-sm text-stone-700 dark:text-gray-200">
+      <h3 className="flex items-center gap-2 font-semibold text-base"><Sun className="h-5 w-5 text-accent-500" /> Estimate light</h3>
+      <p>Point the camera at the plant’s spot under its usual daylight or grow light. The photo stays on this device.</p>
+      {estimate && (
+        <>
+          <div className="bg-earth-50 dark:bg-gray-800 rounded-organic-sm p-3 space-y-2">
+            <p className="font-semibold">{estimate.lightLevel}</p>
+            {Object.entries(estimate.measurements).map(([period, sample]) => (
+              <div key={period} className="flex flex-wrap gap-1 justify-between text-xs">
+                <span className="capitalize">{period} · {time.format(new Date(sample.timestamp))} ET</span>
+                <span>≈ {sample.luxEstimate} lux</span>
+              </div>
+            ))}
           </div>
-        </div>
-      </div>
-
-      {/* Previous Measurements */}
-      <div className="space-y-2 mb-6">
-        {measurements.morning && (
-          <div className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
-            <div className="flex items-center space-x-2">
-              <Check className="w-4 h-4 text-green-600 dark:text-green-400" />
-              <span className="text-sm text-stone-700 dark:text-gray-300">Morning measured</span>
-            </div>
-            <span className="text-xs text-stone-400">{measurements.morning.luxEstimate} lux</span>
-          </div>
-        )}
-        {measurements.midday && (
-          <div className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
-            <div className="flex items-center space-x-2">
-              <Check className="w-4 h-4 text-green-600 dark:text-green-400" />
-              <span className="text-sm text-stone-700 dark:text-gray-300">Midday measured</span>
-            </div>
-            <span className="text-xs text-stone-400">{measurements.midday.luxEstimate} lux</span>
-          </div>
-        )}
-        {measurements.evening && (
-          <div className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
-            <div className="flex items-center space-x-2">
-              <Check className="w-4 h-4 text-green-600 dark:text-green-400" />
-              <span className="text-sm text-stone-700 dark:text-gray-300">Evening measured</span>
-            </div>
-            <span className="text-xs text-stone-400">{measurements.evening.luxEstimate} lux</span>
-          </div>
-        )}
-      </div>
-
-      {/* Error Message */}
-      {error && (
-        <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
-          <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
-        </div>
+          <p>Camera exposure affects brightness. A photo can’t tell whether the leaves get direct sun. Save only if the category matches their usual light.</p>
+          {night && <label className="flex gap-2 items-start">
+            <input className="mt-1" type="checkbox" checked={lampOn} onChange={e => setLampOn(e.target.checked)} />
+            The grow light is on at its usual brightness.
+          </label>}
+          <p>Each time of day counts once. Saving replaces the previous estimate with the readings shown.
+            {customInterval ? ' Your custom interval stays in place.' : ' The category affects automatic check dates.'}
+          </p>
+          <button type="button" className="btn-primary w-full !px-2" disabled={busy || (night && !lampOn)} onClick={save}>
+            {busy ? 'Saving…' : 'Save estimate'}
+          </button>
+        </>
       )}
-
-      {/* Actions */}
-      <div className="flex space-x-3">
-        <button
-          onClick={handleMeasure}
-          disabled={measuring}
-          className="btn-primary flex-1 disabled:opacity-50"
-        >
-          <Camera className="w-5 h-5 mr-2" />
-          {measuring ? 'Measuring...' : 'Measure Light'}
+      {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary !px-3 flex items-center justify-center gap-1" disabled={busy} onClick={measure}>
+          <Camera className="h-4 w-4" />{estimate ? 'Retake' : busy ? 'Measuring…' : 'Measure now'}
         </button>
-        <button onClick={handleSkipStep} className="btn-secondary">
-          Skip
-        </button>
+        <button type="button" className="btn-secondary !px-3" disabled={busy && !!estimate} onClick={onCancel}>Cancel</button>
       </div>
     </div>
   );
-};
-
-export default LightMeter;
+}

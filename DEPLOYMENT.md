@@ -29,7 +29,7 @@ This guide covers the current production deployment of the Plant Care Dashboard.
 │   • Cloudinary (image storage)                                  │
 │   • Anthropic Claude (AI health analysis)                       │
 │   • OpenWeatherMap (weather data)                               │
-│   • Resend (email delivery)                                     │
+│   • Brevo (email delivery)                                      │
 │   • Web Push (browser notifications)                            │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
@@ -51,7 +51,7 @@ This guide covers the current production deployment of the Plant Care Dashboard.
   - [Railway](https://railway.app/) (Backend + Database)
   - [Vercel](https://vercel.com/) (Frontend)
   - [Cloudinary](https://cloudinary.com/) (Image storage)
-- API keys: Anthropic, OpenWeatherMap, Resend
+- Optional integrations use Cloudinary, Anthropic, OpenWeatherMap and Brevo.
 
 ## Step 1: Database Setup (Railway PostgreSQL)
 
@@ -64,17 +64,41 @@ This guide covers the current production deployment of the Plant Care Dashboard.
 
 ## Step 2: Backend Deployment (Railway)
 
-1. In the same Railway project, click "New" → "Deploy from GitHub repo"
-2. Select `agatte/plant-care-app`
-3. Configure:
-   - **Root Directory**: `/` (repo root — required because the build also compiles the frontend)
-   - **Branch**: main
+For the existing app, use the saved settings on the `plant-care-app` service.
+The build also compiles the frontend, so it needs both directories.
 
-4. The `railway.json` at repo root configures:
-   - **Build Command**: `cd backend && npm install && cd ../frontend && npm install && npx vite build && cd ..`
-   - **Start Command**: `cd backend && npm run start:prod`
+| Setting | Value |
+| --- | --- |
+| Source | `agatte/plant-care-app` on `main` |
+| Root directory | `/` |
+| Builder | Railpack |
+| Build | `cd backend && npm install && cd ../frontend && npm install && npx vite build && cd ..` |
+| Start | `cd backend && npm run start:prod` |
+| Restart | [Default on failure, up to 10 restarts](https://docs.railway.com/deployments/restart-policy) |
 
-5. Add Environment Variables:
+Railway [retires legacy JSON configuration](https://docs.railway.com/config-as-code)
+on January 1, 2027. The service already stores both commands. The last successful
+deployment used Railpack. All three legacy files name Nixpacks. Leave the files
+in place until any [explicit config path](https://docs.railway.com/infrastructure-as-code#migrating-from-config-as-code)
+has been checked. The nested files describe separate builds and are unsuitable
+for this root deployment.
+
+Before an approved release, confirm the saved settings above and a current
+backup. Startup runs Prisma migrations and then adjusts watering schedules.
+On the first release after the cutoff, verify the builder and commands in the
+deployment details, database connectivity at `/health`, and a fresh authenticated
+plant list. A cached Home Hub summary cannot verify a new release.
+
+The local [care migration](backend/prisma/migrations/20261229013500_care_checks/migration.sql)
+adds a nullable base interval and a separate soil history table. The following
+[light and mix migration](backend/prisma/migrations/20261229025500_light_conditions/migration.sql)
+adds three optional plant settings. Existing rows keep all three unknown. Review
+the migration list and verify a restorable backup before approving a release. The local
+sample rehearses the upgrade with synthetic data. Check both the [original totals](tools/local-preview/recovery-check.sql)
+and [soil totals](tools/local-preview/soil-recovery-check.sql) on an isolated restore
+of an upgraded database. Older exports have no soil table. Photo files are hosted separately.
+
+For a new installation, configure the service as above and add environment variables.
    ```
    NODE_ENV=production
    PORT=5000
@@ -87,15 +111,14 @@ This guide covers the current production deployment of the Plant Care Dashboard.
    ANTHROPIC_API_KEY=<your-value>
    ANTHROPIC_MODEL=claude-haiku-4-5-20251001
    OPENWEATHER_API_KEY=<your-value>
-   RESEND_API_KEY=<your-value>
+   BREVO_API_KEY=<your-value>
    VAPID_PUBLIC_KEY=<your-value>
    VAPID_PRIVATE_KEY=<your-value>
    CRON_SECRET=<random-string>
    ADMIN_EMAIL=<your-email>
    ```
 
-6. Generate a public domain in Railway Networking settings
-7. Deploy — Railway auto-deploys on every push to `main`
+Expose only the web service through a public domain. A push to `main` can deploy it.
 
 **Note:** The backend also builds and serves the frontend as static files (fallback). This means the backend URL also works as a full app.
 
@@ -190,7 +213,7 @@ All services have free/hobby tiers:
 | Cloudinary | Free | 25GB storage, 25GB bandwidth |
 | Anthropic | Pay per use | ~$0.001 per health analysis |
 | OpenWeatherMap | Free | 1,000 calls/day |
-| Resend | Free | 100 emails/day |
+| Brevo | Account dependent | Check the sending account |
 
 ## Repository
 

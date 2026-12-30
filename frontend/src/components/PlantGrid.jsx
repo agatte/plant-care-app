@@ -14,13 +14,13 @@ const PlantGrid = ({ plants, filteredAndSortedPlants, searchQuery: _searchQuery,
 
         <h3 className="text-2xl font-serif font-bold text-stone-900 dark:text-gray-100 mb-3">Your garden awaits</h3>
         <p className="text-stone-600 dark:text-gray-400 mb-8 max-w-sm mx-auto leading-relaxed">
-          Track every plant, never miss a watering, and get AI-powered health checks — all in one place.
+          Track soil checks, watering and photos for each pot.
         </p>
 
         <div className="flex flex-wrap justify-center gap-2 mb-8">
           {[
             { icon: Droplet, label: 'Watering reminders' },
-            { icon: Sprout, label: 'AI health checks' },
+            { icon: Sprout, label: 'Soil moisture' },
             { icon: Sun, label: 'Light tracking' },
           ].map(({ icon: Icon, label }) => (
             <span

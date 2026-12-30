@@ -5,7 +5,18 @@ import { generateWateringReminderEmail, generateWeeklySummaryEmail } from '../ut
 import { adjustWateringSchedules } from '../jobs/scheduleAdjuster.js';
 import { logger } from '../utils/logger.js';
 
+import { careInputs, gardenDay } from '../services/careSchedule.js';
+import { presentList } from '../services/plantCare.js';
+
 const router = express.Router();
+
+async function checksDue(user) {
+  const today = gardenDay();
+  const plants = await presentList(user.plants, user.location);
+  const plantsToWater = plants.filter(plant => gardenDay(plant.nextWateringDate) <= today);
+  const overduePlants = plantsToWater.filter(plant => gardenDay(plant.nextWateringDate) < today);
+  return { plantsToWater, overduePlants };
+}
 
 // Verify cron secret (Railway will send this in header)
 const verifyCronSecret = (req, res, next) => {
@@ -76,16 +87,7 @@ router.post('/send-watering-reminders', verifyCronSecret, async (req, res) => {
         notificationFrequency: 'daily',
       },
       include: {
-        plants: {
-          include: {
-            wateringLogs: {
-              orderBy: {
-                wateredAt: 'desc',
-              },
-              take: 1,
-            },
-          },
-        },
+        plants: { include: careInputs() },
       },
     });
 
@@ -97,29 +99,11 @@ router.post('/send-watering-reminders', verifyCronSecret, async (req, res) => {
     // Process each user
     for (const user of users) {
       try {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        // Find plants that need watering today or are overdue
-        const plantsToWater = user.plants.filter(plant => {
-          const nextWatering = new Date(plant.nextWateringDate);
-          nextWatering.setHours(0, 0, 0, 0);
-          return nextWatering <= today;
-        });
-
+        const { plantsToWater, overduePlants } = await checksDue(user);
         if (plantsToWater.length === 0) {
           logger.info('No plants to water for user', { email: user.email });
           continue;
         }
-
-        // Separate overdue plants
-        const overduePlants = plantsToWater.filter(plant => {
-          const nextWatering = new Date(plant.nextWateringDate);
-          nextWatering.setHours(0, 0, 0, 0);
-          return nextWatering < today;
-        });
-
-        logger.info('User plants need watering', { email: user.email, plantsToWater: plantsToWater.length, overdue: overduePlants.length });
 
         // Generate email
         const emailContent = generateWateringReminderEmail(user, plantsToWater, overduePlants);
@@ -202,7 +186,7 @@ router.post('/send-weekly-summaries', verifyCronSecret, async (req, res) => {
         notificationFrequency: 'weekly',
       },
       include: {
-        plants: true,
+        plants: { include: careInputs() },
       },
     });
 
@@ -217,7 +201,7 @@ router.post('/send-weekly-summaries', verifyCronSecret, async (req, res) => {
           continue;
         }
 
-        const emailContent = generateWeeklySummaryEmail(user, user.plants);
+        const emailContent = generateWeeklySummaryEmail(user, await presentList(user.plants, user.location));
 
         await sendEmail({
           to: user.email,
@@ -305,7 +289,7 @@ router.post('/test-email', verifyCronSecret, async (req, res) => {
     const user = await prisma.user.findUnique({
       where: { id: userId },
       include: {
-        plants: true,
+        plants: { include: careInputs() },
       },
     });
 
@@ -313,24 +297,10 @@ router.post('/test-email', verifyCronSecret, async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const plantsToWater = user.plants.filter(plant => {
-      const nextWatering = new Date(plant.nextWateringDate);
-      nextWatering.setHours(0, 0, 0, 0);
-      return nextWatering <= today;
-    });
-
+    const { plantsToWater, overduePlants } = await checksDue(user);
     if (plantsToWater.length === 0) {
-      return res.json({ message: 'No plants need watering for this user' });
+      return res.json({ message: 'No plant checks due for this user' });
     }
-
-    const overduePlants = plantsToWater.filter(plant => {
-      const nextWatering = new Date(plant.nextWateringDate);
-      nextWatering.setHours(0, 0, 0, 0);
-      return nextWatering < today;
-    });
 
     const emailContent = generateWateringReminderEmail(user, plantsToWater, overduePlants);
 

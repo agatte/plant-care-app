@@ -4,18 +4,21 @@ import { logger } from '../utils/logger.js';
 export const getWeather = async (req, res) => {
   try {
     const location = req.user.location;
-    
+
     if (!location) {
-      return res.status(400).json({ 
-        error: 'No location set. Please update your profile with your location.' 
+      return res.status(400).json({
+        error: 'Set your garden city to see current outdoor conditions.'
       });
     }
 
+    if (!process.env.OPENWEATHER_API_KEY) {
+      return res.status(503).json({ error: 'Outdoor weather is not configured. Checks still work without it.' });
+    }
     const weather = await getCurrentWeather(location);
-    
+
     if (!weather) {
-      return res.status(404).json({ 
-        error: 'Unable to fetch weather data. Please check your location.' 
+      return res.status(503).json({
+        error: 'No recent weather for this location. Outdoor checks use their base interval.'
       });
     }
 

@@ -1,6 +1,8 @@
 import { useState, useRef } from 'react';
 import { Sprout, Plus, Trash2, X, ImagePlus, ChevronDown, ChevronUp } from 'lucide-react';
 import api from '../utils/api';
+import { gardenDay, apiMessage, formatDate } from '../utils/plantHelpers';
+import { preparePhoto } from '../utils/resizeImage';
 
 const GrowthTimeline = ({ plantId, growthPhotos = [], onUpdate }) => {
   const [showUploadForm, setShowUploadForm] = useState(false);
@@ -25,11 +27,6 @@ const GrowthTimeline = ({ plantId, growthPhotos = [], onUpdate }) => {
       setError('Please select an image file');
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setError('Image must be less than 10MB');
-      return;
-    }
-
     setSelectedFile(file);
     setError('');
     const reader = new FileReader();
@@ -45,7 +42,7 @@ const GrowthTimeline = ({ plantId, growthPhotos = [], onUpdate }) => {
 
     try {
       const formData = new FormData();
-      formData.append('image', selectedFile);
+      formData.append('image', await preparePhoto(selectedFile));
       if (note.trim()) formData.append('note', note.trim());
       if (takenAt) formData.append('takenAt', takenAt);
 
@@ -63,7 +60,7 @@ const GrowthTimeline = ({ plantId, growthPhotos = [], onUpdate }) => {
 
       onUpdate();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to upload photo');
+      setError(apiMessage(err, err.response ? 'Failed to upload photo' : err.message));
     } finally {
       setUploading(false);
     }
@@ -91,20 +88,12 @@ const GrowthTimeline = ({ plantId, growthPhotos = [], onUpdate }) => {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const formatDate = (dateStr) => {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  };
-
-  const today = new Date().toISOString().split('T')[0];
+  const today = gardenDay();
 
   return (
     <div className="card">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2.5">
           <div className="w-1 h-5 bg-primary-500 rounded-full flex-shrink-0" />
           <Sprout className="w-4 h-4 text-primary-600 dark:text-primary-400" />
@@ -119,13 +108,13 @@ const GrowthTimeline = ({ plantId, growthPhotos = [], onUpdate }) => {
             className="flex items-center gap-1.5 text-sm font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors"
           >
             <Plus className="w-4 h-4" />
-            Add Photo
+            Add to timeline
           </button>
         )}
       </div>
 
       {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-3 py-2 rounded-lg mb-4 text-sm">
+        <div role="alert" className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-3 py-2 rounded-lg mb-4 text-sm">
           {error}
         </div>
       )}
@@ -177,19 +166,19 @@ const GrowthTimeline = ({ plantId, growthPhotos = [], onUpdate }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-600 dark:text-gray-400 mb-1">
+              <label htmlFor="growth-date" className="block text-xs font-medium text-stone-600 dark:text-gray-400 mb-1">
                 Date taken (optional)
               </label>
               <input
-                type="date"
+                id="growth-date" type="date"
                 value={takenAt}
                 onChange={(e) => setTakenAt(e.target.value)}
                 max={today}
-                className="input-field text-sm"
+                className="input-field garden-date"
               />
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 onClick={handleUpload}
                 disabled={!selectedFile || uploading}

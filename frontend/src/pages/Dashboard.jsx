@@ -1,6 +1,8 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import api from '../utils/api';
+import useGardenReturn from '../utils/useGardenReturn';
+import { daysUntil } from '../utils/plantHelpers';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import EmailVerificationBanner from '../components/EmailVerificationBanner';
@@ -42,12 +44,17 @@ const Dashboard = () => {
   });
   const [sortBy, setSortBy] = useState('nextWatering');
 
-  const [stats, setStats] = useState({
-    total: 0,
-    needsWatering: 0,
-    healthy: 0,
-    needsAttention: 0,
-  });
+  const [fetchError, setFetchError] = useState(false);
+  const { healthy, needsAttention, unchecked, needsWatering } = plants.reduce((stats, plant) => {
+    const due = daysUntil(plant.nextWateringDate);
+    if (due != null && due <= 0) stats.needsWatering++;
+    const status = plant.healthChecks?.[0]?.status;
+    if (status === 'Healthy') stats.healthy++;
+    else if (['Needs Attention', 'Critical'].includes(status)) stats.needsAttention++;
+    else stats.unchecked++;
+    return stats;
+  }, { healthy: 0, needsAttention: 0, unchecked: 0, needsWatering: 0 });
+  const stats = { total: plants.length, healthy, needsAttention, unchecked, needsWatering };
   const { user, logout } = useAuth();
   const { isDarkMode, toggleDarkMode } = useTheme();
 
@@ -70,40 +77,25 @@ const Dashboard = () => {
     }
   }, [showUserMenu]);
 
+  const latestLoad = useRef(0);
   const fetchPlants = async () => {
+    const request = ++latestLoad.current;
     try {
       const response = await api.get('/plants');
+      if (request !== latestLoad.current) return;
       const plantsData = response.data;
 
-      if (!Array.isArray(plantsData)) {
-        console.error('Invalid plants data:', plantsData);
-        setPlants([]);
-        setLoading(false);
-        return;
-      }
-
+      if (!Array.isArray(plantsData)) throw new Error('Invalid garden response');
       setPlants(plantsData);
-
-      const today = new Date();
-      const needsWatering = plantsData.filter(plant => {
-        if (!plant.nextWateringDate) return false;
-        return new Date(plant.nextWateringDate) <= today;
-      }).length;
-
-      setStats({
-        total: plantsData.length,
-        needsWatering,
-        healthy: plantsData.length - needsWatering,
-        needsAttention: 0,
-      });
-
-      setLoading(false);
-    } catch (error) {
-      console.error('Error fetching plants:', error);
-      setPlants([]);
-      setLoading(false);
+      setFetchError(false);
+    } catch {
+      if (request === latestLoad.current) setFetchError(true);
+    } finally {
+      if (request === latestLoad.current) setLoading(false);
     }
   };
+
+  useGardenReturn(fetchPlants);
 
   const uniqueLocations = useMemo(() => {
     if (!Array.isArray(plants)) return [];
@@ -124,8 +116,6 @@ const Dashboard = () => {
     if (!Array.isArray(plants)) return [];
 
     let result = [...plants];
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
 
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
@@ -150,13 +140,11 @@ const Dashboard = () => {
 
     if (filters.status !== 'all') {
       result = result.filter(plant => {
-        const nextWatering = new Date(plant.nextWateringDate);
-        nextWatering.setHours(0, 0, 0, 0);
-        const daysUntil = Math.ceil((nextWatering - today) / (1000 * 60 * 60 * 24));
-
-        if (filters.status === 'overdue') return daysUntil < 0;
-        if (filters.status === 'today') return daysUntil === 0;
-        if (filters.status === 'upcoming') return daysUntil > 0;
+        const days = daysUntil(plant.nextWateringDate);
+        if (days === null) return false;
+        if (filters.status === 'overdue') return days < 0;
+        if (filters.status === 'today') return days === 0;
+        if (filters.status === 'upcoming') return days > 0;
         return true;
       });
     }
@@ -170,9 +158,7 @@ const Dashboard = () => {
         case 'dateAdded':
           return new Date(b.createdAt) - new Date(a.createdAt);
         case 'overdue': {
-          const aDays = Math.ceil((new Date(a.nextWateringDate) - today) / (1000 * 60 * 60 * 24));
-          const bDays = Math.ceil((new Date(b.nextWateringDate) - today) / (1000 * 60 * 60 * 24));
-          return aDays - bDays;
+          return daysUntil(a.nextWateringDate) - daysUntil(b.nextWateringDate);
         }
         default:
           return 0;
@@ -248,7 +234,14 @@ const Dashboard = () => {
           </div>
         )}
 
-        <GardenStats stats={stats} />
+        {fetchError && (
+          <div className="card mb-6 flex flex-wrap items-center justify-between gap-3 text-sm text-red-700 dark:text-red-300" role="alert">
+            <p>Could not load your garden.{plants.length > 0 ? ' Showing the last list. Dates may be out of date.' : ''}</p>
+            <button type="button" className="btn-secondary" onClick={fetchPlants}>Retry</button>
+          </div>
+        )}
+        {(!fetchError || plants.length > 0) && <>
+        <GardenStats stats={stats} onRefresh={fetchPlants} />
 
         <SearchFilterBar
           searchQuery={searchQuery}
@@ -280,6 +273,7 @@ const Dashboard = () => {
           clearFilters={clearFilters}
           onUpdate={fetchPlants}
         />
+        </>}
       </main>
     </div>
   );

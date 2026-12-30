@@ -1,113 +1,116 @@
-import https from 'https';
-import dotenv from 'dotenv';
 import { logger } from '../utils/logger.js';
 
-dotenv.config();
+const cache = new Map();
+const TTL = 10 * 60 * 1000;
+const states = 'Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming|District of Columbia'.toLowerCase().split('|');
+const codes = 'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC'.split(' ');
 
-/**
- * Minimal HTTPS GET helper that avoids Node 18's experimental fetch
- */
-const httpsGet = (url, timeoutMs = 10000) => {
-  return new Promise((resolve, reject) => {
-    const req = https.get(url, (res) => {
-      let data = '';
-      res.on('data', (chunk) => { data += chunk; });
-      res.on('end', () => {
-        resolve({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode, data });
-      });
-    });
-    req.on('error', reject);
-    req.setTimeout(timeoutMs, () => {
-      req.destroy();
-      reject(new Error(`Request timed out after ${timeoutMs}ms`));
-    });
-  });
-};
+export function weatherQuery(location) {
+  const parts = location.split(',').map(s => s.trim()).filter(Boolean);
+  if (parts.length === 2 || (parts.length === 3 && parts[2].toUpperCase() === 'US')) {
+    const state = codes[states.indexOf(parts[1].toLowerCase())] ?? parts[1].toUpperCase();
+    if (codes.includes(state)) return [parts[0], state, 'US'].join(',');
+  }
+  return parts.join(',');
+}
 
-/**
- * Fetch current weather data for a location
- * @param {string} location - City name, e.g., "Indianapolis" or "Indianapolis,IN,US"
- * @returns {Object} Weather data including temperature and conditions
- */
-export const getCurrentWeather = async (location) => {
+const forecasts = new Map();
+const percent = value => Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
+
+function dayLength(sys) {
+  const { sunrise, sunset } = sys ?? {};
+  const duration = sunset - sunrise;
+  if (!Number.isFinite(sunrise) || !Number.isFinite(sunset) || sunrise <= 0 || sunset > 8640000000000 || duration <= 0 || duration > 86400) return null;
+  return Math.round(duration / 60);
+}
+
+// The 3-hour forecast includes night slots. Only use daylight, across more than one day.
+// A failed or partial forecast should leave the current observation available.
+async function loadDaylight(lat, lon, key) {
   try {
-    if (!location) {
-      return null;
+    const url = new URL('https://api.openweathermap.org/data/2.5/forecast');
+    url.search = new URLSearchParams({ lat, lon, appid: key, cnt: 16 });
+    const response = await fetch(url, { signal: AbortSignal.timeout(2200) });
+    if (!response.ok) return null;
+    const { list } = await response.json();
+    if (!Array.isArray(list)) return null;
+    const start = Date.now() / 1000;
+    const hours = new Map();
+    for (const slot of list) {
+      const time = slot?.dt;
+      const clouds = percent(slot?.clouds?.all);
+      if (Number.isFinite(time) && time > start && time <= start + 48 * 3600 &&
+          slot.sys?.pod === 'd' && clouds !== null) hours.set(time, clouds);
     }
-
-    const apiKey = process.env.OPENWEATHER_API_KEY;
-    if (!apiKey) {
-      logger.error('OpenWeather API key not configured');
-      return null;
-    }
-
-    // Clean up location string - extract city name
-    const city = location.split(',')[0].trim();
-
-    const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${apiKey}&units=imperial`;
-
-    const response = await httpsGet(url);
-
-    if (!response.ok) {
-      logger.error('Weather API error', { status: response.status, data: response.data });
-      return null;
-    }
-
-    const data = JSON.parse(response.data);
-
-    return {
-      temperature: Math.round(data.main.temp), // Fahrenheit
-      feelsLike: Math.round(data.main.feels_like),
-      humidity: data.main.humidity,
-      description: data.weather[0].description,
-      icon: data.weather[0].icon,
-      city: data.name,
-    };
-  } catch (error) {
-    logger.error('Failed to fetch weather', { error: error.message });
+    if (hours.size < 4 || Math.max(...hours.keys()) - Math.min(...hours.keys()) < 18 * 3600) return null;
+    return Math.round([...hours.values()].reduce((sum, value) => sum + value, 0) / hours.size);
+  } catch {
     return null;
   }
-};
+}
 
-/**
- * Calculate temperature-based watering adjustment multiplier
- * @param {number} temperature - Current temperature in Fahrenheit
- * @returns {number} Multiplier for watering frequency (0.7 - 1.3)
- */
-export const getTemperatureMultiplier = (temperature) => {
-  if (!temperature) return 1.0;
+async function daylightFor(coord, key) {
+  const { lat, lon } = coord ?? {};
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  const id = [lat, lon].join(',');
+  const current = forecasts.get(id);
+  if (current && current.expires > Date.now()) return current.result;
+  if (forecasts.size >= 100) forecasts.delete(forecasts.keys().next().value);
+  const entry = { expires: Date.now() + 3 * 3600000, result: loadDaylight(lat, lon, key) };
+  forecasts.set(id, entry);
+  const value = await entry.result;
+  if (value === null) entry.expires = Date.now() + TTL;
+  return value;
+}
 
-  // Very cold (below 50°F): water less frequently (1.3x days between watering)
-  if (temperature < 50) return 1.3;
-  
-  // Cold (50-60°F): water slightly less (1.15x)
-  if (temperature < 60) return 1.15;
-  
-  // Moderate (60-75°F): normal watering (1.0x)
-  if (temperature < 75) return 1.0;
-  
-  // Warm (75-85°F): water slightly more often (0.9x)
-  if (temperature < 85) return 0.9;
-  
-  // Hot (85-95°F): water more often (0.8x)
-  if (temperature < 95) return 0.8;
-  
-  // Very hot (95°F+): water much more often (0.7x)
-  return 0.7;
-};
+async function load(query, key) {
+  try {
+    const url = new URL('https://api.openweathermap.org/data/2.5/weather');
+    url.search = new URLSearchParams({ q: query, appid: key, units: 'imperial' });
+    const response = await fetch(url, { signal: AbortSignal.timeout(4500) });
+    if (!response.ok) {
+      logger.warn('Weather lookup unavailable', { status: response.status });
+      return null;
+    }
+    const data = await response.json();
+    const { temp, feels_like: feelsLike, humidity } = data.main ?? {};
+    const age = Date.now() - data.dt * 1000;
+    if (!Number.isFinite(temp) || !Number.isFinite(data.dt) || age > 2 * 3600000 || age < -300000) return null;
+    const conditions = data.weather?.[0];
+    const daylightMinutes = dayLength(data.sys);
+    return {
+      temperature: Math.round(temp),
+      feelsLike: Number.isFinite(feelsLike) ? Math.round(feelsLike) : null,
+      humidity: percent(humidity),
+      cloudPercent: percent(data.clouds?.all),
+      daylightMinutes,
+      sunriseAt: daylightMinutes ? new Date(data.sys.sunrise * 1000).toISOString() : null,
+      sunsetAt: daylightMinutes ? new Date(data.sys.sunset * 1000).toISOString() : null,
+      daylightCloudPercent: await daylightFor(data.coord, key),
+      description: typeof conditions?.description === 'string' ? conditions.description : null,
+      icon: /^\d\d[dn]$/.test(conditions?.icon) ? conditions.icon : null,
+      city: data.name || query, country: data.sys?.country, observedAt: new Date(data.dt * 1000).toISOString(),
+    };
+  } catch {
+    // Provider failures must not block logging real care or leak credentials in URLs.
+    logger.warn('Weather lookup failed');
+    return null;
+  }
+}
 
-/**
- * Calculate humidity-based watering adjustment multiplier
- * High humidity slows soil drying; low humidity speeds it up
- * @param {number} humidity - Relative humidity percentage (0-100)
- * @returns {number} Multiplier for watering frequency (0.85 - 1.2)
- */
-export const getHumidityMultiplier = (humidity) => {
-  if (humidity == null) return 1.0;
-
-  if (humidity < 20) return 0.85;  // Very dry — soil dries much faster
-  if (humidity < 40) return 0.95;  // Dry — slightly faster
-  if (humidity < 60) return 1.0;   // Moderate — baseline
-  if (humidity < 80) return 1.1;   // Humid — slower evaporation
-  return 1.2;                      // Very humid — much slower drying
-};
+export async function getCurrentWeather(location) {
+  const key = process.env.OPENWEATHER_API_KEY;
+  if (!location?.trim() || !key) return null;
+  const query = weatherQuery(location);
+  if (!query) return null;
+  const current = cache.get(query);
+  if (current && current.expires > Date.now()) return current.result;
+  // The dashboard, list and detail can open together. Share one request for this city.
+  if (cache.size >= 100) cache.delete(cache.keys().next().value);
+  const entry = { expires: Date.now() + TTL, result: load(query, key) };
+  cache.set(query, entry);
+  const weather = await entry.result;
+  if (!weather && cache.get(query) === entry) cache.delete(query);
+  if (weather) entry.expires = Math.min(entry.expires, Date.parse(weather.observedAt) + 2 * 3600000);
+  return weather;
+}

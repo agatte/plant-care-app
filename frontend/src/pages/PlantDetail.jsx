@@ -2,9 +2,13 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, MapPin, Sun, Calendar, Droplets, Camera, Trash2, Edit, X, Lightbulb, BarChart, Leaf, AlertTriangle, CheckCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import api from '../utils/api';
+import useGardenReturn from '../utils/useGardenReturn';
 import { plantCareTips } from '../utils/plantCareTips';
-import { resizeImage } from '../utils/resizeImage';
-import { healthBadgeClass, formatDate } from '../utils/plantHelpers';
+import { resizeImage, preparePhoto } from '../utils/resizeImage';
+import { healthBadgeClass, formatDate, daysUntil, apiMessage } from '../utils/plantHelpers';
+import SoilMoisture from '../components/SoilMoisture';
+import WateringDateForm from '../components/WateringDateForm';
+import CareAdvice from '../components/CareAdvice';
 import PlantStatistics from '../components/PlantStatistics';
 import GrowthTimeline from '../components/GrowthTimeline';
 import LightMeter from '../components/LightMeter';
@@ -43,7 +47,7 @@ const WateringRing = ({ daysUntil, frequency }) => {
 
   return (
     <div className="flex flex-col items-center justify-center">
-      <div className="relative w-[140px] h-[140px]">
+      <div className="relative w-24 h-24 sm:w-28 sm:h-28">
         <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
           <circle cx="60" cy="60" r={radius} fill="none" strokeWidth="7" className={trackClass} />
           <circle
@@ -56,22 +60,16 @@ const WateringRing = ({ daysUntil, frequency }) => {
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className={`text-4xl font-serif font-bold leading-none ${numberColor}`}>
+          <span className={`text-2xl font-serif font-bold leading-none ${numberColor}`}>
             {Math.abs(daysUntil)}
           </span>
           <span className="text-xs text-stone-400 dark:text-gray-500 mt-1 font-medium">
-            {isOverdue ? 'overdue' : 'days left'}
+            {Math.abs(daysUntil) === 1 ? 'day' : 'days'}
           </span>
         </div>
       </div>
-      <p className={`text-sm font-semibold mt-3 ${numberColor}`}>
-        {isOverdue
-          ? `${Math.abs(daysUntil)}d overdue!`
-          : daysUntil === 0
-          ? 'Water today!'
-          : isDueSoon
-          ? 'Water soon'
-          : `Water in ${daysUntil} days`}
+      <p className={`text-xs font-semibold mt-1 ${numberColor}`}>
+        {isOverdue ? 'Check overdue' : daysUntil === 0 ? 'Check today' : 'Until next check'}
       </p>
     </div>
   );
@@ -121,22 +119,26 @@ const CareTipSection = ({ icon: Icon, iconColor, bgColor, borderColor, title, ch
 // ─── Main component ───────────────────────────────────────────────────────────
 const PlantDetail = () => {
   const { id } = useParams();
+  return <PlantView key={id} id={id} />;
+};
+
+const PlantView = ({ id }) => {
   const navigate = useNavigate();
   const [plant, setPlant] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [wateringLoading, setWateringLoading] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [customWateringDate, setCustomWateringDate] = useState('');
+  const [showAllDates, setShowAllDates] = useState(false);
+  const [waterConfirmation, setWaterConfirmation] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [analyzingHealth, setAnalyzingHealth] = useState(false);
   const [showHealthAnalysis, setShowHealthAnalysis] = useState(false);
   const [healthAnalysisResult, setHealthAnalysisResult] = useState(null);
   const [showLightMeter, setShowLightMeter] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [lightMeasurements, setLightMeasurements] = useState(null);
   const [detailCheck, setDetailCheck] = useState(null);
   const hasCameraSupport = lightMeterService.isCameraSupported();
+  const latestLoad = useRef(0);
   const fileInputRef = useRef(null);
   const healthImageInputRef = useRef(null);
 
@@ -149,48 +151,35 @@ const PlantDetail = () => {
   }, [plant]);
 
   const fetchPlant = async () => {
+    const request = ++latestLoad.current;
     try {
       const response = await api.get(`/plants/${id}`);
+      if (request !== latestLoad.current) return;
       setPlant(response.data);
+      setError('');
       setLoading(false);
     } catch (err) {
-      setError('Failed to load plant details');
+      if (request !== latestLoad.current) return;
+      setError('Could not refresh this plant. Reload to check the latest saved data.');
       setLoading(false);
     }
   };
 
-  const handleCustomDateWatering = async () => {
-    if (!customWateringDate) return;
-    setWateringLoading(true);
-    setError('');
-    try {
-      await api.post(`/plants/${id}/water`, { wateredAt: customWateringDate });
-      setShowDatePicker(false);
-      setCustomWateringDate('');
-      await fetchPlant();
-    } catch (err) {
-      console.error('Water plant error:', err);
-      setError(err.response?.data?.error || 'Failed to mark as watered');
-    } finally {
-      setWateringLoading(false);
-    }
-  };
+  useGardenReturn(fetchPlant);
 
   const handlePhotoUpload = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) { setError('Please select an image file'); return; }
-    if (file.size > 10 * 1024 * 1024) { setError('Image must be less than 10MB'); return; }
     setUploadingPhoto(true);
     setError('');
     try {
       const formData = new FormData();
-      formData.append('image', file);
+      formData.append('image', await preparePhoto(file));
       await api.put(`/plants/${id}/photo`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
       await fetchPlant();
     } catch (err) {
-      console.error('Photo upload error:', err);
-      setError(err.response?.data?.error || 'Failed to upload photo');
+      setError(apiMessage(err, err.response ? 'Failed to upload photo' : err.message));
     } finally {
       setUploadingPhoto(false);
     }
@@ -199,8 +188,8 @@ const PlantDetail = () => {
   const handleHealthAnalysis = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = '';
     if (!file.type.startsWith('image/')) { setError('Please select an image file'); return; }
-    if (file.size > 10 * 1024 * 1024) { setError('Image must be less than 10MB'); return; }
     setAnalyzingHealth(true);
     setError('');
     setHealthAnalysisResult(null);
@@ -208,8 +197,7 @@ const PlantDetail = () => {
       let upload;
       try {
         upload = await resizeImage(file);
-      } catch (resizeErr) {
-        console.error('Image resize failed:', resizeErr);
+      } catch {
         setError('Could not process image. Try a different photo.');
         return;
       }
@@ -220,7 +208,6 @@ const PlantDetail = () => {
       setShowHealthAnalysis(true);
       await fetchPlant();
     } catch (err) {
-      console.error('Health analysis error:', err);
       setError(err.response?.data?.error || 'Failed to analyze plant health');
     } finally {
       setAnalyzingHealth(false);
@@ -228,16 +215,10 @@ const PlantDetail = () => {
     }
   };
 
-  const handleLightMeasurementComplete = async (lightData) => {
-    setLightMeasurements(lightData);
+  const handleLightMeasurementComplete = async lightData => {
+    await api.put(`/plants/${id}`, { lightLevel: lightData.lightLevel, measuredLightData: lightData });
     setShowLightMeter(false);
-    lightMeterService.saveMeasurements(id);
-    try {
-      await api.put(`/plants/${id}`, { lightLevel: lightData.lightLevel, measuredLightData: lightData });
-      await fetchPlant();
-    } catch (err) {
-      console.error('Failed to update light data:', err);
-    }
+    await fetchPlant();
   };
 
   const handleDelete = async () => {
@@ -248,9 +229,6 @@ const PlantDetail = () => {
       setError('Failed to delete plant');
     }
   };
-
-  const getDaysUntilWatering = (nextWateringDate) =>
-    Math.ceil((new Date(nextWateringDate) - new Date()) / (1000 * 60 * 60 * 24));
 
   if (loading) {
     return (
@@ -272,9 +250,10 @@ const PlantDetail = () => {
     );
   }
 
-  const daysUntilWatering = getDaysUntilWatering(plant.nextWateringDate);
+  const daysUntilWatering = daysUntil(plant.nextWateringDate);
   const latestHealthCheck = plant.healthChecks?.[0];
-  const plantTips = plantCareTips[plant.type.toLowerCase()];
+  const tipKey = plant.carePlan?.guideKey ?? plant.type.trim().toLowerCase();
+  const plantTips = Object.hasOwn(plantCareTips, tipKey) ? plantCareTips[tipKey] : null;
 
   return (
     <div id="main-content" tabIndex={-1} className="min-h-screen outline-none">
@@ -351,7 +330,7 @@ const PlantDetail = () => {
           <div className="bg-white dark:bg-surface-darkCard rounded-organic max-w-sm w-full shadow-natural-lg p-6">
             <h2 id="delete-confirm-title" className="text-lg font-serif font-bold text-stone-900 dark:text-gray-100 mb-2">Delete Plant</h2>
             <p id="delete-confirm-desc" className="text-sm text-stone-600 dark:text-gray-400 mb-6">
-              Are you sure you want to delete this plant? This action cannot be undone and all watering history, health checks, and growth photos will be permanently removed.
+              Are you sure you want to delete this plant? This action cannot be undone and all watering history, soil readings, health checks and growth photos will be permanently removed.
             </p>
             <div className="flex gap-3">
               <button
@@ -374,11 +353,11 @@ const PlantDetail = () => {
         </div>
       )}
 
-      <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+      <div className="max-w-4xl mx-auto px-4 py-8 space-y-6 [overflow-wrap:anywhere]">
 
         {/* ── Error banner ── */}
         {error && (
-          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-organic-sm text-sm">
+          <div role="alert" className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-organic-sm text-sm">
             {error}
           </div>
         )}
@@ -440,7 +419,7 @@ const PlantDetail = () => {
 
           {/* Bottom overlay — name + health badge */}
           <div className="absolute bottom-0 left-0 right-0 px-6 py-5 flex items-end justify-between">
-            <div>
+            <div className="min-w-0 [overflow-wrap:anywhere]">
               <p className="text-white/70 text-sm mb-0.5">{plant.type}</p>
               <h1 className="text-3xl font-serif font-bold text-white leading-tight">{plant.name}</h1>
             </div>
@@ -457,14 +436,14 @@ const PlantDetail = () => {
           <MetaPill icon={MapPin}>{plant.location}</MetaPill>
           <MetaPill icon={Sun}>{plant.lightLevel}</MetaPill>
           <MetaPill icon={Calendar}>Pot: {plant.potSize}</MetaPill>
-          <input type="file" ref={fileInputRef} onChange={handlePhotoUpload} accept="image/*" className="hidden" />
+          <input aria-label="Plant photo" type="file" ref={fileInputRef} onChange={handlePhotoUpload} accept="image/*" className="hidden" />
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploadingPhoto}
             className="ml-auto flex items-center gap-1.5 px-3 py-1.5 text-sm text-stone-600 dark:text-gray-400 border border-border-light dark:border-border-dark rounded-full hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors disabled:opacity-50"
           >
             <Camera className="w-3.5 h-3.5" />
-            {uploadingPhoto ? 'Uploading...' : 'Change Photo'}
+            {uploadingPhoto ? 'Uploading…' : plant.imageUrl ? 'Change Photo' : 'Add Photo'}
           </button>
         </div>
 
@@ -474,79 +453,51 @@ const PlantDetail = () => {
           </div>
         )}
 
-        {/* ── Watering Hub + Actions ── */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-5">
-
-          {/* Watering card — spans 3 cols */}
-          <div className="card md:col-span-3">
-            <SectionHeading icon={Droplets} title="Watering" iconColor="text-water-500 dark:text-water-400" />
-
-            <div className="flex items-center gap-6">
-              <WateringRing daysUntil={daysUntilWatering} frequency={plant.wateringFrequency} />
-
-              <div className="flex-1 space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 bg-stone-50 dark:bg-gray-700/50 rounded-organic-sm">
-                    <p className="text-xs text-stone-400 dark:text-gray-500 mb-1">Frequency</p>
-                    <p className="text-sm font-semibold text-stone-900 dark:text-gray-100">Every {plant.wateringFrequency}d</p>
-                    {plant.weatherAdjustment && (
-                      <p className="text-xs text-water-500 dark:text-water-400 mt-0.5">
-                        {plant.weatherAdjustment.multiplier < 1
-                          ? `Adjusted from ${plant.weatherAdjustment.baseFrequency}d`
-                          : `Adjusted from ${plant.weatherAdjustment.baseFrequency}d`}
-                        {' · '}
-                        {plant.weatherAdjustment.temperature}°F
-                        {plant.weatherAdjustment.humidity != null && `, ${plant.weatherAdjustment.humidity}%`}
-                      </p>
-                    )}
-                  </div>
-                  <div className="p-3 bg-stone-50 dark:bg-gray-700/50 rounded-organic-sm">
-                    <p className="text-xs text-stone-400 dark:text-gray-500 mb-1">Next Date</p>
-                    <p className="text-sm font-semibold text-stone-900 dark:text-gray-100">{formatDate(plant.nextWateringDate)}</p>
-                  </div>
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-5 items-start">
+          <div className="md:col-span-3 min-w-0 space-y-5">
+            <section className="card min-w-0 !p-4 sm:!p-6" aria-label="Watering">
+              <SectionHeading icon={Droplets} title="Watering" iconColor="text-water-500 dark:text-water-400" />
+              <div className="flex flex-wrap items-center gap-4 mb-4">
+                <WateringRing daysUntil={daysUntilWatering} frequency={plant.wateringFrequency} />
+                <div className="flex-1 min-w-[7rem] text-sm text-stone-600 dark:text-gray-300">
+                  <p>Check date</p>
+                  <p className="font-semibold text-stone-900 dark:text-gray-100">{formatDate(plant.nextWateringDate)}</p>
+                  <p className="mt-2">Estimate</p>
+                  <p className="font-semibold text-stone-900 dark:text-gray-100">{plant.wateringFrequency} days</p>
                 </div>
-
-                {!showDatePicker ? (
-                  <button
-                    onClick={() => setShowDatePicker(true)}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border-2 border-border-light dark:border-border-dark rounded-organic-sm text-sm font-medium text-stone-700 dark:text-gray-300 hover:border-primary-500 hover:text-primary-600 dark:hover:border-primary-500 dark:hover:text-primary-400 transition-all"
-                  >
-                    <Droplets className="w-4 h-4" />
-                    Already Watered
-                  </button>
-                ) : (
-                  <div className="bg-water-50 dark:bg-water-600/10 p-3 rounded-organic-sm border border-water-200 dark:border-water-600/30 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-medium text-stone-600 dark:text-gray-300">When did you water?</label>
-                      <button onClick={() => { setShowDatePicker(false); setCustomWateringDate(''); }} className="text-stone-400 hover:text-stone-600 dark:hover:text-gray-200" aria-label="Close date picker">
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <input
-                      type="date"
-                      value={customWateringDate}
-                      onChange={(e) => setCustomWateringDate(e.target.value)}
-                      max={new Date().toISOString().split('T')[0]}
-                      className="input-field w-full text-sm"
-                    />
-                    <div className="flex gap-2">
-                      <button onClick={() => { setShowDatePicker(false); setCustomWateringDate(''); }} className="flex-1 btn-secondary !py-1.5 text-sm">Cancel</button>
-                      <button onClick={handleCustomDateWatering} disabled={!customWateringDate || wateringLoading} className="flex-1 btn-primary !py-1.5 text-sm disabled:opacity-50">
-                        {wateringLoading ? 'Saving...' : 'Confirm'}
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
-            </div>
+              <CareAdvice plant={plant} />
+              <div className="mt-4 min-w-0">
+                {showDatePicker ? (
+                  <WateringDateForm plantId={id} onCancel={() => setShowDatePicker(false)} onSaved={message => {
+                    setWaterConfirmation(message);
+                    setShowDatePicker(false);
+                    fetchPlant();
+                  }} />
+                ) : (
+                  <button onClick={() => { setWaterConfirmation(''); setShowDatePicker(true); }}
+                    className="btn-secondary w-full flex items-center justify-center gap-2 !px-2">
+                    <Droplets className="w-4 h-4" /> Log a watering
+                  </button>
+                )}
+                {waterConfirmation && <p role="status" className="mt-2 text-sm text-primary-700 dark:text-primary-300">{waterConfirmation}</p>}
+              </div>
+            </section>
+            {(plant.carePlan?.soilApplicable !== false || plant.moistureReadings?.length > 0) &&
+              <SoilMoisture key={id} plant={plant} onUpdate={fetchPlant} />}
           </div>
 
           {/* Health + Light — spans 2 cols */}
-          <div className="md:col-span-2 space-y-5">
+          <div className="md:col-span-2 min-w-0 space-y-5">
             {/* Health Analysis */}
             <div className="card">
               <SectionHeading icon={CheckCircle} title="Health Check" iconColor="text-emerald-600 dark:text-emerald-400" />
-              <input type="file" ref={healthImageInputRef} onChange={handleHealthAnalysis} accept="image/*" className="hidden" />
+              {plant.healthAnalysisAvailable === false ? (
+                <p className="text-sm text-stone-600 dark:text-gray-300">Photo analysis is unavailable. Claude and photo storage must both be configured. Soil checks still work.</p>
+              ) : (
+                <>
+                <p className="text-sm text-stone-600 dark:text-gray-300 mb-3">Sends a photo, plant type, pot, light and mix settings, recent care details and past health results to Claude. Saves the photo with the result.</p>
+              <input aria-label="Health check photo" type="file" ref={healthImageInputRef} onChange={handleHealthAnalysis} accept="image/*" className="hidden" />
               <button
                 onClick={() => healthImageInputRef.current?.click()}
                 disabled={analyzingHealth}
@@ -555,20 +506,22 @@ const PlantDetail = () => {
                 <Camera className="w-4 h-4" />
                 {analyzingHealth ? 'Analyzing...' : 'Analyze Health'}
               </button>
+                </>
+              )}
             </div>
 
             {/* Light Meter */}
-            {hasCameraSupport && (
+            {(hasCameraSupport || plant.measuredLightData) && (
               <div className="card">
                 {!showLightMeter ? (
                   <>
                     <SectionHeading icon={Sun} title="Light Levels" iconColor="text-accent-500 dark:text-accent-400" />
                     {(() => {
-                      const data = lightMeasurements || plant.measuredLightData;
+                      const data = plant.measuredLightData;
                       if (!data) {
                         return (
                           <>
-                            <p className="text-sm text-stone-600 dark:text-gray-400 mb-3">Measure actual light levels for optimal care.</p>
+                            <p className="text-sm text-stone-600 dark:text-gray-400 mb-3">Estimate light from your camera. Exposure affects the result.</p>
                             <button onClick={() => setShowLightMeter(true)} className="w-full btn-primary flex items-center justify-center gap-2">
                               <Sun className="w-4 h-4" />
                               Measure Light
@@ -579,21 +532,23 @@ const PlantDetail = () => {
                       const avg = data.analysis?.average;
                       const tod = data.analysis?.timeOfDay;
                       const maxLux = Math.max(
-                        tod?.morning?.averageLux || 0,
-                        tod?.midday?.averageLux || 0,
-                        tod?.evening?.averageLux || 0,
+                        tod?.morning?.lux || 0,
+                        tod?.midday?.lux || 0,
+                        tod?.evening?.lux || 0,
+                        tod?.night?.lux || 0,
                         1
                       );
                       const todRows = [
-                        { label: 'Morning', lux: tod?.morning?.averageLux },
-                        { label: 'Midday',  lux: tod?.midday?.averageLux },
-                        { label: 'Evening', lux: tod?.evening?.averageLux },
+                        { label: 'Morning', lux: tod?.morning?.lux },
+                        { label: 'Midday',  lux: tod?.midday?.lux },
+                        { label: 'Evening', lux: tod?.evening?.lux },
+                        { label: 'Night', lux: tod?.night?.lux },
                       ].filter(r => r.lux != null);
                       return (
                         <div className="space-y-3">
                           <div className="flex items-center justify-between p-3 bg-accent-50 dark:bg-accent-500/10 rounded-organic-sm border border-accent-200 dark:border-accent-600/30">
                             <div>
-                              <p className="text-xs font-semibold text-stone-600 dark:text-gray-400 uppercase tracking-wide">Avg Measured</p>
+                              <p className="text-xs font-semibold text-stone-600 dark:text-gray-400 uppercase tracking-wide">Estimated light</p>
                               <p className="text-xs text-stone-400 dark:text-gray-500 mt-0.5">{avg?.recommendation?.level || plant.lightLevel}</p>
                             </div>
                             <span className="text-2xl font-serif font-bold text-accent-500 dark:text-accent-400">{avg?.averageLux ?? '—'} <span className="text-sm font-normal font-sans">lux</span></span>
@@ -614,15 +569,21 @@ const PlantDetail = () => {
                               ))}
                             </div>
                           )}
-                          <button onClick={() => setShowLightMeter(true)} className="w-full btn-secondary text-sm flex items-center justify-center gap-2">
-                            Remeasure Light
-                          </button>
+                          {data.lightLevel && data.lightLevel !== plant.lightLevel && (
+                            <p className="text-xs text-stone-600 dark:text-gray-300">Your current setting is {plant.lightLevel}.</p>
+                          )}
+                          {hasCameraSupport && (
+                            <button onClick={() => setShowLightMeter(true)} className="w-full btn-secondary text-sm flex items-center justify-center gap-2">
+                              Remeasure Light
+                            </button>
+                          )}
                         </div>
                       );
                     })()}
                   </>
                 ) : (
-                  <LightMeter plantId={id} onComplete={handleLightMeasurementComplete} onCancel={() => setShowLightMeter(false)} />
+                  <LightMeter saved={plant.measuredLightData} daylight={plant.carePlan} lightSource={plant.lightSource} customInterval={plant.wateringOverrideDays != null}
+                    onComplete={handleLightMeasurementComplete} onCancel={() => setShowLightMeter(false)} />
                 )}
               </div>
             )}
@@ -695,32 +656,39 @@ const PlantDetail = () => {
             <div className="card">
               <SectionHeading icon={Droplets} title="Watering History" iconColor="text-water-500 dark:text-water-400" />
               <div className="space-y-1">
-                {plant.wateringLogs.slice(0, 5).map((log) => (
+                {(showAllDates ? plant.wateringLogs : plant.wateringLogs.slice(0, 5)).map((log) => (
                   <div key={log.id} className="flex items-center justify-between py-2.5 border-b border-border-light dark:border-border-dark last:border-0">
                     <div className="flex items-center gap-2.5">
                       <div className="w-7 h-7 bg-water-50 dark:bg-water-600/20 rounded-lg flex items-center justify-center">
                         <Droplets className="w-3.5 h-3.5 text-water-500" />
                       </div>
                       <span className="text-sm text-stone-700 dark:text-gray-300">
-                        {formatDate(log.wateredAt)}
-                        {log.temperature && <span className="text-xs text-stone-400 dark:text-gray-500 ml-1.5">{log.temperature}°F</span>}
+                        <time dateTime={log.wateredAt}>{formatDate(log.wateredAt)}</time>
+                        {log.temperature != null && <span className="text-xs text-stone-400 dark:text-gray-500 ml-1.5">{log.temperature}°F</span>}
+                        {log.notes && <span className="block text-xs [overflow-wrap:anywhere]">{log.notes}</span>}
                       </span>
                     </div>
                     <button
                       onClick={async () => {
                         if (window.confirm('Delete this watering log?')) {
-                          try { await api.delete(`/plants/${id}/watering/${log.id}`); await fetchPlant(); }
+                          try { await api.delete(`/plants/${id}/watering/${log.id}`); setWaterConfirmation(''); await fetchPlant(); }
                           catch (err) { setError('Failed to delete watering log'); }
                         }
                       }}
                       className="p-1.5 text-stone-400 dark:text-gray-600 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                       title="Delete watering log"
-                      aria-label="Delete watering log"
+                      aria-label={`Delete watering log from ${formatDate(log.wateredAt)}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 ))}
+                {plant.wateringLogs.length > 5 && (
+                  <button type="button" aria-expanded={showAllDates} onClick={() => setShowAllDates(!showAllDates)}
+                    className="py-2 text-sm font-medium text-primary-700 dark:text-primary-300">
+                    {showAllDates ? 'Show recent waterings' : `Show all ${plant.wateringLogs.length} waterings`}
+                  </button>
+                )}
               </div>
             </div>
           )}

@@ -1,30 +1,15 @@
-name: Database Backup
+name: Database Backup (retired)
 
+# This public repository must never receive database backups.
 on:
-  schedule:
-    - cron: '0 3 * * *' # Daily at 3:00 AM UTC
-  workflow_dispatch: # Manual trigger
+  workflow_dispatch:
 
+permissions: {}
 jobs:
-  backup:
+  retired:
     runs-on: ubuntu-latest
     steps:
-      - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
-
-      - name: Create database backup
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Prevent a false backup success
         run: |
-          TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-          FILENAME="plantcare_backup_${TIMESTAMP}.sql.gz"
-          pg_dump "$DATABASE_URL" --no-owner --no-acl | gzip > "$FILENAME"
-          echo "BACKUP_FILE=$FILENAME" >> $GITHUB_ENV
-          echo "Backup created: $FILENAME ($(du -h $FILENAME | cut -f1))"
-
-      - name: Upload backup artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: db-backup-${{ github.run_id }}
-          path: ${{ env.BACKUP_FILE }}
-          retention-days: 90
+          echo "::error::Retired. No backup was made. Check private database backups with the hosting provider."
+          exit 1

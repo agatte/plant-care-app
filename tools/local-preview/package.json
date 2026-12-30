@@ -1,0 +1,13 @@
+{
+  "name": "plant-care-local-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node start.mjs",
+    "check": "node start.mjs --check"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@electric-sql/pglite-socket": "0.3.5"
+  }
+}

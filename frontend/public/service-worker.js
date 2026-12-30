@@ -64,7 +64,9 @@ self.addEventListener('fetch', (event) => {
   // For navigation requests only: network-first with offline fallback
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match('/'))
+      fetch(event.request).catch(() => new Response('Plant Care is offline. Reconnect and reload to see your garden.', {
+        status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      }))
     );
     return;
   }
@@ -75,17 +77,19 @@ self.addEventListener('push', (event) => {
   console.log('[Service Worker] Push received');
 
   const defaultOptions = {
-    icon: '/plant-icon.png',
-    badge: '/plant-badge.png',
+    icon: '/plant-icon.svg',
+    badge: '/plant-icon.svg',
     vibrate: [200, 100, 200],
     requireInteraction: false,
   };
 
   let notificationData = defaultOptions;
+  let title = 'Plant Care Reminder';
 
   if (event.data) {
     try {
       const data = event.data.json();
+      title = data.title || title;
       notificationData = {
         ...defaultOptions,
         body: data.body || 'Your plant needs attention!',
@@ -109,7 +113,6 @@ self.addEventListener('push', (event) => {
     }
   }
 
-  const title = event.data?.json()?.title || '💧 Plant Care Reminder';
 
   event.waitUntil(
     self.registration.showNotification(title, notificationData)
@@ -149,110 +152,5 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// Background sync event - sync data when connection is restored
-self.addEventListener('sync', (event) => {
-  console.log('[Service Worker] Background sync:', event.tag);
-
-  if (event.tag === 'sync-watering-logs') {
-    event.waitUntil(
-      // Sync any pending watering logs
-      syncWateringLogs()
-    );
-  }
-});
-
-// Periodic sync event - check for plants needing water
-self.addEventListener('periodicsync', (event) => {
-  console.log('[Service Worker] Periodic sync:', event.tag);
-
-  if (event.tag === 'check-plants') {
-    event.waitUntil(
-      checkPlantsForWatering()
-    );
-  }
-});
-
-// Helper function to sync watering logs
-async function syncWateringLogs() {
-  try {
-    // Get any pending logs from IndexedDB
-    // Send to server
-    // Clear pending logs
-    console.log('[Service Worker] Syncing watering logs...');
-    return Promise.resolve();
-  } catch (error) {
-    console.error('[Service Worker] Error syncing logs:', error);
-    return Promise.reject(error);
-  }
-}
-
-// Helper function to check plants and show notifications
-async function checkPlantsForWatering() {
-  try {
-    console.log('[Service Worker] Checking plants for watering...');
-
-    // Fetch plants from API
-    const response = await fetch('/api/plants', {
-      headers: {
-        'Authorization': `Bearer ${await getAuthToken()}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch plants');
-    }
-
-    const plants = await response.json();
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    // Check each plant
-    for (const plant of plants) {
-      const nextWatering = new Date(plant.nextWateringDate);
-      nextWatering.setHours(0, 0, 0, 0);
-
-      // If watering is due today or overdue
-      if (nextWatering <= today) {
-        await self.registration.showNotification(
-          `💧 Time to water ${plant.name}!`,
-          {
-            body: `Your ${plant.type} needs watering today.`,
-            icon: plant.imageUrl || '/plant-icon.png',
-            badge: '/plant-badge.png',
-            tag: `watering-${plant.id}`,
-            requireInteraction: false,
-            data: {
-              plantId: plant.id,
-              url: `/plant/${plant.id}`,
-            },
-            actions: [
-              {
-                action: 'view',
-                title: 'View Plant',
-              },
-              {
-                action: 'dismiss',
-                title: 'Dismiss',
-              },
-            ],
-          }
-        );
-      }
-    }
-
-    return Promise.resolve();
-  } catch (error) {
-    console.error('[Service Worker] Error checking plants:', error);
-    return Promise.reject(error);
-  }
-}
-
-// Helper function to get auth token
-async function getAuthToken() {
-  // Get token from IndexedDB or cache
-  // For now, return empty string
-  // This should be implemented with proper token storage
-  return '';
-}
-
-console.log('[Service Worker] Loaded');
+// Authenticated plant checks run in the open dashboard. The worker has no
+// session token or offline watering queue and must not claim to sync them.

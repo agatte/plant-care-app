@@ -135,7 +135,7 @@ const SearchFilterBar = ({
               >
                 <option value="all">All Plants</option>
                 <option value="overdue">Overdue</option>
-                <option value="today">Needs Water Today</option>
+                <option value="today">Check Today</option>
                 <option value="upcoming">All Good</option>
               </select>
             </div>
@@ -184,7 +184,7 @@ const SearchFilterBar = ({
             <label className="block text-sm font-medium text-stone-600 dark:text-gray-300 mb-2">Sort By</label>
             <div className="flex flex-wrap gap-2">
               {[
-                { value: 'nextWatering', label: 'Next Watering' },
+                { value: 'nextWatering', label: 'Next Check' },
                 { value: 'overdue', label: 'Most Overdue' },
                 { value: 'name', label: 'Name (A-Z)' },
                 { value: 'dateAdded', label: 'Recently Added' },

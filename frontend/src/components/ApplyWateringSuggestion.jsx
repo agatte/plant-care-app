@@ -15,11 +15,11 @@ const ApplyWateringSuggestion = ({ healthCheck, plant, onApplied }) => {
   if (!Number.isInteger(suggested)) return null;
   if (Math.abs(suggested - currentBase) < MIN_DIFFERENCE_DAYS) return null;
 
-  const direction = suggested < currentBase ? 'more frequently' : 'less frequently';
+  const direction = suggested < currentBase ? 'earlier' : 'later';
 
   const handleApply = async () => {
     const ok = window.confirm(
-      `Update this plant's base watering schedule to every ${suggested} days? Weather and light will still adjust this.`
+      `Use a ${suggested}-day base instead of the automatic interval? You can reset it in Edit plant.`
     );
     if (!ok) return;
 
@@ -51,10 +51,10 @@ const ApplyWateringSuggestion = ({ healthCheck, plant, onApplied }) => {
         </div>
         <div className="flex-1">
           <p className="text-sm font-semibold text-stone-900 dark:text-gray-100 mb-0.5">
-            Suggested watering: every {suggested} days
+            Suggested check interval · {suggested} days
           </p>
           <p className="text-xs text-stone-600 dark:text-gray-400 mb-3">
-            Currently every {currentBase} days. Based on the photo, watering {direction} may help. Weather and light will still adjust on top.
+            Your base is {currentBase} days. Check {direction} only if the pot supports this change. Recent soil and climate conditions still apply.
           </p>
           {successMessage ? (
             <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">{successMessage}</p>
@@ -64,7 +64,7 @@ const ApplyWateringSuggestion = ({ healthCheck, plant, onApplied }) => {
               disabled={submitting}
               className="btn-primary !py-1.5 !px-3 text-sm disabled:opacity-50"
             >
-              {submitting ? 'Applying...' : 'Apply this schedule'}
+              {submitting ? 'Applying...' : 'Use this interval'}
             </button>
           )}
           {error && (

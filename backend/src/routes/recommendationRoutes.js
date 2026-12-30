@@ -1,9 +1,10 @@
 import express from 'express';
+import { authenticate } from '../middleware/auth.js';
 import { getRecommendations } from '../controllers/recommendationController.js';
 
 const router = express.Router();
 
-// Quiz recommendations are public — no auth required
+// The catalog stays public. Only signed-in requests may use a paid provider.
 /**
  * @openapi
  * /api/recommendations/recommend:
@@ -20,7 +21,7 @@ const router = express.Router();
  *             type: object
  *             required:
  *               - experience
- *               - safety
+ *               - petsKids
  *               - maintenance
  *               - light
  *               - space
@@ -29,7 +30,7 @@ const router = express.Router();
  *               experience:
  *                 type: string
  *                 description: User's plant care experience level
- *               safety:
+ *               petsKids:
  *                 type: string
  *                 description: Pet/child safety requirement
  *               maintenance:
@@ -45,28 +46,33 @@ const router = express.Router();
  *                 type: array
  *                 items:
  *                   type: string
- *                 description: Plant care goals
+ *                 minItems: 1
+ *                 maxItems: 2
+ *                 uniqueItems: true
  *     responses:
  *       200:
- *         description: Array of plant recommendation objects with scores and match reasons
+ *         description: Ranked catalog matches with optional Claude text for signed-in users
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   plant:
+ *               type: object
+ *               properties:
+ *                 recommendations:
+ *                   type: array
+ *                   items:
  *                     type: object
- *                   score:
- *                     type: number
- *                   matchReasons:
- *                     type: array
- *                     items:
- *                       type: string
+ *                     properties:
+ *                       name: { type: string }
+ *                       aiBlurb: { type: string, nullable: true }
+ *                       catalogTip: { type: string, nullable: true }
+ *       400:
+ *         description: Invalid quiz answer
+ *       401:
+ *         description: Invalid or expired supplied token
  *       500:
  *         description: Failed to generate recommendations
  */
-router.post('/recommend', getRecommendations);
+router.post('/recommend', (req, res, next) =>
+  req.headers.authorization ? authenticate(req, res, next) : next(), getRecommendations);
 
 export default router;

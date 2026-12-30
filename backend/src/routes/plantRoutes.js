@@ -6,6 +6,7 @@ import {
   updatePlant,
   deletePlant,
   waterPlant,
+  addMoistureReading,
   analyzeHealth,
   applyWateringSuggestion,
   deleteWateringLog,
@@ -16,7 +17,7 @@ import {
 } from '../controllers/plantController.js';
 import { authenticate } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { createPlantSchema, updatePlantSchema, waterPlantSchema, growthPhotoSchema } from '../schemas/plant.js';
+import { createPlantSchema, updatePlantSchema, waterPlantSchema, moistureSchema, growthPhotoSchema } from '../schemas/plant.js';
 
 const router = express.Router();
 
@@ -195,12 +196,13 @@ router.post('/', validate(createPlantSchema), createPlant);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.put('/:id/photo', updatePlantPhoto);  // MOVED BEFORE /:id route
+router.put('/:id/photo', updatePlantPhoto);
 /**
  * @openapi
  * /api/plants/{id}:
  *   put:
  *     summary: Update a plant
+ *     description: Send only changed fields. Null wateringOverrideDays restores automatic timing.
  *     tags: [Plants]
  *     security:
  *       - bearerAuth: []
@@ -208,15 +210,25 @@ router.put('/:id/photo', updatePlantPhoto);  // MOVED BEFORE /:id route
  *       - in: path
  *         name: id
  *         required: true
- *         schema:
- *           type: string
- *         description: Plant ID
+ *         schema: { type: string }
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/CreatePlant'
+ *             type: object
+ *             properties:
+ *               name: { type: string }
+ *               type: { type: string }
+ *               location: { type: string }
+ *               potSize: { type: string }
+ *               lightLevel: { type: string }
+ *               lightSource: { type: string, enum: [window, mixed, grow], nullable: true }
+ *               growLightHours: { type: number, minimum: 0, maximum: 24, nullable: true }
+ *               soilMix: { type: string, enum: [fast, retentive], nullable: true }
+ *               notes: { type: string, nullable: true }
+ *               wateringOverrideDays: { type: integer, minimum: 1, maximum: 90, nullable: true }
+ *               measuredLightData: { type: object }
  *     responses:
  *       200:
  *         description: Plant updated successfully
@@ -280,7 +292,7 @@ router.delete('/:id', deletePlant);
  * @openapi
  * /api/plants/{id}/water:
  *   post:
- *     summary: Log a watering event for a plant
+ *     summary: Record a confirmed watering once per Eastern calendar day
  *     tags: [Plants]
  *     security:
  *       - bearerAuth: []
@@ -288,11 +300,8 @@ router.delete('/:id', deletePlant);
  *       - in: path
  *         name: id
  *         required: true
- *         schema:
- *           type: string
- *         description: Plant ID
+ *         schema: { type: string }
  *     requestBody:
- *       required: true
  *       content:
  *         application/json:
  *           schema:
@@ -300,15 +309,18 @@ router.delete('/:id', deletePlant);
  *             properties:
  *               wateredAt:
  *                 type: string
- *                 format: date-time
- *                 description: When the plant was watered
+ *                 description: YYYY-MM-DD or ISO datetime with offset. Defaults to now. Future dates are rejected.
+ *               notes: { type: string, maxLength: 500 }
  *     responses:
- *       201:
- *         description: Watering logged successfully
+ *       200:
+ *         description: Latest schedule and whether a watering was already present
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/WateringLog'
+ *               type: object
+ *               properties:
+ *                 alreadyLogged: { type: boolean }
+ *                 plant: { $ref: '#/components/schemas/Plant' }
  *       400:
  *         description: Validation error
  *         content:
@@ -329,6 +341,38 @@ router.delete('/:id', deletePlant);
  *               $ref: '#/components/schemas/Error'
  */
 router.post('/:id/water', validate(waterPlantSchema), waterPlant);
+
+/**
+ * @openapi
+ * /api/plants/{id}/moisture:
+ *   post:
+ *     summary: Record one observation on an owned plant without logging water
+ *     description: The plant detail includes moistureReadings in reverse observation order. The list omits them.
+ *     tags: [Plants]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/MoistureObservation'
+ *     responses:
+ *       201:
+ *         description: Saved reading with its unit and the updated plant schedule
+ *       400:
+ *         description: Invalid observation or future timestamp
+ *       401:
+ *         description: Authentication required
+ *       404:
+ *         description: Plant not found
+ */
+router.post('/:id/moisture', validate(moistureSchema), addMoistureReading);
 /**
  * @openapi
  * /api/plants/{id}/watering/{logId}:

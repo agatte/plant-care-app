@@ -1,25 +1,21 @@
 # 🌱 Plant Care Dashboard
 
-A modern, full-stack web application for managing your houseplants with AI-powered health analysis, smart watering schedules, push notifications, weather integration, and a plant recommendation quiz.
+Plant Care tracks watering, soil observations and photos for each pot. A check date is a prompt to inspect the plant. Only a confirmed watering changes its watering history.
 
 ## Features
 
-- 🔐 **User Authentication** - Secure signup/login with JWT and email verification
-- 📱 **Dashboard** - Visual overview of all your plants with search, filter, and sort
-- 🌿 **Plant Management** - Add, edit, and track your plants with a 4-step guided wizard
-- 🧭 **Plant Recommendation Quiz** - 6-step guided quiz to find your ideal plants based on experience, space, light, goals (sleep, focus, air quality, etc.) with AI-personalized blurbs
-- 🤖 **AI Health Analysis** - Upload photos to get AI-powered health insights using Claude
-- 💧 **Smart Watering Schedule** - Automatic watering recommendations based on:
-  - Plant type, pot size, location in house, light levels, season
-- 🔔 **Push Notifications** - Browser push notifications for watering reminders
-- 📧 **Email Notifications** - Daily/weekly email summaries (configurable)
-- 🌤️ **Weather Integration** - Current weather display based on your location
-- 📊 **Statistics & Achievements** - Streaks, success rates, badges, and leaderboards
-- 🌙 **Dark Mode** - Dark mode default with warm cream light theme toggle
-- 📸 **Plant Photos** - Store photos with Cloudinary (auto-optimized to 800px); portrait-friendly 4:5 aspect ratio cards with blurred background fill on detail hero
-- 🎨 **Organic Biophilic Design** - Lora + Raleway typography, earth-tone light mode, forest-green dark mode
-- 📅 **Watering History** - Full watering log with delete support
-- 🏥 **Health History** - Track plant health over time with AI analysis records
+- **Garden overview** shows due checks separately from the latest health assessment. A plant with no assessment appears as unchecked.
+- **Check dates** use plant type, season, pot size, potting mix and light, or a saved base interval. Open **Why this date?** to see what changed the estimate.
+- **Soil moisture** records touch checks, 1–10 meter values and sensor percentages entered by hand. Keep depth, time, notes and optional room conditions with each observation.
+- **Weather** uses the garden city for daytime cloud forecasts. Window and outdoor plants can respond to changes in daylight. Only balcony and patio pots use outdoor temperature and humidity.
+- **Watering history** supports older dates, same-day duplicate detection, a weekly chart and the average gap between confirmed dates.
+- **Photos** use Cloudinary for the main image, growth timeline and saved health images. Optional Claude analysis can suggest a check interval for review.
+- **Plant finder** ranks a local catalog using six answers. Signed-in users may also see explanations from Claude. Catalog guidance is labeled separately.
+- **Dashboard reminders** are opt-in on this device. The app checks for due pots when loading the dashboard. Email routes require a separate trigger.
+
+## Local sample garden
+
+With Node 24, the frontend, backend and `tools/local-preview` dependencies installed and the Prisma client generated, run `node tools/local-preview/start.mjs` from the repository root. Open the printed loopback address. Use only fictional examples. Each launch starts with four plants in memory. Choose **Phone view** to try the layout at 320, 375 and 430 pixels. Use **Change garden city** to switch between **Clear** and **Overcast**. Compare the window plant and the one with a lamp. Sample JPEG, PNG, WebP and GIF uploads stay in memory for this session. Run `node tools/local-preview/start.mjs --check` for an isolated build, database and recovery check. It simulates external services.
 
 ## Tech Stack
 
@@ -37,30 +33,23 @@ A modern, full-stack web application for managing your houseplants with AI-power
 - PostgreSQL + Prisma ORM 5.7
 - JWT authentication + bcryptjs
 - Cloudinary (image storage)
-- Anthropic Claude Sonnet 4 (AI health analysis)
-- Resend (email service)
+- Anthropic Claude Haiku 4.5 by default (optional)
+- Brevo (email service)
 - OpenWeatherMap API
-- Web-push (push notifications)
+- Web-push (existing subscription and test endpoints)
 
 ## Prerequisites
 
-Before you begin, ensure you have the following installed:
-- Node.js (v18 or higher)
-- npm or yarn
-- PostgreSQL (v14 or higher)
+For a persistent development database, use Node.js 24, npm and a separate local PostgreSQL database. The local sample garden uses PGlite in memory.
 
-You'll also need accounts for:
-- [Cloudinary](https://cloudinary.com/) (free tier available)
-- [Anthropic API](https://console.anthropic.com/) (for Claude AI)
-- [Resend](https://resend.com/) (for email notifications)
-- [OpenWeatherMap](https://openweathermap.org/api) (free tier available)
+Configure only the providers you want to exercise. [Cloudinary](https://cloudinary.com/) stores photos. [Anthropic](https://console.anthropic.com/) provides optional analysis and quiz explanations. [Brevo](https://www.brevo.com/) handles email. [OpenWeather](https://openweathermap.org/api/current) supplies outdoor conditions and daylight hours. The same key requests the [three-hour forecast](https://openweathermap.org/api/forecast5) for daytime cloud cover. Leave missing provider keys empty.
 
 ## Getting Started
 
 ### 1. Clone the Repository
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/agatte/plant-care-app.git
 cd plant-care-app
 ```
 
@@ -86,26 +75,17 @@ DATABASE_URL="postgresql://username:password@localhost:5432/plantcare?schema=pub
 # JWT
 JWT_SECRET="your-super-secret-jwt-key-here"
 
-# Cloudinary
-CLOUDINARY_CLOUD_NAME="your-cloud-name"
-CLOUDINARY_API_KEY="your-api-key"
-CLOUDINARY_API_SECRET="your-api-secret"
-
-# Anthropic (Claude AI)
-ANTHROPIC_API_KEY="your-anthropic-api-key"
-
-# Resend (email)
-RESEND_API_KEY="your-resend-api-key"
-
-# OpenWeatherMap
-OPENWEATHER_API_KEY="your-openweather-api-key"
-
-# Web Push (VAPID keys — generate with: npx web-push generate-vapid-keys)
-VAPID_PUBLIC_KEY="your-vapid-public-key"
-VAPID_PRIVATE_KEY="your-vapid-private-key"
-
-# Cron job secret (for securing scheduled endpoints)
-CRON_SECRET="your-cron-secret"
+# Optional integrations
+CLOUDINARY_CLOUD_NAME=""
+CLOUDINARY_API_KEY=""
+CLOUDINARY_API_SECRET=""
+ANTHROPIC_API_KEY=""
+ANTHROPIC_MODEL="claude-haiku-4-5-20251001"
+BREVO_API_KEY=""
+OPENWEATHER_API_KEY=""
+VAPID_PUBLIC_KEY=""
+VAPID_PRIVATE_KEY=""
+CRON_SECRET=""
 
 # Server
 PORT=5000
@@ -113,7 +93,7 @@ NODE_ENV=development
 FRONTEND_URL="http://localhost:3000"
 ```
 
-Run database migrations:
+Check that `DATABASE_URL` points to an isolated local database before running these commands. The development server adjusts schedules after startup.
 
 ```bash
 npm run prisma:generate
@@ -140,7 +120,7 @@ npm install
 Create a `.env.local` file in the frontend directory:
 
 ```env
-VITE_API_URL=http://localhost:5000/api
+VITE_API_URL=http://localhost:5000
 ```
 
 Start the frontend development server:
@@ -156,7 +136,7 @@ The frontend should now be running on `http://localhost:3000`
 Open your browser and navigate to `http://localhost:3000`
 
 1. Create an account (Register page)
-2. Verify your email
+2. Verify your email if the email service is configured
 3. Add your first plant!
 
 ## Database Setup
@@ -188,13 +168,9 @@ CREATE DATABASE plantcare;
 
 ### Backend Deployment (Railway)
 
-Railway auto-deploys on push to `main`. Root directory is set to `/` (repo root).
-The `railway.json` at repo root configures the build and start commands.
-
-```bash
-# Build: installs backend + frontend deps, builds frontend
-# Start: cd backend && npm run start:prod (prisma generate + migrate + start)
-```
+Railway watches `main` from the repository root. A push can deploy the app
+and run database migrations. Use the [saved service settings](DEPLOYMENT.md#step-2-backend-deployment-railway)
+for builds and startup. Railway retires legacy JSON configuration on January 1, 2027.
 
 The backend also serves the frontend as static files (fallback).
 Add all backend environment variables in the Railway dashboard.
@@ -218,7 +194,7 @@ Vercel auto-deploys on push to `main`. Connected to the GitHub repo with root di
 ### Authentication (`/api/auth/`)
 - `POST /register` - Register new user
 - `POST /login` - Login user
-- `POST /verify-email` - Verify email with token
+- `GET /verify-email` - Verify email with a token query parameter
 - `POST /resend-verification` - Resend verification email (protected)
 - `GET /profile` - Get user profile (protected)
 - `PUT /profile` - Update user profile (protected)
@@ -228,19 +204,20 @@ Vercel auto-deploys on push to `main`. Connected to the GitHub repo with root di
 - `GET /` - Get all user's plants
 - `GET /:id` - Get specific plant
 - `POST /` - Create new plant
-- `PUT /:id` - Update plant details
+- `PUT /:id` - Update plant details. Set `wateringOverrideDays` to 1–90 or null for automatic timing.
 - `PUT /:id/photo` - Update plant photo
 - `DELETE /:id` - Delete plant
-- `POST /:id/water` - Log watering
+- `POST /:id/water` - Log a watering. Accepts `wateredAt` as an Eastern calendar date or a timestamp with offset. A repeat day returns `alreadyLogged` and keeps the original time.
+- `POST /:id/moisture` - Save an observation. The plant detail returns `moistureReadings` newest first. The list omits the readings.
 - `DELETE /:id/watering/:logId` - Delete watering log entry
 - `POST /:id/analyze` - AI health analysis (response may include `suggestedWateringFrequencyDays`)
-- `POST /:id/apply-watering-suggestion` - Apply an AI-suggested base watering frequency
+- `POST /:id/apply-watering-suggestion` - Accept a suggested base check interval
 
 ### Recommendations (`/api/recommendations/`)
-- `POST /recommend` - Get personalized plant recommendations from quiz answers
+- `POST /recommend` - Get ranked matches. Guest requests only use catalog guidance.
 
 ### Weather (`/api/weather/`) — all protected
-- `GET /` - Get current weather for user's location
+- `GET /` - Get current weather, sunrise, sunset, day length and available daytime cloud forecast for the saved garden city
 
 ### Notifications (`/api/notifications/`) — all protected
 - `POST /subscribe` - Subscribe to push notifications
@@ -248,7 +225,7 @@ Vercel auto-deploys on push to `main`. Connected to the GitHub repo with root di
 - `POST /test` - Send a test push notification
 - `GET /subscriptions` - Get user's push subscriptions
 
-### Cron (`/api/cron/`) — secured with CRON_SECRET header
+### Cron (`/api/cron/`) — expects `x-cron-secret` matching `CRON_SECRET`
 - `POST /send-watering-reminders` - Trigger daily watering reminder emails
 - `POST /send-weekly-summaries` - Trigger weekly summary emails
 - `POST /test-email` - Test email sending
@@ -283,7 +260,7 @@ plant-care-app/
 │   │   │   └── cronRoutes.js
 │   │   ├── services/
 │   │   │   ├── aiService.js           # Claude AI integration
-│   │   │   ├── emailService.js        # Resend email sending
+│   │   │   ├── emailService.js        # Brevo email delivery
 │   │   │   └── weatherService.js      # OpenWeatherMap integration
 │   │   ├── utils/
 │   │   │   └── emailTemplates.js      # HTML email templates
@@ -321,7 +298,7 @@ plant-care-app/
     │   ├── utils/
     │   │   ├── api.js                     # Axios instance with JWT interceptors
     │   │   ├── version.js                 # App version + cache busting
-    │   │   ├── notificationService.js     # Push notification service
+    │   │   ├── notificationService.js     # Dashboard reminders
     │   │   ├── lightMeterService.js       # Camera brightness analysis
     │   │   └── plantCareTips.js           # Care tips data
     │   ├── App.jsx                        # Router + context providers
@@ -344,7 +321,7 @@ plant-care-app/
    - Step 4: Available light conditions
    - Step 5: Space type (desk, floor, hanging)
    - Step 6: Goals — what benefits matter most (air purification, better sleep, stress relief, focus, fragrance, dramatic look)
-3. Get your top 5 personalized plant matches with AI-generated blurbs
+3. Review up to five matches, including any available Claude explanations.
 4. Add any recommendation directly to your collection
 
 ### Adding a Plant
@@ -352,42 +329,40 @@ plant-care-app/
 2. Follow the 4-step guided flow:
    - Step 1: Name and plant type
    - Step 2: Pot size and location
-   - Step 3: Light level (use the built-in light meter to measure)
+   - Step 3: Usual brightness at the leaves. Optionally add a light source, lamp hours and potting mix. A camera can estimate brightness after the plant is added.
    - Step 4: Photo and notes (optional)
-3. AI automatically calculates watering schedule
+3. Check the pot or log a date you know. The app leaves the last watering unknown until you record one.
 
-### Watering Plants
-1. View plants needing water on dashboard
-2. Click "Mark as Watered" on any plant card
-3. Next watering date automatically updates
+### Watering and soil checks
 
-### Health Analysis
-1. Open a plant's detail page
-2. Click "Analyze Health"
-3. Upload a photo of your plant
-4. Get AI-powered insights on:
-   - Overall health status (Healthy / Needs Attention / Critical)
-   - Specific issues detected
-   - Actionable recommendations
-   - Optional watering-frequency suggestion when there's clear evidence of over/underwatering — one-click "Apply this schedule" sets the new base while weather and light still adjust on top
-5. Click any past check in the "Recent Health Checks" section to open a detail modal with the full photo, all issues, and all recommendations
+1. Open a plant to see its next check, last confirmed watering and reason for the estimate. Set the garden city on the dashboard to include daylight forecasts and outdoor weather.
+2. Choose **Log reading** to record one spot. Select **Dry**, **Damp** or **Wet** for a touch check. A meter or sensor needs its raw number. A condition is optional for those instruments. Zero inches means the surface. Blank depth means unknown.
+3. Enter the observation time on the device's clock or leave it blank for now. The history uses Eastern time. Compare readings at the same depth and on the same scale.
+4. If you actually watered, use the droplet on a card for today or **Log a watering** for a known date. An older entry preserves the latest confirmed date.
+5. To set a base interval, use **Edit plant**. Clear the interval to use automatic estimates again. The combined weather and room adjustment is limited to two days. Recent soil observations can move the inspection separately.
 
-### Notifications
-1. Enable push notifications from the dashboard settings
-2. Configure email notification frequency (daily/weekly) and time
-3. Receive watering reminders via browser push or email
+### Window light and grow lights
 
-### Statistics
-1. Toggle the statistics panel from the dashboard header
-2. View streaks, success rates, and achievements
-3. Track per-plant consistency from the plant detail page
+Choose the light that reaches the leaves on a typical day. Glass, blinds, overhangs and lamp distance all matter. **Window light** uses a 48-hour forecast of daytime clouds. A mostly cloudy forecast can move a check one day later. Mostly clear skies can move it one day earlier. The cloud reading right now and changes after dark have no effect. Without a forecast, the app skips that adjustment.
+
+Choose **Window + grow light** if both reach the plant. **Grow light only** ignores clouds. Enter scheduled hours per day or leave the field empty. The app has no connection to the timer. At medium brightness or higher, a lamp scheduled for at least eight hours buffers the forecast change and shortens an automatic winter estimate by one day. A known fast-draining or moisture-retentive mix shifts automatic timing by one day earlier or later. A saved base replaces these automatic estimates.
+
+Use **Why this date?** to check the reasoning. The numbers are starting estimates. Compare moisture at a consistent depth and the pot’s weight before watering.
+
+### Health analysis
+
+With photo storage and Claude configured, **Analyze Health** sends the chosen image, plant type, growing conditions, days since the last recorded watering, recent soil condition and past health summaries for analysis. The app stores a completed result with its photo. **Use this interval** asks for confirmation. A photo cannot measure soil moisture.
+
+### Reminders and history
+
+Enable **Dashboard reminders** to request notifications on this device when the dashboard loads. Closed-app reminders are unavailable. Email delivery depends on a configured service and an external trigger. Statistics on plant detail summarize logged waterings over time.
 
 ## Troubleshooting
 
 ### Database Connection Issues
 - Ensure PostgreSQL is running
 - Check your `DATABASE_URL` is correct
-- Run `npm run prisma:migrate` if tables are missing
+- Inspect migration status and recovery options before changing any existing database.
 
 ### Image Upload Failures
 - Verify Cloudinary credentials
@@ -399,10 +374,9 @@ plant-care-app/
 - Check you have API credits
 - Ensure the image is clear and shows the plant
 
-### Push Notifications Not Working
-- Check VAPID keys are set correctly in `.env`
-- Ensure browser permissions are granted
-- Use `POST /api/notifications/test` to debug
+### Dashboard reminders
+
+Check site permissions, device settings and the dashboard toggle. The browser checks due pots on dashboard load and suppresses repeat notices for the same pot on the same Eastern day.
 
 ### Port Already in Use
 - Backend: Change `PORT` in `.env`
@@ -410,9 +384,9 @@ plant-care-app/
 
 ## Future Enhancements
 
-- 📈 Growth tracking with photo timeline
+- 📈 Compare growth photos side by side
 - 🔍 Plant identification from photos
-- 🌡️ Temperature and humidity tracking
+- 🌡️ Automatic sensor import
 - 🌍 Community plant sharing
 - 📤 Data export (CSV/PDF)
 - 🔑 OAuth login (Google, Apple)

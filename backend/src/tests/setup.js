@@ -28,7 +28,9 @@ vi.mock('../config/database.js', () => {
       },
       wateringLog: {
         findFirst: vi.fn(),
-        findMany: vi.fn(),
+        findMany: vi.fn().mockResolvedValue([]),
+        update: vi.fn(),
+        deleteMany: vi.fn(),
         create: vi.fn(),
         delete: vi.fn(),
       },
@@ -50,15 +52,7 @@ vi.mock('../config/database.js', () => {
         deleteMany: vi.fn(),
       },
       $queryRaw: vi.fn().mockResolvedValue([{ '?column?': 1 }]),
-      $transaction: vi.fn((fn) => fn({
-        wateringLog: {
-          findFirst: vi.fn(),
-          create: vi.fn(),
-        },
-        plant: {
-          update: vi.fn(),
-        },
-      })),
+      $transaction: vi.fn(function (fn) { return fn(this); }),
     },
   };
 });
@@ -90,11 +84,6 @@ vi.mock('../services/aiService.js', () => ({
     issues: [],
     recommendations: ['Keep up the good care!'],
     confidence: 0.95,
-  }),
-  calculateWateringSchedule: vi.fn().mockReturnValue({
-    frequency: 7,
-    baseFrequency: 7,
-    multiplier: 1.0,
   }),
 }));
 

@@ -1,8 +1,30 @@
 import prisma from '../config/database.js';
 import cloudinary from '../config/cloudinary.js';
-import { analyzePlantHealth, calculateWateringSchedule } from '../services/aiService.js';
-import { getCurrentWeather } from '../services/weatherService.js';
+import { analyzePlantHealth } from '../services/aiService.js';
+import { careInputs, careSchedule, dayDistance, dayStamp, gardenDay, hasGrowLight, isOutdoors, latestReading, scheduleFields } from '../services/careSchedule.js';
+import { presentList, saveCare, weatherFor } from '../services/plantCare.js';
+import { photoError, photoStorageReady, uploadPhoto } from '../services/photoService.js';
 import { logger } from '../utils/logger.js';
+
+const owned = req => ({ id: req.params.id, userId: req.user.id });
+const missing = res => res.status(404).json({ error: 'Plant not found' });
+
+function careError(res, error, message) {
+  if (error.uploadStatus) return res.status(error.uploadStatus).json({ error: error.message });
+  logger.error(message, { code: error.code });
+  return res.status(500).json({ error: message });
+}
+
+function eventDate(value, now) {
+  if (!value) return now;
+  if (value.length === 10) {
+    const today = gardenDay(now);
+    if (value > today) return null;
+    return value === today ? now : dayStamp(value);
+  }
+  const date = new Date(value);
+  return date <= now ? date : null;
+}
 
 const MAX_HEALTH_CHECKS_PER_DAY = 5;
 const MAX_GROWTH_PHOTOS_PER_PLANT = 50;
@@ -25,23 +47,29 @@ export const getAllPlants = async (req, res) => {
 
     const where = { userId: req.user.id };
     const include = {
-      wateringLogs: {
-        orderBy: { wateredAt: 'desc' },
-        take: 1,
-      },
+      ...careInputs(),
       healthChecks: {
         orderBy: { analyzedAt: 'desc' },
         take: 1,
       },
     };
 
-    if (!isPaginated) {
-      const plants = await prisma.plant.findMany({ where, include, orderBy });
-      return res.json(plants);
-    }
-
     const parsedPage = Math.max(1, parseInt(page) || 1);
     const parsedLimit = Math.max(1, Math.min(100, parseInt(limit) || 20));
+
+    // Live conditions may change check order since the last persisted daily run.
+    // Sort projected dates before selecting a page so a due pot cannot be left off page one.
+    if (!isPaginated || sort === 'nextWatering') {
+      const plants = await prisma.plant.findMany({ where, include, orderBy });
+      const visible = await presentList(plants, req.user.location);
+      if (sort === 'nextWatering') visible.sort((a, b) => a.nextWateringDate - b.nextWateringDate);
+      if (!isPaginated) return res.json(visible);
+      const start = (parsedPage - 1) * parsedLimit;
+      return res.json({
+        data: visible.slice(start, start + parsedLimit), total: visible.length,
+        page: parsedPage, totalPages: Math.ceil(visible.length / parsedLimit),
+      });
+    }
 
     const [plants, total] = await Promise.all([
       prisma.plant.findMany({
@@ -55,7 +83,7 @@ export const getAllPlants = async (req, res) => {
     ]);
 
     res.json({
-      data: plants,
+      data: await presentList(plants, req.user.location),
       total,
       page: parsedPage,
       totalPages: Math.ceil(total / parsedLimit),
@@ -76,9 +104,8 @@ export const getPlantById = async (req, res) => {
         userId: req.user.id,
       },
       include: {
-        wateringLogs: {
-          orderBy: { wateredAt: 'desc' },
-        },
+        wateringLogs: { orderBy: { wateredAt: 'desc' } },
+        moistureReadings: latestReading,
         healthChecks: {
           orderBy: { analyzedAt: 'desc' },
           take: 5,
@@ -93,39 +120,31 @@ export const getPlantById = async (req, res) => {
       return res.status(404).json({ error: 'Plant not found' });
     }
 
-    // Calculate weather adjustment info for display
-    let weatherAdjustment = null;
-    try {
-      const weather = await getCurrentWeather(req.user.location);
-      if (weather) {
-        const schedule = calculateWateringSchedule(
-          plant.type,
-          plant.potSize,
-          plant.location,
-          plant.lightLevel,
-          weather.temperature,
-          weather.humidity
-        );
-        if (schedule.multiplier !== 1.0) {
-          weatherAdjustment = {
-            baseFrequency: schedule.baseFrequency,
-            adjustedFrequency: schedule.frequency,
-            temperature: weather.temperature,
-            humidity: weather.humidity,
-            multiplier: schedule.multiplier,
-          };
-        }
-      }
-    } catch (weatherError) {
-      // Non-fatal — just skip weather adjustment info
-    }
-
-    res.json({ ...plant, weatherAdjustment });
+    const weather = await weatherFor(plant, req.user.location);
+    res.json({
+      ...plant, ...careSchedule(plant, weather),
+      healthAnalysisAvailable: Boolean(process.env.ANTHROPIC_API_KEY) && photoStorageReady(),
+    });
   } catch (error) {
     logger.error('Get plant error', { error: error.message });
     res.status(500).json({ error: 'Failed to fetch plant' });
   }
 };
+
+// Validate partial edits against the saved source. Moving outside or removing a lamp
+// clears its timer, so a later move cannot silently reactivate the old schedule.
+function applyLightSettings(patch, existing = {}) {
+  const plant = { ...existing, ...patch };
+  if (isOutdoors(plant.location)) {
+    if (patch.lightSource != null || patch.growLightHours != null) return 'Choose an indoor location for a light source.';
+    if (existing.lightSource != null) patch.lightSource = null;
+    if (existing.growLightHours != null) patch.growLightHours = null;
+  } else if (!hasGrowLight(plant.lightSource)) {
+    if (patch.growLightHours != null) return 'Choose a grow light before setting its hours.';
+    if (existing.growLightHours != null) patch.growLightHours = null;
+  }
+  return null;
+}
 
 export const createPlant = async (req, res) => {
   try {
@@ -138,208 +157,37 @@ export const createPlant = async (req, res) => {
       });
     }
 
-    // Fetch current weather for user's location
-    let weather = null;
-    try {
-      weather = await getCurrentWeather(req.user.location);
-    } catch (weatherError) {
-      logger.error('Weather fetch error (non-fatal)', { error: weatherError.message });
-    }
-
-    // Calculate initial watering schedule with weather
-    const schedule = calculateWateringSchedule(
-      type,
-      potSize,
-      location,
-      lightLevel,
-      weather?.temperature || null,
-      weather?.humidity || null
-    );
-    const wateringFrequency = schedule.frequency;
-    const nextWateringDate = new Date();
-    nextWateringDate.setDate(nextWateringDate.getDate() + wateringFrequency);
-
-    // Handle image upload if present
-    let imageUrl = null;
-    if (req.files && req.files.image) {
-      const image = req.files.image;
-      
-      // Upload to Cloudinary
-      const result = await new Promise((resolve, reject) => {
-        cloudinary.uploader.upload_stream(
-          {
-            folder: 'plant-care',
-            resource_type: 'image',
-            transformation: [
-              { width: 800, height: 800, crop: 'limit' },
-              { quality: 'auto' },
-            ],
-          },
-          (error, result) => {
-            if (error) reject(error);
-            else resolve(result);
-          }
-        ).end(image.data);
-      });
-
-      imageUrl = result.secure_url;
-    }
-
-    // Create plant
+    const fields = { name, type, potSize, location, lightLevel, notes: notes || null,
+      lightSource: req.body.lightSource, growLightHours: req.body.growLightHours, soilMix: req.body.soilMix };
+    const error = applyLightSettings(fields);
+    if (error) return res.status(400).json({ error });
+    const imageUrl = req.files?.image ? await uploadPhoto(req.files.image) : null;
+    const plan = careSchedule(fields, await weatherFor(fields, req.user.location));
     const plant = await prisma.plant.create({
-      data: {
-        name,
-        type,
-        potSize,
-        location,
-        lightLevel,
-        notes: notes || null,
-        imageUrl,
-        wateringFrequency,
-        baseWateringFrequency: schedule.baseFrequency,
-        nextWateringDate,
-        userId: req.user.id,
-      },
+      data: { ...fields, imageUrl, userId: req.user.id, ...scheduleFields(plan) },
     });
-
-    res.status(201).json({
-      message: 'Plant added successfully',
-      plant,
-      weatherAdjustment: weather ? {
-        baseFrequency: schedule.baseFrequency,
-        adjustedFrequency: schedule.frequency,
-        temperature: weather.temperature,
-        humidity: weather.humidity,
-        multiplier: schedule.multiplier,
-      } : null,
-    });
+    res.status(201).json({ message: 'Plant added successfully', plant, weatherAdjustment: plan.weatherAdjustment });
   } catch (error) {
-    logger.error('Create plant error', {
-      error: error.message,
-      stack: error.stack,
-      code: error.code,
-    });
-    res.status(500).json({ error: 'Failed to create plant' });
+    return careError(res, error, 'Failed to create plant');
   }
 };
 
 export const updatePlant = async (req, res) => {
   try {
-    const { id } = req.params;
-    const { name, type, potSize, location, lightLevel, notes, measuredLightData } = req.body;
-
-    // Verify ownership
-    const existingPlant = await prisma.plant.findFirst({
-      where: { id, userId: req.user.id },
-    });
-
-    if (!existingPlant) {
-      return res.status(404).json({ error: 'Plant not found' });
-    }
-
-    // Handle image upload if present
-    let imageUrl = existingPlant.imageUrl;
-    if (req.files && req.files.image) {
-      const image = req.files.image;
-      
-      // Delete old image from Cloudinary if exists
-      if (existingPlant.imageUrl) {
-        try {
-          const publicId = existingPlant.imageUrl.split('/').pop().split('.')[0];
-          await cloudinary.uploader.destroy(`plant-care/${publicId}`);
-        } catch (cloudinaryError) {
-          logger.warn('Failed to delete image from Cloudinary', { error: cloudinaryError.message });
-        }
-      }
-
-      // Upload new image
-      const result = await new Promise((resolve, reject) => {
-        cloudinary.uploader.upload_stream(
-          {
-            folder: 'plant-care',
-            resource_type: 'image',
-            transformation: [
-              { width: 800, height: 800, crop: 'limit' },
-              { quality: 'auto' },
-            ],
-          },
-          (error, result) => {
-            if (error) reject(error);
-            else resolve(result);
-          }
-        ).end(image.data);
-      });
-
-      imageUrl = result.secure_url;
-    }
-
-    // Recalculate watering schedule if relevant fields changed
-    let updateData = {
-      ...(name && { name }),
-      ...(type && { type }),
-      ...(potSize && { potSize }),
-      ...(location && { location }),
-      ...(lightLevel && { lightLevel }),
-      ...(notes !== undefined && { notes }),
-      ...(measuredLightData !== undefined && { measuredLightData }),
-      ...(imageUrl && { imageUrl }),
-    };
-
-    let weatherAdjustment = null;
-    if (type || potSize || location || lightLevel) {
-      // Fetch weather for schedule calculation
-      let weather = null;
-      try {
-        weather = await getCurrentWeather(req.user.location);
-      } catch (weatherError) {
-        logger.error('Weather fetch error (non-fatal)', { error: weatherError.message });
-      }
-
-      const schedule = calculateWateringSchedule(
-        type || existingPlant.type,
-        potSize || existingPlant.potSize,
-        location || existingPlant.location,
-        lightLevel || existingPlant.lightLevel,
-        weather?.temperature || null,
-        weather?.humidity || null
-      );
-      updateData.wateringFrequency = schedule.frequency;
-      updateData.baseWateringFrequency = schedule.baseFrequency;
-
-      // Update next watering date from last watering (not today)
-      const lastLog = await prisma.wateringLog.findFirst({
-        where: { plantId: id },
-        orderBy: { wateredAt: 'desc' },
-      });
-      const baseDate = lastLog ? new Date(lastLog.wateredAt) : new Date();
-      const nextWateringDate = new Date(baseDate);
-      nextWateringDate.setDate(nextWateringDate.getDate() + schedule.frequency);
-      updateData.nextWateringDate = nextWateringDate;
-
-      if (weather) {
-        weatherAdjustment = {
-          baseFrequency: schedule.baseFrequency,
-          adjustedFrequency: schedule.frequency,
-          temperature: weather.temperature,
-          humidity: weather.humidity,
-          multiplier: schedule.multiplier,
-        };
-      }
-    }
-
-    const plant = await prisma.plant.update({
-      where: { id },
-      data: updateData,
-    });
-
-    res.json({
-      message: 'Plant updated successfully',
-      plant,
-      weatherAdjustment,
-    });
+    const existing = await prisma.plant.findFirst({ where: owned(req) });
+    if (!existing) return missing(res);
+    // Only validated keys reach this route. A full edit payload often repeats unchanged care fields.
+    const patch = { ...req.body };
+    const error = applyLightSettings(patch, existing);
+    if (error) return res.status(400).json({ error });
+    if (req.files?.image) patch.imageUrl = await uploadPhoto(req.files.image);
+    for (const key of Object.keys(patch)) if (patch[key] === existing[key]) delete patch[key];
+    const weather = await weatherFor({ ...existing, ...patch }, req.user.location);
+    const result = await saveCare(existing.id, req.user.id, weather, () => patch);
+    if (!result) return missing(res);
+    res.json({ message: 'Plant updated successfully', ...result });
   } catch (error) {
-    logger.error('Update plant error', { error: error.message });
-    res.status(500).json({ error: 'Failed to update plant' });
+    return careError(res, error, 'Failed to update plant');
   }
 };
 
@@ -389,119 +237,60 @@ export const deletePlant = async (req, res) => {
 
 export const waterPlant = async (req, res) => {
   try {
-    const { id } = req.params;
-    const { notes, wateredAt, customDate } = req.body;
-
-    // Verify ownership
-    const plant = await prisma.plant.findFirst({
-      where: { id, userId: req.user.id },
-    });
-
-    if (!plant) {
-      return res.status(404).json({ error: 'Plant not found' });
-    }
-
-    // Determine watering date (custom or now)
-    // Accept both wateredAt (new) and customDate (old) for backwards compatibility
-    let wateringDate;
-    const dateInput = wateredAt || customDate;
-    if (dateInput) {
-      // Set to noon UTC to prevent date-shifting across timezones (±12hr buffer)
-      wateringDate = new Date(dateInput + 'T12:00:00Z');
-    } else {
-      wateringDate = new Date();
-    }
-
-    // Check if plant was already watered on this date
-    const startOfDay = new Date(wateringDate);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(wateringDate);
-    endOfDay.setHours(23, 59, 59, 999);
-
-    // Fetch current weather for schedule calculation and logging
-    let weather = null;
-    try {
-      weather = await getCurrentWeather(req.user.location);
-    } catch (weatherError) {
-      logger.error('Weather fetch error (non-fatal)', { error: weatherError.message });
-    }
-    const temperature = weather?.temperature || null;
-
-    // Use transaction to prevent race condition on duplicate check
-    await prisma.$transaction(async (tx) => {
-      const existingLog = await tx.wateringLog.findFirst({
-        where: {
-          plantId: id,
-          wateredAt: {
-            gte: startOfDay,
-            lte: endOfDay,
-          },
-        },
+    const plant = await prisma.plant.findFirst({ where: owned(req) });
+    if (!plant) return missing(res);
+    const { wateredAt, customDate, notes } = req.body;
+    const now = new Date();
+    let alreadyLogged = false;
+    const input = wateredAt || customDate;
+    const when = eventDate(input, now);
+    if (!when) return res.status(400).json({ error: 'Choose a watering date that has already happened.' });
+    const weather = await weatherFor(plant, req.user.location);
+    const result = await saveCare(plant.id, req.user.id, weather, async tx => {
+      // Check the actual garden day, including 23/25 hour days. Keep a known timestamp on repeat taps.
+      const nearby = await tx.wateringLog.findMany({
+        where: { plantId: plant.id, wateredAt: {
+          gte: new Date(+when - 26 * 3600000), lte: new Date(+when + 26 * 3600000),
+        } },
       });
-
-      if (existingLog) {
-        await tx.wateringLog.update({
-          where: { id: existingLog.id },
-          data: {
-            wateredAt: wateringDate,
-            notes: notes || existingLog.notes,
-            temperature: temperature,
-          },
-        });
-      } else {
-        await tx.wateringLog.create({
-          data: {
-            plantId: id,
-            wateredAt: wateringDate,
-            notes: notes || null,
-            temperature: temperature,
-          },
-        });
+      const previous = nearby.find(log => gardenDay(log.wateredAt) === gardenDay(when));
+      alreadyLogged = Boolean(previous);
+      if (!previous) {
+        await tx.wateringLog.create({ data: {
+          plantId: plant.id, wateredAt: when, notes: notes || null,
+          temperature: input ? null : weather?.temperature ?? null,
+        } });
+      } else if (notes && !previous.notes) {
+        await tx.wateringLog.update({ where: { id: previous.id }, data: { notes } });
       }
+      return {};
     });
-
-    // Recalculate watering frequency with current weather
-    const schedule = calculateWateringSchedule(
-      plant.type,
-      plant.potSize,
-      plant.location,
-      plant.lightLevel,
-      temperature,
-      weather?.humidity || null
-    );
-
-    // Update next watering date from the custom/actual watering date
-    const nextWateringDate = new Date(wateringDate);
-    nextWateringDate.setDate(nextWateringDate.getDate() + schedule.frequency);
-
-    const updatedPlant = await prisma.plant.update({
-      where: { id },
-      data: {
-        nextWateringDate,
-        wateringFrequency: schedule.frequency,
-      },
-      include: {
-        wateringLogs: {
-          orderBy: { wateredAt: 'desc' },
-          take: 1,
-        },
-      },
-    });
-
-    res.json({
-      message: 'Plant watered successfully',
-      plant: updatedPlant,
-      weatherAdjustment: weather ? {
-        baseFrequency: schedule.baseFrequency,
-        adjustedFrequency: schedule.frequency,
-        temperature: weather.temperature,
-        humidity: weather.humidity,
-        multiplier: schedule.multiplier,
-      } : null,
-    });
+    if (!result) return missing(res);
+    res.json({ message: alreadyLogged ? 'Already watered on this date' : 'Plant watered successfully', alreadyLogged, ...result });
   } catch (error) {
-    logger.error('Water plant error', { error: error.message });
-    res.status(500).json({ error: 'Failed to water plant' });
+    return careError(res, error, 'Failed to record watering');
+  }
+};
+
+export const addMoistureReading = async (req, res) => {
+  try {
+    const plant = await prisma.plant.findFirst({ where: owned(req) });
+    if (!plant) return missing(res);
+    const observedAt = eventDate(req.body.observedAt, new Date());
+    if (!observedAt) return res.status(400).json({ error: 'Choose a past or current observation time.' });
+    const unit = { touch: null, meter: '1-10', sensor: '%' }[req.body.method];
+    let reading;
+    const weather = await weatherFor(plant, req.user.location);
+    const result = await saveCare(plant.id, req.user.id, weather, async tx => {
+      reading = await tx.moistureReading.create({
+        data: { ...req.body, plantId: plant.id, unit, observedAt },
+      });
+      return {};
+    });
+    if (!result) return missing(res);
+    res.status(201).json({ reading, ...result });
+  } catch (error) {
+    return careError(res, error, 'Failed to record soil moisture');
   }
 };
 
@@ -509,18 +298,12 @@ export const analyzeHealth = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Verify ownership
-    const plant = await prisma.plant.findFirst({
-      where: { id, userId: req.user.id },
-    });
-
-    if (!plant) {
-      return res.status(404).json({ error: 'Plant not found' });
-    }
-
-    // Validate image upload
-    if (!req.files || !req.files.image) {
-      return res.status(400).json({ error: 'Image is required for health analysis' });
+    const plant = await prisma.plant.findFirst({ where: owned(req), include: careInputs() });
+    if (!plant) return missing(res);
+    const issue = photoError(req.files?.image);
+    if (issue) return res.status(400).json({ error: issue });
+    if (!process.env.ANTHROPIC_API_KEY || !photoStorageReady()) {
+      return res.status(503).json({ error: 'Health checks need both photo storage and Claude. No analysis was run.' });
     }
 
     // Rate limit: max 5 health checks per plant per day
@@ -556,35 +339,21 @@ export const analyzeHealth = async (req, res) => {
       select: { status: true, issues: true, analyzedAt: true },
     });
 
-    // Analyze with Claude — pass plant context for tailored recommendations
+    const { carePlan, baseWateringFrequency } = careSchedule(plant);
+    const lastWater = plant.wateringLogs[0]?.wateredAt;
     const analysis = await analyzePlantHealth(imageBase64, {
-      name: plant.name,
-      type: plant.type,
-      lightLevel: plant.lightLevel,
-      wateringFrequency: plant.wateringFrequency,
+      type: plant.type, lightLevel: plant.lightLevel, potSize: plant.potSize,
+      lightSource: plant.lightSource, scheduledLightHours: plant.growLightHours, soilMix: plant.soilMix,
+      outdoor: carePlan.outdoor, baseCheckDays: baseWateringFrequency,
+      daysSinceLastLoggedWater: lastWater ? dayDistance(gardenDay(lastWater), gardenDay()) : null,
+      soil: carePlan.signal,
+      depthInches: carePlan.signalDepth,
       mediaType: image.mimetype,
       healthHistory: recentHealthChecks.map(hc => ({
-        status: hc.status,
-        issues: hc.issues,
-        date: hc.analyzedAt.toISOString().split('T')[0],
+        status: hc.status, issues: hc.issues, date: gardenDay(hc.analyzedAt),
       })),
     });
-
-    // Optionally upload image to Cloudinary (for temporary storage)
-    let imageUrl = null;
-    const result = await new Promise((resolve, reject) => {
-      cloudinary.uploader.upload_stream(
-        {
-          folder: 'plant-care/health-checks',
-          resource_type: 'image',
-        },
-        (error, result) => {
-          if (error) reject(error);
-          else resolve(result);
-        }
-      ).end(image.data);
-    });
-    imageUrl = result.secure_url;
+    const imageUrl = await uploadPhoto(image, 'plant-care/health-checks');
 
     // Save health check
     const healthCheck = await prisma.healthCheck.create({
@@ -603,232 +372,61 @@ export const analyzeHealth = async (req, res) => {
       healthCheck,
     });
   } catch (error) {
-    logger.error('Analyze health error', { error: error.message });
-    res.status(500).json({ error: 'Failed to analyze plant health' });
+    logger.warn('Health check was not saved');
+    return res.status(error.uploadStatus || 502).json({
+      error: error.uploadStatus ? error.message : 'No health check was saved. Analysis failed or returned an incomplete result. Try again later.',
+    });
   }
 };
 
-// Apply an AI-suggested watering frequency: sets baseWateringFrequency to the suggestion
-// and recomputes wateringFrequency with current weather still adjusting on top.
 export const applyWateringSuggestion = async (req, res) => {
   try {
-    const { id } = req.params;
     const { suggestedFrequency } = req.body;
-
     if (!Number.isInteger(suggestedFrequency) || suggestedFrequency < 1 || suggestedFrequency > 90) {
-      return res.status(400).json({ error: 'suggestedFrequency must be an integer between 1 and 90' });
+      return res.status(400).json({ error: 'Choose a base interval of 1 to 90 days.' });
     }
-
-    // Verify ownership
-    const plant = await prisma.plant.findFirst({
-      where: { id, userId: req.user.id },
-    });
-
-    if (!plant) {
-      return res.status(404).json({ error: 'Plant not found' });
-    }
-
-    // No-op if already applied
-    if (plant.baseWateringFrequency === suggestedFrequency) {
-      return res.json({ unchanged: true, plant });
-    }
-
-    // Fetch weather (non-fatal)
-    let weather = null;
-    try {
-      weather = await getCurrentWeather(req.user.location);
-    } catch (weatherError) {
-      logger.error('Weather fetch error (non-fatal)', { error: weatherError.message });
-    }
-
-    const schedule = calculateWateringSchedule(
-      plant.type,
-      plant.potSize,
-      plant.location,
-      plant.lightLevel,
-      weather?.temperature || null,
-      weather?.humidity || null,
-      suggestedFrequency,
-    );
-
-    // Recompute next watering date from last log (or today if none)
-    const lastLog = await prisma.wateringLog.findFirst({
-      where: { plantId: id },
-      orderBy: { wateredAt: 'desc' },
-    });
-    const baseDate = lastLog ? new Date(lastLog.wateredAt) : new Date();
-    const nextWateringDate = new Date(baseDate);
-    nextWateringDate.setDate(nextWateringDate.getDate() + schedule.frequency);
-
-    const updatedPlant = await prisma.plant.update({
-      where: { id },
-      data: {
-        baseWateringFrequency: schedule.baseFrequency,
-        wateringFrequency: schedule.frequency,
-        nextWateringDate,
-      },
-    });
-
-    res.json({
-      message: 'Watering schedule updated',
-      plant: updatedPlant,
-      weatherAdjustment: weather ? {
-        baseFrequency: schedule.baseFrequency,
-        adjustedFrequency: schedule.frequency,
-        temperature: weather.temperature,
-        humidity: weather.humidity,
-        multiplier: schedule.multiplier,
-      } : null,
-    });
+    const plant = await prisma.plant.findFirst({ where: owned(req) });
+    if (!plant) return missing(res);
+    const weather = await weatherFor(plant, req.user.location);
+    const result = await saveCare(plant.id, req.user.id, weather, () => ({ wateringOverrideDays: suggestedFrequency }));
+    if (!result) return missing(res);
+    res.json({ message: 'Check interval saved', unchanged: plant.wateringOverrideDays === suggestedFrequency, ...result });
   } catch (error) {
-    logger.error('Apply watering suggestion error', { error: error.message });
-    res.status(500).json({ error: 'Failed to apply watering suggestion' });
+    return careError(res, error, 'Failed to update watering schedule');
   }
 };
 
-// Delete watering log
 export const deleteWateringLog = async (req, res) => {
   try {
-    const { id, logId } = req.params;
-
-    // Verify plant ownership
-    const plant = await prisma.plant.findFirst({
-      where: { id, userId: req.user.id },
+    const plant = await prisma.plant.findFirst({ where: owned(req) });
+    if (!plant) return missing(res);
+    const weather = await weatherFor(plant, req.user.location);
+    const result = await saveCare(plant.id, req.user.id, weather, async tx => {
+      const removed = await tx.wateringLog.deleteMany({ where: { id: req.params.logId, plantId: plant.id } });
+      return removed.count ? {} : null;
     });
-
-    if (!plant) {
-      return res.status(404).json({ error: 'Plant not found' });
-    }
-
-    // Verify watering log belongs to this plant
-    const wateringLog = await prisma.wateringLog.findFirst({
-      where: { id: logId, plantId: id },
-    });
-
-    if (!wateringLog) {
-      return res.status(404).json({ error: 'Watering log not found' });
-    }
-
-    // Delete the watering log
-    await prisma.wateringLog.delete({
-      where: { id: logId },
-    });
-
-    // Recalculate next watering date based on remaining logs
-    try {
-      const remainingLogs = await prisma.wateringLog.findMany({
-        where: { plantId: id },
-        orderBy: { wateredAt: 'desc' },
-        take: 1,
-      });
-
-      let nextWateringDate;
-
-      if (remainingLogs.length > 0) {
-        // Get weather for updated calculation (but don't fail if weather unavailable)
-        let weather = null;
-        try {
-          weather = await getCurrentWeather(req.user.location);
-        } catch (weatherError) {
-          logger.warn('Weather fetch failed during delete', { error: weatherError.message });
-        }
-
-        // Recalculate frequency with current weather
-        const schedule = calculateWateringSchedule(
-          plant.type,
-          plant.potSize,
-          plant.location,
-          plant.lightLevel,
-          weather?.temperature || null,
-          weather?.humidity || null
-        );
-        nextWateringDate = new Date(remainingLogs[0].wateredAt);
-        nextWateringDate.setDate(nextWateringDate.getDate() + schedule.frequency);
-      } else {
-        // No watering logs left, set next watering to original frequency from today
-        nextWateringDate = new Date();
-        nextWateringDate.setDate(nextWateringDate.getDate() + plant.wateringFrequency);
-      }
-
-      await prisma.plant.update({
-        where: { id },
-        data: { nextWateringDate },
-      });
-    } catch (recalcError) {
-      logger.error('Error recalculating watering date after delete', { error: recalcError.message });
-      // Don't fail the whole operation - log was still deleted
-    }
-
-    res.json({ message: 'Watering log deleted successfully' });
+    if (!result) return res.status(404).json({ error: 'Watering log not found' });
+    res.json({ message: 'Watering log deleted successfully', ...result });
   } catch (error) {
-    logger.error('Delete watering log error', { error: error.message });
-    res.status(500).json({ error: 'Failed to delete watering log' });
+    return careError(res, error, 'Failed to delete watering log');
   }
 };
 
-// Update plant photo
 export const updatePlantPhoto = async (req, res) => {
   try {
-    const { id } = req.params;
-
-    // Verify ownership
-    const plant = await prisma.plant.findFirst({
-      where: { id, userId: req.user.id },
-    });
-
-    if (!plant) {
-      return res.status(404).json({ error: 'Plant not found' });
-    }
-
-    // Check if image was uploaded
-    if (!req.files || !req.files.image) {
-      return res.status(400).json({ error: 'No image provided' });
-    }
-
-    const image = req.files.image;
-
-    // Validate file type
-    if (!image.mimetype.startsWith('image/')) {
-      return res.status(400).json({ error: 'File must be an image' });
-    }
-
-    // Validate file size (10MB max)
-    if (image.size > 10 * 1024 * 1024) {
-      return res.status(400).json({ error: 'Image must be less than 10MB' });
-    }
-
-    // Upload to Cloudinary
-    const result = await cloudinary.uploader.upload(image.tempFilePath, {
-      folder: 'plant-care',
-      transformation: [
-        { width: 800, height: 800, crop: 'limit' },
-        { quality: 'auto' },
-      ],
-    });
-
-    // Update plant with new image URL
-    const updatedPlant = await prisma.plant.update({
-      where: { id },
-      data: { imageUrl: result.secure_url },
+    const existing = await prisma.plant.findFirst({ where: owned(req) });
+    if (!existing) return missing(res);
+    const imageUrl = await uploadPhoto(req.files?.image);
+    const plant = await prisma.plant.update({
+      where: owned(req), data: { imageUrl },
       include: {
-        wateringLogs: {
-          orderBy: { wateredAt: 'desc' },
-          take: 5,
-        },
-        healthChecks: {
-          orderBy: { analyzedAt: 'desc' },
-          take: 3,
-        },
+        wateringLogs: { orderBy: { wateredAt: 'desc' }, take: 5 },
+        healthChecks: { orderBy: { analyzedAt: 'desc' }, take: 3 },
       },
     });
-
-    res.json({
-      message: 'Photo updated successfully',
-      plant: updatedPlant,
-    });
+    res.json({ message: 'Photo updated successfully', plant });
   } catch (error) {
-    logger.error('Update photo error', { error: error.message });
-    res.status(500).json({ error: 'Failed to update photo' });
+    return careError(res, error, 'Failed to update photo');
   }
 };
 
@@ -854,13 +452,8 @@ export const addGrowthPhoto = async (req, res) => {
 
     const image = req.files.image;
 
-    if (!image.mimetype.startsWith('image/')) {
-      return res.status(400).json({ error: 'File must be an image' });
-    }
-
-    if (image.size > 10 * 1024 * 1024) {
-      return res.status(400).json({ error: 'Image must be less than 10MB' });
-    }
+    const issue = photoError(image);
+    if (issue) return res.status(400).json({ error: issue });
 
     // Enforce 50-photo limit per plant
     const photoCount = await prisma.growthPhoto.count({ where: { plantId: id } });
@@ -868,35 +461,14 @@ export const addGrowthPhoto = async (req, res) => {
       return res.status(400).json({ error: `Maximum of ${MAX_GROWTH_PHOTOS_PER_PLANT} growth photos per plant reached` });
     }
 
-    // Upload to Cloudinary
-    const result = await new Promise((resolve, reject) => {
-      cloudinary.uploader.upload_stream(
-        {
-          folder: 'plant-care/growth-photos',
-          resource_type: 'image',
-          transformation: [
-            { width: 800, height: 800, crop: 'limit' },
-            { quality: 'auto' },
-          ],
-        },
-        (error, result) => {
-          if (error) reject(error);
-          else resolve(result);
-        }
-      ).end(image.data);
-    });
-
-    // Parse takenAt date or default to now
-    let photoDate = new Date();
-    if (takenAt) {
-      // Set to noon UTC to prevent date-shifting across timezones
-      photoDate = new Date(takenAt + 'T12:00:00Z');
-    }
+    const photoDate = eventDate(takenAt, new Date());
+    if (!photoDate) return res.status(400).json({ error: 'Choose a photo date that has already happened.' });
+    const imageUrl = await uploadPhoto(image, 'plant-care/growth-photos');
 
     const growthPhoto = await prisma.growthPhoto.create({
       data: {
         plantId: id,
-        imageUrl: result.secure_url,
+        imageUrl,
         note: note && note.trim() ? note.trim().substring(0, MAX_GROWTH_NOTE_LENGTH) : null,
         takenAt: photoDate,
       },
@@ -907,8 +479,7 @@ export const addGrowthPhoto = async (req, res) => {
       growthPhoto,
     });
   } catch (error) {
-    logger.error('Add growth photo error', { error: error.message });
-    res.status(500).json({ error: 'Failed to add growth photo' });
+    return careError(res, error, 'Failed to add growth photo');
   }
 };
 

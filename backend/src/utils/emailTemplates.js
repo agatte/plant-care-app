@@ -1,4 +1,6 @@
-// Email templates for plant watering notifications
+import { dayDistance, gardenDay } from '../services/careSchedule.js';
+
+const appUrl = () => process.env.FRONTEND_URL || 'https://plant-care-app-gamma.vercel.app';
 
 export const generateWateringReminderEmail = (user, plantsToWater, overduePlants = []) => {
   const userName = user.name || 'there';
@@ -6,8 +8,8 @@ export const generateWateringReminderEmail = (user, plantsToWater, overduePlants
   
   return {
     subject: totalPlants === 1 
-      ? `🌱 Time to water ${plantsToWater[0].name}!`
-      : `🌱 ${totalPlants} plant${totalPlants > 1 ? 's' : ''} need watering today`,
+      ? `🌱 Time to check ${plantsToWater[0].name}!`
+      : `🌱 ${totalPlants} plant${totalPlants > 1 ? 's' : ''} need a check today`,
     
     html: `
 <!DOCTYPE html>
@@ -153,21 +155,21 @@ export const generateWateringReminderEmail = (user, plantsToWater, overduePlants
       
       ${overduePlants.length > 0 ? `
         <p style="color: #dc2626; font-weight: 600; margin-bottom: 20px;">
-          ⚠️ You have ${overduePlants.length} overdue plant${overduePlants.length > 1 ? 's' : ''} that need immediate attention!
+          ⚠️ You have ${overduePlants.length} overdue plant${overduePlants.length > 1 ? 's' : ''} to check.
         </p>
       ` : ''}
 
       <p style="margin-bottom: 25px;">
         ${totalPlants === 1 
-          ? `Your plant <strong>${plantsToWater[0].name}</strong> needs watering today.`
-          : `You have <strong>${totalPlants} plants</strong> that need watering today.`
+          ? `Your plant <strong>${plantsToWater[0].name}</strong> is due for a check.`
+          : `You have <strong>${totalPlants} plants</strong> due for a check.`
         }
       </p>
 
       ${overduePlants.length > 0 ? `
         <h3 style="color: #dc2626; margin-top: 0;">Overdue Plants</h3>
         ${overduePlants.map(plant => {
-          const daysOverdue = Math.ceil((new Date() - new Date(plant.nextWateringDate)) / (1000 * 60 * 60 * 24));
+          const daysOverdue = dayDistance(gardenDay(plant.nextWateringDate), gardenDay());
           return `
             <div class="plant-card overdue">
               <p class="plant-name">${plant.name}</p>
@@ -187,13 +189,13 @@ export const generateWateringReminderEmail = (user, plantsToWater, overduePlants
             <p class="plant-name">${plant.name}</p>
             <p class="plant-details"><strong>Type:</strong> ${plant.type}</p>
             <p class="plant-details"><strong>Location:</strong> ${plant.location}</p>
-            <p class="plant-details"><strong>Watering Frequency:</strong> Every ${plant.wateringFrequency} days</p>
+            <p class="plant-details"><strong>Estimated check interval</strong> · ${plant.wateringFrequency} days</p>
           </div>
         `).join('')}
       ` : ''}
 
       <div style="text-align: center; margin: 30px 0;">
-        <a href="${process.env.FRONTEND_URL || 'https://outstanding-commitment-production.up.railway.app'}/dashboard" class="cta-button">
+        <a href="${appUrl()}/dashboard" class="cta-button">
           Open Plant Care App
         </a>
       </div>
@@ -201,7 +203,7 @@ export const generateWateringReminderEmail = (user, plantsToWater, overduePlants
       <div class="tips">
         <p class="tips-title">💡 Quick Tip</p>
         <p class="tips-text">
-          Check your plants before watering! Stick your finger 1-2 inches into the soil. 
+          Check the mix below the surface before watering.
           If it's still moist, you can wait another day or two.
         </p>
       </div>
@@ -211,7 +213,7 @@ export const generateWateringReminderEmail = (user, plantsToWater, overduePlants
     <div class="footer">
       <p>You're receiving this email because you enabled watering reminders in your Plant Care App settings.</p>
       <p style="margin-top: 10px;">
-        <a href="${process.env.FRONTEND_URL || 'https://outstanding-commitment-production.up.railway.app'}/dashboard">Manage notifications</a> · 
+        <a href="${appUrl()}/dashboard">Manage notifications</a> ·
         <a href="mailto:${process.env.ADMIN_EMAIL || 'support@plantcare.app'}">Contact Support</a>
       </p>
       <p style="margin-top: 15px; color: #9ca3af;">
@@ -228,7 +230,7 @@ Hi ${userName}!
 
 ${overduePlants.length > 0 ? `⚠️ OVERDUE PLANTS (${overduePlants.length})\n` : ''}
 ${overduePlants.map(plant => {
-  const daysOverdue = Math.ceil((new Date() - new Date(plant.nextWateringDate)) / (1000 * 60 * 60 * 24));
+  const daysOverdue = dayDistance(gardenDay(plant.nextWateringDate), gardenDay());
   return `- ${plant.name} (${plant.type}) - Overdue by ${daysOverdue} day${daysOverdue > 1 ? 's' : ''}`;
 }).join('\n')}
 
@@ -237,12 +239,12 @@ ${plantsToWater.filter(p => !overduePlants.find(op => op.id === p.id)).map(plant
   `- ${plant.name} (${plant.type}) in ${plant.location}`
 ).join('\n')}
 
-Open your Plant Care App: ${process.env.FRONTEND_URL || 'https://outstanding-commitment-production.up.railway.app'}/dashboard
+Open your Plant Care App: ${appUrl()}/dashboard
 
 💡 Tip: Check soil moisture before watering!
 
 ---
-Manage your notification settings: ${process.env.FRONTEND_URL || 'https://outstanding-commitment-production.up.railway.app'}/dashboard
+Manage your notification settings: ${appUrl()}/dashboard
     `
   };
 };
@@ -250,7 +252,7 @@ Manage your notification settings: ${process.env.FRONTEND_URL || 'https://outsta
 export const generateWeeklySummaryEmail = (user, plants) => {
   const userName = user.name || 'there';
   const upcomingThisWeek = plants.filter(plant => {
-    const daysUntil = Math.ceil((new Date(plant.nextWateringDate) - new Date()) / (1000 * 60 * 60 * 24));
+    const daysUntil = dayDistance(gardenDay(), gardenDay(plant.nextWateringDate));
     return daysUntil >= 0 && daysUntil <= 7;
   });
 
@@ -276,15 +278,15 @@ export const generateWeeklySummaryEmail = (user, plants) => {
     <div class="content">
       <p>Hi ${userName}!</p>
       <p>Here's your plant care schedule for this week:</p>
-      <p><strong>${upcomingThisWeek.length} plant${upcomingThisWeek.length !== 1 ? 's' : ''} need${upcomingThisWeek.length === 1 ? 's' : ''} watering this week.</strong></p>
+      <p><strong>${upcomingThisWeek.length} plant${upcomingThisWeek.length !== 1 ? 's' : ''} due for a check this week.</strong></p>
       <p style="text-align: center; margin: 30px 0;">
-        <a href="${process.env.FRONTEND_URL}/dashboard" style="background: #10b981; color: #fff; padding: 14px 28px; text-decoration: none; border-radius: 8px; display: inline-block;">View Dashboard</a>
+        <a href="${appUrl()}/dashboard" style="background: #10b981; color: #fff; padding: 14px 28px; text-decoration: none; border-radius: 8px; display: inline-block;">View Dashboard</a>
       </p>
     </div>
   </div>
 </body>
 </html>
     `,
-    text: `Hi ${userName}!\n\nYou have ${upcomingThisWeek.length} plant${upcomingThisWeek.length !== 1 ? 's' : ''} that need watering this week.\n\nView your dashboard: ${process.env.FRONTEND_URL}/dashboard`
+    text: `Hi ${userName}!\n\nYou have ${upcomingThisWeek.length} plant${upcomingThisWeek.length !== 1 ? 's' : ''} due for a check this week.\n\nView your dashboard: ${appUrl()}/dashboard`
   };
 };

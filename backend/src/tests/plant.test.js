@@ -266,7 +266,7 @@ describe('DELETE /api/plants/:id', () => {
 describe('POST /api/plants/:id/water', () => {
   it('logs watering and updates schedule', async () => {
     prisma.plant.findFirst.mockResolvedValue(mockPlant);
-    prisma.$transaction.mockResolvedValue(undefined);
+    prisma.plant.findUnique.mockResolvedValue({ ...mockPlant, wateringLogs: [], moistureReadings: [] });
     prisma.plant.update.mockResolvedValue({
       ...mockPlant,
       nextWateringDate: new Date('2026-04-12'),
@@ -279,6 +279,9 @@ describe('POST /api/plants/:id/water', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.message).toMatch(/watered/i);
+    expect(prisma.wateringLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ plantId: mockPlant.id, wateredAt: expect.any(Date) }),
+    }));
     expect(prisma.plant.update).toHaveBeenCalled();
   });
 
@@ -294,7 +297,7 @@ describe('POST /api/plants/:id/water', () => {
 
   it('accepts a custom watering date', async () => {
     prisma.plant.findFirst.mockResolvedValue(mockPlant);
-    prisma.$transaction.mockResolvedValue(undefined);
+    prisma.plant.findUnique.mockResolvedValue({ ...mockPlant, wateringLogs: [], moistureReadings: [] });
     prisma.plant.update.mockResolvedValue({
       ...mockPlant,
       wateringLogs: [{ id: 'log-1', wateredAt: new Date('2026-03-25') }],
@@ -306,6 +309,9 @@ describe('POST /api/plants/:id/water', () => {
       .send({ wateredAt: '2026-03-25' });
 
     expect(res.status).toBe(200);
+    expect(prisma.wateringLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ wateredAt: new Date('2026-03-25T12:00:00Z'), temperature: null }),
+    });
   });
 });
 

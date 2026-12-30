@@ -20,24 +20,14 @@ const NotificationSettings = () => {
     try {
       if (isEnabled) {
         // Disable notifications
-        notificationService.disable();
-        setIsEnabled(false);
+        const disabled = await notificationService.disable();
+        setIsEnabled(!disabled);
       } else {
         // Enable notifications
         const success = await notificationService.enable();
         setIsEnabled(success);
         setPermission(notificationService.getPermission());
 
-        if (success) {
-          // Show test notification
-          notificationService.showNotification(
-            '🎉 Notifications Enabled!',
-            {
-              body: "You'll now receive watering reminders for your plants.",
-              requireInteraction: false,
-            }
-          );
-        }
       }
     } catch (error) {
       console.error('Error toggling notifications:', error);
@@ -71,12 +61,15 @@ const NotificationSettings = () => {
         <div className="flex items-center">
           <Bell className="w-5 h-5 text-primary-600 dark:text-primary-400 mr-2" />
           <h3 className="text-lg font-semibold text-stone-900 dark:text-gray-100">
-            Watering Reminders
+            Dashboard reminders
           </h3>
         </div>
 
         {/* Toggle Switch */}
         <button
+          aria-label="Dashboard reminders"
+          role="switch"
+          aria-checked={isEnabled}
           onClick={handleToggleNotifications}
           disabled={loading}
           className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 ${
@@ -93,8 +86,8 @@ const NotificationSettings = () => {
 
       <p className="text-sm text-stone-600 dark:text-gray-400 mb-4">
         {isEnabled
-          ? "You'll receive notifications when your plants need watering."
-          : 'Enable notifications to get watering reminders.'}
+          ? 'Checks for due plants when you open the dashboard.'
+          : 'Allow notifications for soil checks on this device.'}
       </p>
 
       {/* Permission Status */}
@@ -120,8 +113,8 @@ const NotificationSettings = () => {
           <div className="text-sm text-stone-700 dark:text-gray-300">
             <p className="font-semibold mb-1">How it works</p>
             <ul className="space-y-1 text-xs">
-              <li>• Get notified when plants need watering</li>
-              <li>• Reminders appear even when the app is closed</li>
+              <li>• Check the pot before watering.</li>
+              <li>• Keep the dashboard open for reminders. Closed-app delivery is unavailable.</li>
               <li>• You can disable anytime from this page</li>
             </ul>
           </div>

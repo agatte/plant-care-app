@@ -434,7 +434,7 @@ const recommendationPlants = [
     wateringFrequencyDays: 10,
     description: 'Braided trunk, glossy leaves, and a reputation for good luck. Pet-safe, low-maintenance, and a staple of home offices everywhere.',
     careHighlights: ['Non-toxic to pets and children', 'Water deeply, then let dry out', 'Rotate for even growth'],
-    addPlantType: 'Other',
+    addPlantType: 'Money Tree',
     suggestedPotSize: 'Medium (6-8 inches)',
     suggestedLightLevel: 'Bright indirect light',
   },
@@ -775,7 +775,7 @@ const recommendationPlants = [
     description: 'The gold standard for indoor palms — lush, tropical, and pet-safe. One of the best natural humidifiers and air purifiers available.',
     careHighlights: ['Non-toxic to pets and children', 'Top humidity booster indoors', 'Keep evenly moist — never waterlogged'],
     addPlantType: 'Other',
-    suggestedPotSize: 'Large (10+ inches)',
+    suggestedPotSize: 'Extra Large (10+ inches)',
     suggestedLightLevel: 'Bright indirect light',
   },
 

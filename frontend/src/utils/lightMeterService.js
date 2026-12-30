@@ -1,65 +1,50 @@
-// Light Meter Service - Uses device camera to measure ambient light
-// Uses HTML5 getUserMedia API - No Capacitor plugin required!
+import { gardenDay, gardenTimeZone } from './plantHelpers';
+
+const clock = new Intl.DateTimeFormat('en-US', { hourCycle: 'h23', hour: '2-digit', timeZone: gardenTimeZone });
+const periods = ['morning', 'midday', 'evening', 'night'];
+
+export function lightPeriod(timestamp, daylight) {
+  const hour = Number(clock.format(new Date(timestamp)));
+  const rise = Date.parse(daylight?.sunriseAt);
+  const set = Date.parse(daylight?.sunsetAt);
+  const valid = rise < set && gardenDay(rise) === gardenDay(timestamp);
+  const atNight = valid ? +new Date(timestamp) < rise || +new Date(timestamp) >= set : hour < 6 || hour >= 21;
+  return atNight ? 'night' : hour < 11 ? 'morning' : hour < 15 ? 'midday' : 'evening';
+}
 
 class LightMeterService {
-  constructor() {
-    this.measurements = [];
-    this.stream = null;
-  }
+  stream = null;
+  capture = 0;
 
-  /**
-   * Capture a light measurement using the device camera
-   * @param {string} timeOfDay - 'morning', 'midday', or 'evening'
-   * @returns {Promise<Object>} - Light measurement data
-   */
-  async measureLight(timeOfDay = 'unknown') {
+  async measureLight(daylight) {
+    const capture = ++this.capture;
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' }, audio: false,
+    });
     try {
-      // Get access to camera
-      if (!this.stream) {
-        this.stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' }, // Use back camera
-          audio: false,
-        });
-      }
-
-      // Create video element to capture frame
+      if (capture !== this.capture) throw new Error('Measurement cancelled');
+      this.stream = stream;
       const video = document.createElement('video');
-      video.srcObject = this.stream;
-      video.setAttribute('playsinline', 'true'); // Required for iOS
+      video.srcObject = stream;
+      video.setAttribute('playsinline', 'true');
+      video.muted = true;
       await video.play();
-
-      // Wait a moment for camera to adjust
       await new Promise(resolve => setTimeout(resolve, 500));
-
-      // Capture a frame
+      if (capture !== this.capture || !video.videoWidth || !video.videoHeight) throw new Error('No camera image');
       const canvas = document.createElement('canvas');
-      canvas.width = 100;
-      canvas.height = 100;
+      canvas.width = canvas.height = 100;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      // Analyze brightness
       const lightLevel = this.analyzeCanvasBrightness(ctx, canvas.width, canvas.height);
-
-      const measurement = {
-        timeOfDay,
-        lightLevel, // 0-255 (brightness)
+      const timestamp = new Date().toISOString();
+      return {
+        timeOfDay: lightPeriod(timestamp, daylight), timestamp, lightLevel,
         luxEstimate: this.convertBrightnessToLux(lightLevel),
-        timestamp: new Date().toISOString(),
         recommendation: this.getLightRecommendation(lightLevel),
       };
-
-      this.measurements.push(measurement);
-      
-      return measurement;
-    } catch (error) {
-      console.error('Light measurement error:', error);
-      // Clean up stream on error
-      if (this.stream) {
-        this.stream.getTracks().forEach(track => track.stop());
-        this.stream = null;
-      }
-      throw error;
+    } finally {
+      stream.getTracks().forEach(track => track.stop());
+      if (this.stream === stream) this.stream = null;
     }
   }
 
@@ -67,31 +52,14 @@ class LightMeterService {
    * Analyze canvas brightness directly from context
    */
   analyzeCanvasBrightness(ctx, width, height) {
-    try {
-      // Get image data
-      const imageData = ctx.getImageData(0, 0, width, height);
-      const data = imageData.data;
-      
-      // Calculate average brightness (grayscale)
-      let totalBrightness = 0;
-      const pixelCount = width * height;
-      
-      for (let i = 0; i < data.length; i += 4) {
-        const r = data[i];
-        const g = data[i + 1];
-        const b = data[i + 2];
-        
-        // Calculate relative luminance (perceived brightness)
-        const brightness = 0.299 * r + 0.587 * g + 0.114 * b;
-        totalBrightness += brightness;
-      }
-      
-      const averageBrightness = Math.round(totalBrightness / pixelCount);
-      return averageBrightness;
-    } catch (error) {
-      console.error('Error analyzing brightness:', error);
-      return 128; // Default medium brightness
+    // A missing frame cannot be interpreted as a light level.
+    const { data } = ctx.getImageData(0, 0, width, height);
+    if (!data.length || data.length !== width * height * 4) throw new Error('No camera image. Try again.');
+    let total = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      total += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
     }
+    return Math.round(total / (width * height));
   }
 
   /**
@@ -148,124 +116,35 @@ class LightMeterService {
     }
   }
 
-  /**
-   * Get all measurements for a location
-   */
-  getMeasurements() {
-    return this.measurements;
-  }
-
-  /**
-   * Calculate average light level from multiple measurements
-   */
-  getAverageLightLevel() {
-    if (this.measurements.length === 0) return null;
-    
-    const sum = this.measurements.reduce((acc, m) => acc + m.lightLevel, 0);
-    const avgBrightness = sum / this.measurements.length;
-    const avgLux = this.convertBrightnessToLux(avgBrightness);
-    
-    return {
-      averageBrightness: Math.round(avgBrightness),
-      averageLux: avgLux,
-      recommendation: this.getLightRecommendation(avgBrightness),
-      measurementCount: this.measurements.length,
-    };
-  }
-
-  /**
-   * Get time-of-day analysis (morning, midday, evening)
-   */
-  getTimeOfDayAnalysis() {
-    const morning = this.measurements.filter(m => m.timeOfDay === 'morning');
-    const midday = this.measurements.filter(m => m.timeOfDay === 'midday');
-    const evening = this.measurements.filter(m => m.timeOfDay === 'evening');
-
-    const getAvg = (arr) => {
-      if (arr.length === 0) return null;
-      const sum = arr.reduce((acc, m) => acc + m.lightLevel, 0);
-      return Math.round(sum / arr.length);
-    };
-
-    return {
-      morning: {
-        brightness: getAvg(morning),
-        lux: morning.length > 0 ? this.convertBrightnessToLux(getAvg(morning)) : null,
-        count: morning.length,
-      },
-      midday: {
-        brightness: getAvg(midday),
-        lux: midday.length > 0 ? this.convertBrightnessToLux(getAvg(midday)) : null,
-        count: midday.length,
-      },
-      evening: {
-        brightness: getAvg(evening),
-        lux: evening.length > 0 ? this.convertBrightnessToLux(getAvg(evening)) : null,
-        count: evening.length,
-      },
-    };
-  }
-
-  /**
-   * Determine ideal watering frequency based on light levels
-   */
-  calculateWateringAdjustment(baseFrequency) {
-    const avg = this.getAverageLightLevel();
-    if (!avg) return baseFrequency;
-
-    if (avg.averageBrightness < 50) {
-      return Math.round(baseFrequency * 1.2); // Water less often
-    } else if (avg.averageBrightness < 100) {
-      return baseFrequency; // Normal
-    } else if (avg.averageBrightness < 150) {
-      return Math.round(baseFrequency * 0.9); // Water more often
-    } else {
-      return Math.round(baseFrequency * 0.8); // Water much more often
+  // One estimate per actual time period on this pot's garden day. A retake replaces
+  // that period instead of counting one visit as morning, midday and evening.
+  summarize(sample, saved, daylight) {
+    const measurements = {};
+    const timeOfDay = {};
+    for (const period of periods) {
+      // Keep after-dark lamp estimates separate from the day's window readings.
+      if ((period === 'night') !== (sample.timeOfDay === 'night')) continue;
+      const prior = saved?.measurements?.[period];
+      const sameDay = Number.isFinite(Date.parse(prior?.timestamp)) &&
+        gardenDay(prior.timestamp) === gardenDay(sample.timestamp) && lightPeriod(prior.timestamp, daylight) === period;
+      const reading = period === sample.timeOfDay ? sample : sameDay ? prior : null;
+      if (!Number.isFinite(reading?.lightLevel)) continue;
+      measurements[period] = reading;
+      timeOfDay[period] = { brightness: reading.lightLevel, lux: this.convertBrightnessToLux(reading.lightLevel), count: 1 };
     }
+    const values = Object.values(measurements);
+    const brightness = values.reduce((total, item) => total + item.lightLevel, 0) / values.length;
+    const average = {
+      averageBrightness: Math.round(brightness), averageLux: this.convertBrightnessToLux(brightness),
+      recommendation: this.getLightRecommendation(brightness), measurementCount: values.length,
+    };
+    return { measurements, analysis: { average, timeOfDay }, lightLevel: average.recommendation.level };
   }
 
-  /**
-   * Clear all measurements
-   */
-  clearMeasurements() {
-    this.measurements = [];
-  }
-
-  /**
-   * Stop camera stream
-   */
   stopCamera() {
-    if (this.stream) {
-      this.stream.getTracks().forEach(track => track.stop());
-      this.stream = null;
-    }
-  }
-
-  /**
-   * Save measurements to local storage
-   */
-  saveMeasurements(plantId) {
-    try {
-      const key = `lightMeasurements_${plantId}`;
-      localStorage.setItem(key, JSON.stringify(this.measurements));
-    } catch (error) {
-      console.error('Error saving measurements:', error);
-    }
-  }
-
-  /**
-   * Load measurements from local storage
-   */
-  loadMeasurements(plantId) {
-    try {
-      const key = `lightMeasurements_${plantId}`;
-      const data = localStorage.getItem(key);
-      if (data) {
-        this.measurements = JSON.parse(data);
-      }
-    } catch (error) {
-      console.error('Error loading measurements:', error);
-    }
+    this.capture++;
+    this.stream?.getTracks().forEach(track => track.stop());
+    this.stream = null;
   }
 
   /**

@@ -3,111 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, Check } from 'lucide-react';
 import api from '../utils/api';
 
-const COMMON_PLANTS = [
-  'Pothos',
-  'Snake Plant',
-  'ZZ Plant',
-  'Spider Plant',
-  'Peace Lily',
-  'Monstera',
-  'Philodendron',
-  'Rubber Plant',
-  'Fiddle Leaf Fig',
-  'Aloe Vera',
-  'Jade Plant',
-  'String of Pearls',
-  'Bird of Paradise',
-  'Calathea',
-  'Prayer Plant',
-  'Boston Fern',
-  'Dracaena',
-  'Chinese Evergreen',
-  'Anthurium',
-  'Bromeliad',
-  'Succulent',
-  'Cactus',
-  'Fern',
-  'Other',
-];
-
-const PLANT_EMOJIS = {
-  'Pothos': '🌿',
-  'Snake Plant': '🐍',
-  'ZZ Plant': '⚡',
-  'Spider Plant': '🕷️',
-  'Peace Lily': '🕊️',
-  'Monstera': '🍃',
-  'Philodendron': '💚',
-  'Rubber Plant': '🌱',
-  'Fiddle Leaf Fig': '🎋',
-  'Aloe Vera': '🌵',
-  'Jade Plant': '💎',
-  'String of Pearls': '✨',
-  'Bird of Paradise': '🦜',
-  'Calathea': '🎨',
-  'Prayer Plant': '🙏',
-  'Boston Fern': '🌿',
-  'Dracaena': '🌴',
-  'Chinese Evergreen': '🍀',
-  'Anthurium': '🌺',
-  'Bromeliad': '🍍',
-  'Succulent': '🪴',
-  'Cactus': '🌵',
-  'Fern': '🌿',
-  'Other': '➕',
-};
-
-const POT_SIZES = [
-  'Small (4-6 inches)',
-  'Medium (6-8 inches)',
-  'Large (8-10 inches)',
-  'Extra Large (10+ inches)',
-];
-
-const POT_SIZE_INFO = {
-  'Small (4-6 inches)': { emoji: '🌱', desc: 'Seedlings & small plants' },
-  'Medium (6-8 inches)': { emoji: '🪴', desc: 'Most common size' },
-  'Large (8-10 inches)': { emoji: '🏺', desc: 'Established plants' },
-  'Extra Large (10+ inches)': { emoji: '🌳', desc: 'Statement plants' },
-};
-
-const LOCATIONS = [
-  'Living room',
-  'Bedroom',
-  'Kitchen',
-  'Bathroom',
-  'Office',
-  'Dining room',
-  'Hallway',
-  'Balcony',
-  'Patio',
-];
-
-const LOCATION_EMOJIS = {
-  'Living room': '🛋️',
-  'Bedroom': '🛏️',
-  'Kitchen': '🍳',
-  'Bathroom': '🚿',
-  'Office': '💼',
-  'Dining room': '🍽️',
-  'Hallway': '🚪',
-  'Balcony': '🌇',
-  'Patio': '☀️',
-};
-
-const LIGHT_LEVELS = [
-  'Direct sunlight',
-  'Bright indirect light',
-  'Medium light',
-  'Low light',
-];
-
-const LIGHT_INFO = {
-  'Direct sunlight': { emoji: '☀️', desc: 'Gets direct sun for several hours per day' },
-  'Bright indirect light': { emoji: '🌤️', desc: 'Near a window but no direct sun' },
-  'Medium light': { emoji: '⛅', desc: 'Some natural light but not near windows' },
-  'Low light': { emoji: '🌙', desc: 'Away from windows, minimal natural light' },
-};
+import GrowingConditions from '../components/GrowingConditions';
+import { growingConditions, COMMON_PLANTS, PLANT_EMOJIS, POT_SIZES, POT_SIZE_INFO, LOCATIONS, LOCATION_EMOJIS, LIGHT_LEVELS, LIGHT_INFO } from '../utils/plantOptions';
 
 const EditPlant = () => {
   const { id } = useParams();
@@ -119,6 +16,7 @@ const EditPlant = () => {
     name: '',
     type: '',
     customType: '',
+    wateringOverrideDays: '',
     potSize: '',
     location: '',
     lightLevel: '',
@@ -142,9 +40,13 @@ const EditPlant = () => {
         name: plant.name || '',
         type: isOtherType ? 'Other' : plant.type,
         customType: isOtherType ? plant.type : '',
+        wateringOverrideDays: plant.wateringOverrideDays ?? '',
         potSize: plant.potSize || '',
         location: plant.location || '',
         lightLevel: plant.lightLevel || '',
+        lightSource: plant.lightSource ?? '',
+        growLightHours: plant.growLightHours ?? '',
+        soilMix: plant.soilMix ?? '',
         notes: plant.notes || '',
       });
       setLoading(false);
@@ -178,7 +80,9 @@ const EditPlant = () => {
         potSize: formData.potSize,
         location: formData.location,
         lightLevel: formData.lightLevel,
+        ...growingConditions(formData),
         notes: formData.notes,
+        wateringOverrideDays: formData.wateringOverrideDays === '' ? null : Number(formData.wateringOverrideDays),
       });
       navigate(`/plants/${id}`);
     } catch (err) {
@@ -409,6 +313,21 @@ const EditPlant = () => {
                   );
                 })}
               </div>
+            </div>
+
+            <GrowingConditions form={formData} onChange={handleChange} />
+
+            <div>
+              <label className="block text-sm font-medium text-stone-700 dark:text-gray-300">
+                Base check interval in days (optional)
+                <input type="number" min="1" max="90" step="1" inputMode="numeric"
+                  className="input-field mt-1.5" placeholder="Automatic"
+                  value={formData.wateringOverrideDays}
+                  onChange={e => handleChange('wateringOverrideDays', e.target.value)} />
+              </label>
+              <p className="mt-2 text-xs text-stone-600 dark:text-gray-400">
+                Leave blank to use plant type, season, pot size, light and mix. Current conditions and soil checks can still shift a saved interval.
+              </p>
             </div>
 
             {/* Notes */}

@@ -29,14 +29,24 @@ router.use(authenticate);
  *                   type: number
  *                 humidity:
  *                   type: number
+ *                 cloudPercent: { type: number, minimum: 0, maximum: 100, nullable: true }
+ *                 sunriseAt: { type: string, format: date-time, nullable: true }
+ *                 sunsetAt: { type: string, format: date-time, nullable: true }
+ *                 daylightMinutes: { type: integer, nullable: true, description: 'Minutes from local sunrise to sunset' }
+ *                 daylightCloudPercent: { type: number, minimum: 0, maximum: 100, nullable: true, description: 'Mean forecast cloud cover for daylight periods in the next 48 hours' }
  *                 description:
  *                   type: string
  *                 icon:
  *                   type: string
  *                 city:
  *                   type: string
- *                 windSpeed:
- *                   type: number
+ *                 observedAt:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: No garden city is set
+ *       503:
+ *         description: No recent observation or missing provider configuration
  *       401:
  *         description: Unauthorized
  *       500:

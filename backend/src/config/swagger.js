@@ -1,4 +1,5 @@
 import swaggerJsdoc from 'swagger-jsdoc';
+import { fileURLToPath } from 'node:url';
 
 const options = {
   definition: {
@@ -9,7 +10,7 @@ const options = {
       description: 'REST API for the Plant Care application — manage plants, watering schedules, health analysis, weather data, notifications, and plant recommendations.',
     },
     servers: [
-      { url: '/api', description: 'API base path' },
+      { url: '/', description: 'Paths include the API prefix' },
     ],
     components: {
       securitySchemes: {
@@ -28,11 +29,16 @@ const options = {
             type: { type: 'string' },
             potSize: { type: 'string', enum: ['Small (4-6 inches)', 'Medium (6-8 inches)', 'Large (8-10 inches)', 'Extra Large (10+ inches)'] },
             location: { type: 'string', enum: ['Living room', 'Bedroom', 'Kitchen', 'Bathroom', 'Office', 'Dining room', 'Hallway', 'Balcony', 'Patio'] },
-            lightLevel: { type: 'string', enum: ['Direct sunlight', 'Bright indirect light', 'Medium light', 'Low light'] },
+            lightLevel: { type: 'string', enum: ['Direct sunlight', 'Bright light with some direct sun', 'Bright indirect light', 'Medium light', 'Low light'] },
+            lightSource: { type: 'string', enum: ['window', 'mixed', 'grow'], nullable: true },
+            growLightHours: { type: 'number', minimum: 0, maximum: 24, nullable: true, description: 'Scheduled hours per day for a mixed or grow light source' },
+            soilMix: { type: 'string', enum: ['fast', 'retentive'], nullable: true },
             imageUrl: { type: 'string', nullable: true },
             notes: { type: 'string', nullable: true },
-            wateringFrequency: { type: 'integer', description: 'Days between watering (weather-adjusted)' },
-            nextWateringDate: { type: 'string', format: 'date-time' },
+            wateringFrequency: { type: 'integer', description: 'Estimated check interval in days including current climate' },
+            baseWateringFrequency: { type: 'integer', description: 'Base before climate adjustment' },
+            wateringOverrideDays: { type: 'integer', minimum: 1, maximum: 90, nullable: true, description: 'Null uses automatic timing' },
+            nextWateringDate: { type: 'string', format: 'date-time', description: 'Next inspection day including soil observations, expressed at noon UTC' },
             createdAt: { type: 'string', format: 'date-time' },
             updatedAt: { type: 'string', format: 'date-time' },
           },
@@ -45,8 +51,25 @@ const options = {
             type: { type: 'string', maxLength: 100 },
             potSize: { type: 'string', enum: ['Small (4-6 inches)', 'Medium (6-8 inches)', 'Large (8-10 inches)', 'Extra Large (10+ inches)'] },
             location: { type: 'string', enum: ['Living room', 'Bedroom', 'Kitchen', 'Bathroom', 'Office', 'Dining room', 'Hallway', 'Balcony', 'Patio'] },
-            lightLevel: { type: 'string', enum: ['Direct sunlight', 'Bright indirect light', 'Medium light', 'Low light'] },
+            lightLevel: { type: 'string', enum: ['Direct sunlight', 'Bright light with some direct sun', 'Bright indirect light', 'Medium light', 'Low light'] },
+            lightSource: { type: 'string', enum: ['window', 'mixed', 'grow'], nullable: true },
+            growLightHours: { type: 'number', minimum: 0, maximum: 24, nullable: true, description: 'Scheduled hours per day for a mixed or grow light source' },
+            soilMix: { type: 'string', enum: ['fast', 'retentive'], nullable: true },
             notes: { type: 'string', maxLength: 1000, nullable: true },
+          },
+        },
+        MoistureObservation: {
+          type: 'object', additionalProperties: false, required: ['method'],
+          description: 'Touch requires a condition and no number. A meter requires 1–10 and a sensor requires 0–100 percent. A number alone carries no soil interpretation.',
+          properties: {
+            method: { type: 'string', enum: ['touch', 'meter', 'sensor'] },
+            observedAt: { type: 'string', format: 'date-time', description: 'Past or present instant with offset. Defaults to now.' },
+            condition: { type: 'string', enum: ['dry', 'damp', 'wet'] },
+            value: { type: 'number', minimum: 0, maximum: 100 },
+            depthInches: { type: 'number', minimum: 0, maximum: 60 },
+            temperatureF: { type: 'number', minimum: -50, maximum: 150 },
+            humidityPercent: { type: 'number', minimum: 0, maximum: 100 },
+            note: { type: 'string', maxLength: 500 },
           },
         },
         User: {
@@ -115,7 +138,7 @@ const options = {
       },
     },
   },
-  apis: ['./src/routes/*.js'],
+  apis: [fileURLToPath(new URL('../routes/', import.meta.url)).replaceAll('\\', '/') + '*.js'],
 };
 
 export const swaggerSpec = swaggerJsdoc(options);

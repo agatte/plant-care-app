@@ -1,4 +1,5 @@
-// Enhanced Notification Service with Service Worker Support
+import api from './api';
+import { daysUntil, gardenDay } from './plantHelpers';
 
 class NotificationService {
   constructor() {
@@ -26,11 +27,6 @@ class NotificationService {
 
       // Wait for service worker to be ready
       await navigator.serviceWorker.ready;
-
-      // Request permission if not already granted
-      if (this.permission !== 'granted') {
-        await this.requestPermission();
-      }
 
       return true;
     } catch (error) {
@@ -92,8 +88,8 @@ class NotificationService {
     }
 
     const defaultOptions = {
-      icon: '/plant-icon.png',
-      badge: '/plant-badge.png',
+      icon: '/plant-icon.svg',
+      badge: '/plant-icon.svg',
       vibrate: [200, 100, 200],
       requireInteraction: false,
       ...options,
@@ -106,6 +102,7 @@ class NotificationService {
       }
 
       // Fallback to regular notification
+      delete defaultOptions.actions;
       return new Notification(title, defaultOptions);
     } catch (error) {
       console.error('Error showing notification:', error);
@@ -115,14 +112,14 @@ class NotificationService {
 
   // Show watering reminder notification
   async showWateringReminder(plant) {
-    const title = `💧 Time to water ${plant.name}!`;
+    const title = `💧 Time to check ${plant.name}!`;
     const options = {
-      body: `Your ${plant.type} needs watering today.`,
-      icon: plant.imageUrl || '/plant-icon.png',
+      body: `Check your ${plant.type} before watering. If the mix is damp, wait.`,
+      icon: plant.imageUrl || '/plant-icon.svg',
       tag: `watering-${plant.id}`,
       data: {
         plantId: plant.id,
-        url: `/plant/${plant.id}`,
+        url: `/plants/${plant.id}`,
       },
       actions: [
         {
@@ -137,41 +134,6 @@ class NotificationService {
     };
 
     return await this.showNotification(title, options);
-  }
-
-  // Subscribe to push notifications (for server-sent notifications)
-  async subscribeToPush() {
-    if (!this.pushSupported || !this.registration) {
-      console.warn('Push notifications not supported or Service Worker not registered');
-      return null;
-    }
-
-    try {
-      // Check for existing subscription
-      let subscription = await this.registration.pushManager.getSubscription();
-
-      if (!subscription) {
-        // Create new subscription
-        // Note: You'll need to replace this with your actual VAPID public key
-        const vapidPublicKey = 'BNFtXELy_l0OETWJFjWJo1LYZreptdt23AMjppQ9d_Yl7fheraE4jdx9FV8Jk0Azgy4CXsIuKbnAKuH4HSmtkV0';
-        const convertedVapidKey = this.urlBase64ToUint8Array(vapidPublicKey);
-
-        subscription = await this.registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: convertedVapidKey,
-        });
-
-        console.log('Push subscription created:', subscription);
-
-        // Send subscription to backend
-        await this.sendSubscriptionToBackend(subscription);
-      }
-
-      return subscription;
-    } catch (error) {
-      console.error('Failed to subscribe to push notifications:', error);
-      return null;
-    }
   }
 
   // Unsubscribe from push notifications
@@ -199,77 +161,9 @@ class NotificationService {
     }
   }
 
-  // Send subscription to backend
-  async sendSubscriptionToBackend(subscription) {
-    try {
-      const response = await fetch('/api/notifications/subscribe', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-        },
-        body: JSON.stringify(subscription),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to send subscription to backend');
-      }
-
-      console.log('Subscription sent to backend');
-    } catch (error) {
-      console.error('Error sending subscription to backend:', error);
-    }
-  }
-
-  // Remove subscription from backend
+  // Preserve the ability to remove a previous subscription through the configured API.
   async removeSubscriptionFromBackend(subscription) {
-    try {
-      const response = await fetch('/api/notifications/unsubscribe', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-        },
-        body: JSON.stringify(subscription),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to remove subscription from backend');
-      }
-
-      console.log('Subscription removed from backend');
-    } catch (error) {
-      console.error('Error removing subscription from backend:', error);
-    }
-  }
-
-  // Register periodic background sync (for checking plants)
-  async registerPeriodicSync() {
-    if (!this.registration || !('periodicSync' in this.registration)) {
-      console.warn('Periodic Background Sync not supported');
-      return false;
-    }
-
-    try {
-      // Request periodic sync (check plants every 24 hours)
-      const status = await navigator.permissions.query({
-        name: 'periodic-background-sync',
-      });
-
-      if (status.state === 'granted') {
-        await this.registration.periodicSync.register('check-plants', {
-          minInterval: 24 * 60 * 60 * 1000, // 24 hours in milliseconds
-        });
-
-        console.log('Periodic sync registered');
-        return true;
-      }
-
-      return false;
-    } catch (error) {
-      console.error('Failed to register periodic sync:', error);
-      return false;
-    }
+    await api.post('/notifications/unsubscribe', { endpoint: subscription.endpoint });
   }
 
   // Check plants that need watering today and show notifications
@@ -278,36 +172,24 @@ class NotificationService {
       return;
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
+    const today = gardenDay();
     for (const plant of plants) {
-      const nextWatering = new Date(plant.nextWateringDate);
-      nextWatering.setHours(0, 0, 0, 0);
-
-      // If watering is due today or overdue
-      if (nextWatering <= today) {
-        await this.showWateringReminder(plant);
-      }
+      const key = `lastCheckReminder:${plant.id}`;
+      if (!plant.nextWateringDate || daysUntil(plant.nextWateringDate) > 0 ||
+          localStorage.getItem(key) === today) continue;
+      const shown = await this.showWateringReminder(plant);
+      if (shown !== null) localStorage.setItem(key, today);
     }
   }
 
   // Enable notifications with user consent
   async enable() {
     try {
-      // Initialize Service Worker first
-      await this.initializeServiceWorker();
-
-      // Request permission
+      // Permission must be requested from a user gesture. The background
+      // worker cannot read an authenticated garden when the app is closed.
       const permission = await this.requestPermission();
-
       if (permission === 'granted') {
-        // Subscribe to push notifications
-        await this.subscribeToPush();
-
-        // Register periodic sync
-        await this.registerPeriodicSync();
-
+        if (!this.registration) await this.initializeServiceWorker();
         // Save preference
         localStorage.setItem('notificationsEnabled', 'true');
         return true;
@@ -341,22 +223,6 @@ class NotificationService {
     return localStorage.getItem('notificationsEnabled') === 'true' && this.permission === 'granted';
   }
 
-  // Helper: Convert VAPID key to Uint8Array
-  urlBase64ToUint8Array(base64String) {
-    const padding = '='.repeat((4 - base64String.length % 4) % 4);
-    const base64 = (base64String + padding)
-      .replace(/-/g, '+')
-      .replace(/_/g, '/');
-
-    const rawData = window.atob(base64);
-    const outputArray = new Uint8Array(rawData.length);
-
-    for (let i = 0; i < rawData.length; ++i) {
-      outputArray[i] = rawData.charCodeAt(i);
-    }
-
-    return outputArray;
-  }
 }
 
 // Create singleton instance

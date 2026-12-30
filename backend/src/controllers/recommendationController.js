@@ -1,3 +1,4 @@
+import { requestClaudeJson } from '../services/aiService.js';
 import dotenv from 'dotenv';
 import recommendationPlants from '../data/recommendationPlants.js';
 import { logger } from '../utils/logger.js';
@@ -148,13 +149,7 @@ function scorePlant(plant, quizAnswers) {
  */
 async function generateAiBlurbs(plants, quizAnswers) {
   try {
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) {
-      logger.warn('ANTHROPIC_API_KEY not set — skipping AI blurbs');
-      return {};
-    }
-
-    const model = process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5-20251001';
+    if (!process.env.ANTHROPIC_API_KEY) return {};
     const { experience, petsKids, maintenance, light, space, goals } = quizAnswers;
 
     const petsContext =
@@ -187,43 +182,17 @@ ${plantList}
 
 Return ONLY a JSON array with no other text: [{"name": "Plant Name", "blurb": "Your personalized blurb here"}, ...]`;
 
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      signal: AbortSignal.timeout(30000),
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens: 1024,
-        messages: [{ role: 'user', content: prompt }],
-      }),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      logger.error('Anthropic API error for blurbs', { status: response.status, errorData });
-      return {};
-    }
-
-    const data = await response.json();
-    const textContent = data.content.find((block) => block.type === 'text');
-    if (!textContent) {
-      return {};
-    }
-
-    const cleanedText = textContent.text.trim().replace(/```json\n?|\n?```/g, '');
-    const blurbArray = JSON.parse(cleanedText);
-
-    const blurbMap = {};
-    for (const item of blurbArray) {
-      blurbMap[item.name] = item.blurb;
+    const items = await requestClaudeJson(prompt);
+    const blurbMap = Object.create(null);
+    if (!Array.isArray(items)) return {};
+    for (const item of items) {
+      if (plants.some(p => p.name === item?.name) && typeof item.blurb === 'string' && item.blurb.trim()) {
+        blurbMap[item.name] = item.blurb.trim().slice(0, 800);
+      }
     }
     return blurbMap;
   } catch (error) {
-    logger.error('AI blurb generation failed (graceful degradation)', { error: error.message });
+    logger.warn('Quiz using catalog guidance because Claude is unavailable');
     return {};
   }
 }
@@ -245,9 +214,9 @@ export const getRecommendations = async (req, res) => {
       });
     }
 
-    if (!goals || !Array.isArray(goals) || goals.length === 0) {
+    if (!Array.isArray(goals) || goals.length < 1 || goals.length > 2 || new Set(goals).size !== goals.length) {
       return res.status(400).json({
-        error: 'goals must be a non-empty array',
+        error: 'Choose one or two different goals.',
       });
     }
 
@@ -348,15 +317,8 @@ export const getRecommendations = async (req, res) => {
       }
     }
 
-    // Step 4: Generate AI blurbs (non-blocking — returns {} on failure)
-    const blurbMap = await generateAiBlurbs(topPlants, quizAnswers);
-
-    // Add fallback blurbs for any plants without AI-generated text
-    topPlants.forEach(plant => {
-      if (!blurbMap[plant.name]) {
-        blurbMap[plant.name] = `${plant.name} is a great choice for ${maintenance} maintenance in ${light} light. ${plant.careHighlights?.[0] || ''}`.trim();
-      }
-    });
+    // Public matches and failures both use the existing catalog.
+    const blurbMap = req.user ? await generateAiBlurbs(topPlants, quizAnswers) : {};
 
     // Step 5: Build response
     const recommendations = topPlants.map((plant) => ({
@@ -370,8 +332,9 @@ export const getRecommendations = async (req, res) => {
       wateringFrequencyDays: plant.wateringFrequencyDays,
       maintenanceLevel: plant.maintenanceLevel,
       goals: plant.goals,
-      score: plant.score,
+      score: Math.min(100, Math.max(0, plant.score)),
       aiBlurb: blurbMap[plant.name] || null,
+      catalogTip: plant.careHighlights?.[0] ?? null,
       addPlantType: plant.addPlantType,
       suggestedPotSize: plant.suggestedPotSize,
       suggestedLightLevel: plant.suggestedLightLevel,

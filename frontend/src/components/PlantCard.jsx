@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Droplets, MapPin, Sun, Leaf, CalendarClock, Check } from 'lucide-react';
 import api from '../utils/api';
+import { apiMessage, daysUntil, shortDate } from '../utils/plantHelpers';
+import WateringDateForm from './WateringDateForm';
 
 const WateringRing = ({ daysUntil, wateringFrequency = 7 }) => {
   const isOverdue = daysUntil !== null && daysUntil <= 0;
@@ -45,7 +47,8 @@ const WateringRing = ({ daysUntil, wateringFrequency = 7 }) => {
 const PlantCard = ({ plant, onUpdate }) => {
   const [loading, setLoading] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [customDate, setCustomDate] = useState('');
+  const [waterError, setWaterError] = useState('');
+  const [waterConfirmation, setWaterConfirmation] = useState('');
   const [waterSuccess, setWaterSuccess] = useState(false);
   const navigate = useNavigate();
 
@@ -62,54 +65,30 @@ const PlantCard = ({ plant, onUpdate }) => {
     }
   };
 
-  const getDaysUntilWatering = () => {
-    if (!plant.nextWateringDate) return null;
-    const today = new Date();
-    const nextWatering = new Date(plant.nextWateringDate);
-    const diffTime = nextWatering - today;
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  };
-
   const handleWater = async (e) => {
     e.stopPropagation();
     setLoading(true);
+    setWaterError('');
+    setWaterConfirmation('');
     try {
-      await api.post(`/plants/${plant.id}/water`);
+      const response = await api.post(`/plants/${plant.id}/water`);
+      if (response.data?.alreadyLogged) setWaterConfirmation('Watering already recorded today.');
       onUpdate?.();
       setWaterSuccess(true);
       setTimeout(() => setWaterSuccess(false), 2000);
     } catch (error) {
-      console.error('Failed to water plant:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleCustomDateWater = async (e) => {
-    e.preventDefault();
-    if (!customDate) return;
-
-    setLoading(true);
-    try {
-      await api.post(`/plants/${plant.id}/water`, {
-        wateredAt: customDate,
-      });
-      setShowDatePicker(false);
-      setCustomDate('');
-      onUpdate?.();
-    } catch (error) {
-      console.error('Failed to set custom watering date:', error);
+      setWaterError(apiMessage(error, 'Watering was not saved. Please try again.'));
     } finally {
       setLoading(false);
     }
   };
 
   const latestHealthCheck = plant.healthChecks?.[0];
-  const daysUntilWatering = getDaysUntilWatering();
-  const isOverdue = daysUntilWatering !== null && daysUntilWatering <= 0;
+  const daysUntilWatering = daysUntil(plant.nextWateringDate);
+  const isOverdue = daysUntilWatering !== null && daysUntilWatering < 0;
 
   return (
-    <div className="card card-hover cursor-pointer group p-0 overflow-hidden">
+    <div className="card card-hover min-w-0 cursor-pointer group p-0 overflow-hidden [overflow-wrap:anywhere]">
       <div onClick={() => navigate(`/plants/${plant.id}`)}>
         {/* Plant Image - 4:5 portrait ratio */}
         <div className="aspect-[4/5] bg-gradient-to-br from-earth-100 to-earth-200 dark:from-primary-900/30 dark:to-primary-800/20 overflow-hidden relative">
@@ -158,11 +137,11 @@ const PlantCard = ({ plant, onUpdate }) => {
           </div>
 
           {/* Watering Status */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-y-2">
             <div className="flex items-center gap-3">
               <WateringRing
                 daysUntil={daysUntilWatering}
-                wateringFrequency={plant.wateringFrequencyDays || 7}
+                wateringFrequency={plant.wateringFrequency || 7}
               />
               <div>
                 <p className={`text-sm font-semibold leading-tight ${
@@ -170,11 +149,12 @@ const PlantCard = ({ plant, onUpdate }) => {
                     ? 'text-red-600 dark:text-red-400'
                     : 'text-stone-700 dark:text-gray-300'
                 }`}>
-                  {isOverdue ? 'Overdue' : daysUntilWatering === null ? 'Not set' : `${daysUntilWatering}d`}
+                  {isOverdue ? 'Check overdue' : daysUntilWatering === null ? 'Not set' :
+                    daysUntilWatering === 0 ? 'Check today' : `Check in ${daysUntilWatering}d`}
                 </p>
                 {plant.nextWateringDate && (
                   <p className="text-xs text-stone-400 dark:text-gray-500">
-                    {new Date(plant.nextWateringDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    {shortDate(plant.nextWateringDate)}
                   </p>
                 )}
               </div>
@@ -183,7 +163,7 @@ const PlantCard = ({ plant, onUpdate }) => {
             <div className="flex items-center gap-1">
               <button
                 onClick={handleWater}
-                disabled={loading}
+                disabled={loading || showDatePicker}
                 className={`w-11 h-11 flex items-center justify-center rounded-full
                            transition-colors disabled:opacity-50 ${
                              waterSuccess
@@ -198,6 +178,8 @@ const PlantCard = ({ plant, onUpdate }) => {
               <button
                 onClick={(e) => {
                   e.stopPropagation();
+                  setWaterError('');
+                  setWaterConfirmation('');
                   setShowDatePicker(!showDatePicker);
                 }}
                 className="w-11 h-11 flex items-center justify-center rounded-full
@@ -214,43 +196,12 @@ const PlantCard = ({ plant, onUpdate }) => {
         </div>
       </div>
 
-      {/* Custom Date Picker */}
+      {waterConfirmation && <p role="status" className="px-5 pb-4 text-primary-700 dark:text-primary-300 text-sm">{waterConfirmation}</p>}
+      {waterError && <p className="px-5 pb-4 text-red-700 dark:text-red-300 text-sm" role="alert">{waterError}</p>}
       {showDatePicker && (
-        <div
-          className="px-5 pb-5"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="bg-water-50 dark:bg-water-600/10 border border-water-200 dark:border-water-600/30 rounded-organic-sm p-3">
-            <p className="text-xs font-medium text-stone-600 dark:text-gray-300 mb-2">When did you water?</p>
-            <form onSubmit={handleCustomDateWater} className="flex gap-2">
-              <input
-                type="date"
-                value={customDate}
-                onChange={(e) => setCustomDate(e.target.value)}
-                max={new Date().toISOString().split('T')[0]}
-                className="input-field text-sm flex-1 !py-2"
-                required
-              />
-              <button
-                type="submit"
-                disabled={loading}
-                className="btn-primary text-xs !px-3 !py-2"
-              >
-                Set
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowDatePicker(false);
-                  setCustomDate('');
-                }}
-                className="btn-secondary text-xs !px-3 !py-2"
-              >
-                Cancel
-              </button>
-            </form>
-          </div>
+        <div className="px-4 pb-4 min-w-0 cursor-auto">
+          <WateringDateForm plantId={plant.id} onCancel={() => setShowDatePicker(false)}
+            onSaved={message => { setWaterConfirmation(message); setShowDatePicker(false); onUpdate?.(); }} />
         </div>
       )}
     </div>

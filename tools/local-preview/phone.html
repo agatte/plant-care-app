@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plant Care · Phone preview</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin:0; background:#e9eee8; color:#1a463a; font:14px system-ui; text-align:center }
+  main { display:flex; align-items:center; flex-direction:column; gap:12px; padding:10px 0 }
+  nav { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px }
+  a, label { color:inherit; padding:7px 10px; cursor:pointer; border-radius:8px }
+  label:has(:checked) { background:#1a463a; color:#fff }
+  label:has(:focus-visible) { outline:2px solid #178568 }
+  input { opacity:0; position:absolute; width:1px }
+  iframe { border:none; background:white; width:375px; max-width:100%; height:min(840px,calc(100dvh - 85px)); box-shadow:0 4px 20px #0002 }
+  main:has(#small:checked) iframe { width:320px }
+  main:has(#large:checked) iframe { width:430px }
+</style>
+<main>
+  <nav aria-label="Preview width in pixels">
+    <label><input type="radio" id="small" name="width">320</label>
+    <label><input type="radio" checked name="width">375</label>
+    <label><input type="radio" id="large" name="width">430</label>
+    <a href="/">Full width</a>
+  </nav>
+  <iframe title="Plant Care sample garden" src="/"></iframe>
+</main>
+</html>

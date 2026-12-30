@@ -29,6 +29,7 @@ const PlantRecommendationCard = ({ recommendation, rank, onAddPlant }) => {
     suggestedLightLevel,
     goals,
     aiBlurb,
+    catalogTip,
   } = recommendation;
 
   const difficultyInfo = DIFFICULTY_LABELS[difficulty] || DIFFICULTY_LABELS[1];
@@ -78,15 +79,15 @@ const PlantRecommendationCard = ({ recommendation, rank, onAddPlant }) => {
           </div>
 
           {/* AI Blurb */}
-          {aiBlurb && (
+          {(aiBlurb || catalogTip) && (
             <div className="mb-3 p-3 bg-purple-50 dark:bg-purple-900/20 rounded-organic-sm border border-purple-100 dark:border-purple-800/50">
               <div className="flex items-center gap-1.5 mb-1">
                 <Sparkles className="w-3.5 h-3.5 text-purple-500 dark:text-purple-400" />
                 <span className="text-[10px] font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wide">
-                  Why it&apos;s perfect for you
+                  {aiBlurb ? 'Claude · Why it may fit' : 'Catalog care tip'}
                 </span>
               </div>
-              <p className="text-sm text-purple-900 dark:text-purple-200 leading-relaxed">{aiBlurb}</p>
+              <p className="text-sm text-purple-900 dark:text-purple-200 leading-relaxed">{aiBlurb || catalogTip}</p>
             </div>
           )}
 
@@ -107,7 +108,7 @@ const PlantRecommendationCard = ({ recommendation, rank, onAddPlant }) => {
             <div className="flex items-center gap-4 text-xs text-stone-500 dark:text-gray-500">
               <div className="flex items-center gap-1">
                 <Droplets className="w-3.5 h-3.5 text-water-500" />
-                <span>Every {wateringFrequencyDays}d</span>
+                <span>Check around {wateringFrequencyDays} days</span>
               </div>
               <div className="flex items-center gap-1">
                 <Sun className="w-3.5 h-3.5 text-accent-500" />

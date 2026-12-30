@@ -88,6 +88,29 @@
   animation: stepFadeIn 0.22s ease-out;
 }
 
+/* Keep native date controls inside narrow cards, including WebKit's intrinsic date width. */
+input.garden-date {
+  box-sizing: border-box;
+  display: block;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: 2.875rem;
+  font-size: 1rem;
+  padding-inline: 0.625rem;
+}
+
+input.garden-date::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.5em;
+  min-width: 0;
+}
+
+input.garden-date::-webkit-datetime-edit {
+  min-width: 0;
+  padding: 0;
+}
+
 /* Staggered card entrance */
 .stagger-enter > * {
   opacity: 0;

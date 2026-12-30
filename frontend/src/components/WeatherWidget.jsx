@@ -1,127 +1,117 @@
 import { useState, useEffect } from 'react';
-import { Cloud, Droplets } from 'lucide-react';
+import { Cloud, Droplets, RefreshCw } from 'lucide-react';
 import api from '../utils/api';
+import useGardenReturn from '../utils/useGardenReturn';
+import { apiMessage, gardenTimeZone } from '../utils/plantHelpers';
+import { useAuth } from '../context/AuthContext';
 
-const WeatherWidget = () => {
+export default function WeatherWidget({ onRefresh }) {
+  const { user, updateUser } = useAuth();
+  const location = user?.location ?? '';
+  const [city, setCity] = useState(location);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [saveError, setSaveError] = useState('');
   const [weather, setWeather] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    fetchWeatherWithRetry();
-  }, []);
+    let current = true;
+    setWeather(null);
+    setError('');
+    if (!location) return;
+    setBusy(true);
+    api.get('/weather', { timeout: 8000 })
+      .then(res => {
+        if (!current) return;
+        if (!Number.isFinite(res.data?.temperature)) throw new Error('Missing observation');
+        setWeather(res.data);
+      })
+      .catch(err => { if (current) setError(apiMessage(err, 'No current weather. Outdoor checks use the base interval.')); })
+      .finally(() => { if (current) setBusy(false); });
+    return () => { current = false; };
+  }, [location, attempt]);
 
-  const fetchWeatherWithRetry = async (retries = 2) => {
-    setLoading(true);
-    setError(null);
+  useGardenReturn(() => setAttempt(n => n + 1));
 
-    for (let attempt = 0; attempt <= retries; attempt++) {
-      try {
-        const response = await api.get('/weather', { timeout: 10000 });
-        setWeather(response.data);
-        setLoading(false);
-        return;
-      } catch (err) {
-        console.error(`Weather fetch attempt ${attempt + 1} failed:`, err.message);
-        if (attempt < retries) {
-          await new Promise(r => setTimeout(r, 3000));
-        } else {
-          setError(err.response?.data?.error || 'Failed to load weather');
-          setLoading(false);
-        }
-      }
+  const save = async event => {
+    event.preventDefault();
+    setSaving(true);
+    setSaveError('');
+    try {
+      const { data } = await api.put('/auth/profile', { location: city.trim() });
+      updateUser({ ...user, ...data.user });
+      setEditing(false);
+      setAttempt(n => n + 1);
+      onRefresh();
+    } catch (err) {
+      setSaveError(apiMessage(err, 'City was not saved. Try again.'));
+    } finally {
+      setSaving(false);
     }
   };
-
-  const getWateringAdvice = (temp, humidity) => {
-    let advice = '';
-    if (temp < 50) advice = 'Very cold — schedules extended';
-    else if (temp < 60) advice = 'Cool — schedules extended slightly';
-    else if (temp < 75) advice = 'Moderate temps — normal schedules';
-    else if (temp < 85) advice = 'Warm — schedules shortened';
-    else if (temp < 95) advice = 'Hot — schedules shortened';
-    else advice = 'Very hot — schedules shortened significantly';
-
-    if (humidity != null) {
-      if (humidity >= 80) advice += ', high humidity slows drying';
-      else if (humidity < 20) advice += ', dry air speeds drying';
-    }
-    return advice;
-  };
-
-  if (loading) {
-    return (
-      <div className="card h-full">
-        <div className="flex items-center gap-3">
-          <Cloud className="w-8 h-8 text-stone-300 dark:text-gray-600 animate-pulse" />
-          <p className="text-sm text-stone-500 dark:text-gray-500">Loading weather...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="card h-full">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Cloud className="w-8 h-8 text-stone-300 dark:text-gray-600" />
-            <div>
-              <p className="text-sm text-stone-600 dark:text-gray-400">Weather unavailable</p>
-              <p className="text-xs text-stone-500 dark:text-gray-500">{error}</p>
-            </div>
-          </div>
-          <button
-            onClick={() => fetchWeatherWithRetry(1)}
-            className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700"
-          >
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!weather) return null;
 
   return (
-    <div className="card h-full bg-gradient-to-br from-water-50 to-earth-50 border-water-200/50 dark:from-water-600/10 dark:to-primary-900/20 dark:border-water-600/20">
-      <p className="text-xs font-semibold uppercase tracking-wider text-water-600 dark:text-water-400 mb-1">
-        Current Weather
-      </p>
-      <p className="text-sm font-medium text-stone-600 dark:text-gray-400 mb-3">{weather.city}</p>
-
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <p className="text-4xl font-serif font-bold text-stone-900 dark:text-gray-100 leading-none">
-            {weather.temperature}°
+    <section className="card min-w-0 bg-gradient-to-br from-water-50 to-earth-50 border-water-200/50 dark:from-water-600/10 dark:to-primary-900/20">
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-water-700 dark:text-water-400">
+          <Cloud className="w-4 h-4 shrink-0" /> Outdoor weather
+        </h2>
+        {location && !editing && <button type="button" disabled={busy} onClick={() => { setAttempt(n => n + 1); onRefresh(); }}
+          aria-label="Refresh weather and check dates" className="p-2 text-water-700 dark:text-water-400 rounded-full hover:bg-water-100 dark:hover:bg-gray-700">
+          <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
+        </button>}
+      </div>
+      {editing ? (
+        <form onSubmit={save} className="space-y-2">
+          <label className="block text-sm text-stone-700 dark:text-gray-200">
+            Garden city
+            <input required minLength={2} maxLength={120} value={city} onChange={e => setCity(e.target.value)}
+              placeholder="City, state, US" className="input-field mt-1 min-w-0" />
+          </label>
+          <p className="text-xs text-stone-600 dark:text-gray-400">Used with OpenWeather. Enter the city where your plants live.</p>
+          {saveError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{saveError}</p>}
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className="btn-secondary !px-2 text-sm" disabled={saving} onClick={() => setEditing(false)}>Cancel</button>
+            <button className="btn-primary !px-2 text-sm" disabled={saving || city.trim().length < 2}>Save</button>
+          </div>
+        </form>
+      ) : (
+        <>
+          {weather ? (
+            <>
+              <p className="text-sm text-stone-600 dark:text-gray-300 [overflow-wrap:anywhere]">
+                {weather.city} · {new Date(weather.observedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: gardenTimeZone })} ET
+              </p>
+              <div className="flex flex-wrap items-center gap-x-4 my-2">
+                <span className="text-3xl font-serif font-bold text-stone-900 dark:text-gray-100">{weather.temperature}°F</span>
+                {weather.humidity != null && <span className="flex items-center gap-1 text-sm text-stone-700 dark:text-gray-200">
+                  <Droplets className="w-4 h-4 text-water-500" />{weather.humidity}% humidity
+                </span>}
+              </div>
+              <p className="text-sm text-stone-600 dark:text-gray-300">
+                {[weather.description, weather.cloudPercent != null && `${weather.cloudPercent}% clouds now`].filter(Boolean).join(' · ')}
+              </p>
+              <div className="mt-3 border-t border-water-200/70 dark:border-gray-600 pt-2 text-sm text-stone-700 dark:text-gray-200">
+                {weather.daylightMinutes != null && <p>{Math.floor(weather.daylightMinutes / 60)}h {weather.daylightMinutes % 60}m of daylight today</p>}
+                <p>{weather.daylightCloudPercent == null ? 'Daylight forecast unavailable.' :
+                  `${weather.daylightCloudPercent}% average cloud cover during daylight · next 48 hours`}</p>
+              </div>
+            </>
+          ) : <p className="text-sm text-stone-600 dark:text-gray-300" role="status">
+            {busy ? 'Checking conditions…' : error || 'Set a garden city for window light and outdoor estimates.'}
+          </p>}
+          <p className="text-xs text-stone-600 dark:text-gray-400 mt-2">
+            Forecast clouds can affect window and outdoor plants. Indoor temperature and humidity come from your room readings.
           </p>
-          <p className="text-xs text-stone-500 dark:text-gray-500 mt-1">Feels like {weather.feelsLike}°F</p>
-        </div>
-        <div className="flex flex-col items-center">
-          <img
-            src={`https://openweathermap.org/img/wn/${weather.icon}@2x.png`}
-            alt={weather.description}
-            className="w-16 h-16"
-          />
-          <p className="text-xs text-stone-500 dark:text-gray-500 capitalize -mt-1">{weather.description}</p>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-1.5 mb-3">
-        <Droplets className="w-3.5 h-3.5 text-water-500" />
-        <span className="text-sm font-semibold text-stone-700 dark:text-gray-300">{weather.humidity}%</span>
-        <span className="text-xs text-stone-500 dark:text-gray-500">humidity</span>
-      </div>
-
-      <div className="pt-3 border-t border-water-200/50 dark:border-water-600/20">
-        <p className="text-xs text-stone-600 dark:text-gray-400 leading-relaxed">
-          <Droplets className="w-3 h-3 inline-block text-water-500 mr-1 -mt-0.5" />
-          {getWateringAdvice(weather.temperature, weather.humidity)}
-        </p>
-      </div>
-    </div>
+          <button type="button" onClick={() => { setCity(location); setSaveError(''); setEditing(true); }}
+            className="mt-2 text-sm text-primary-700 dark:text-primary-300 font-medium underline underline-offset-2">
+            {location ? 'Change garden city' : 'Set garden city'}
+          </button>
+        </>
+      )}
+    </section>
   );
-};
-
-export default WeatherWidget;
+}
