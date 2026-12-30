@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import prisma from '../config/database.js';
 import cloudinary from '../config/cloudinary.js';
 import { analysisConfigured, analyzePlantHealth } from '../services/aiService.js';
-import { careInputs, careSchedule, dayDistance, dayStamp, gardenDay, hasGrowLight, isOutdoors, latestReading, scheduleFields } from '../services/careSchedule.js';
+import { careInputs, careSchedule, dayDistance, dayStamp, gardenDay, isAirPlant, hasGrowLight, isOutdoors, latestReading, scheduleFields } from '../services/careSchedule.js';
 import { presentList, saveCare, weatherFor } from '../services/plantCare.js';
 import { photoError, photoStorageReady, uploadPhoto } from '../services/photoService.js';
 import { logger } from '../utils/logger.js';
@@ -105,9 +106,12 @@ export const getPlantById = async (req, res) => {
       include: {
         wateringLogs: { orderBy: { wateredAt: 'desc' } },
         moistureReadings: latestReading,
+        journalEntries: {
+          orderBy: [{ day: 'desc' }, { createdAt: 'desc' }],
+          select: { id: true, day: true, kind: true, text: true },
+        },
         healthChecks: {
           orderBy: { analyzedAt: 'desc' },
-          take: 5,
         },
         growthPhotos: {
           orderBy: { takenAt: 'desc' },
@@ -134,6 +138,7 @@ export const getPlantById = async (req, res) => {
 // clears its timer, so a later move cannot silently reactivate the old schedule.
 function applyLightSettings(patch, existing = {}) {
   const plant = { ...existing, ...patch };
+  if (isAirPlant(plant.type)) patch.soilMix = null;
   if (isOutdoors(plant.location)) {
     if (patch.lightSource != null || patch.growLightHours != null) return 'Choose an indoor location for a light source.';
     if (existing.lightSource != null) patch.lightSource = null;
@@ -271,10 +276,44 @@ export const waterPlant = async (req, res) => {
   }
 };
 
+function journalData({ day, kind, text }) {
+  const digest = createHash('sha256').update(JSON.stringify([day, kind, text.normalize().replace(/\s+/g, ' ')])).digest('hex');
+  return { day, kind, text, digest };
+}
+
+export const addJournal = async (req, res) => {
+  try {
+    const plant = await prisma.plant.findFirst({ where: owned(req), select: { id: true } });
+    if (!plant) return missing(res);
+    const { count } = await prisma.journalEntry.createMany({
+      data: req.body.entries.map(entry => ({ plantId: plant.id, ...journalData(entry) })),
+      skipDuplicates: true,
+    });
+    res.status(201).json({ added: count, skipped: req.body.entries.length - count });
+  } catch (error) {
+    return careError(res, error, 'Could not save journal entries');
+  }
+};
+
+export const editJournal = async (req, res) => {
+  try {
+    const { count } = await prisma.journalEntry.updateMany({
+      where: { id: req.params.entryId, plantId: req.params.id, plant: owned(req) },
+      data: journalData(req.body),
+    });
+    if (!count) return missing(res);
+    res.json({ updated: count });
+  } catch (error) {
+    if (error.code === 'P2002') return res.status(409).json({ error: 'This note already exists.' });
+    return careError(res, error, 'Could not update journal entry');
+  }
+};
+
 export const addMoistureReading = async (req, res) => {
   try {
     const plant = await prisma.plant.findFirst({ where: owned(req) });
     if (!plant) return missing(res);
+    if (isAirPlant(plant.type)) return res.status(400).json({ error: 'Air plants have no soil to check.' });
     const observedAt = eventDate(req.body.observedAt, new Date());
     if (!observedAt) return res.status(400).json({ error: 'Choose a past or current observation time.' });
     const unit = { touch: null, meter: '1-10', sensor: '%' }[req.body.method];
@@ -297,7 +336,18 @@ export const analyzeHealth = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const plant = await prisma.plant.findFirst({ where: owned(req), include: careInputs() });
+    const share = req.body?.includeJournal === 'true';
+    const plant = await prisma.plant.findFirst({
+      where: owned(req),
+      include: {
+        wateringLogs: { orderBy: { wateredAt: 'desc' }, take: 5 },
+        moistureReadings: latestReading,
+        ...(share && { journalEntries: {
+          orderBy: [{ day: 'desc' }, { createdAt: 'desc' }], take: 8,
+          select: { kind: true, day: true, text: true },
+        } }),
+      },
+    });
     if (!plant) return missing(res);
     const issue = photoError(req.files?.image);
     if (issue) return res.status(400).json({ error: issue });
@@ -342,7 +392,17 @@ export const analyzeHealth = async (req, res) => {
     const lastWater = plant.wateringLogs[0]?.wateredAt;
     const analysis = await analyzePlantHealth(imageBase64, {
       type: plant.type, lightLevel: plant.lightLevel, potSize: plant.potSize,
-      lightSource: plant.lightSource, scheduledLightHours: plant.growLightHours, soilMix: plant.soilMix,
+      lightSource: plant.lightSource, scheduledLightHours: plant.growLightHours, soilMix: carePlan.soilApplicable ? plant.soilMix : null,
+      today: gardenDay(), soilApplicable: carePlan.soilApplicable,
+      loggedWaterings: plant.wateringLogs.map(log => log.wateredAt),
+      readings: carePlan.soilApplicable ? (plant.moistureReadings || []).slice(0, 8).map(
+        ({ observedAt, method, condition, depthInches, value, unit, temperatureF, humidityPercent }) =>
+          ({ observedAt, method, condition, depthInches, value, unit, temperatureF, humidityPercent })
+      ) : [],
+      ...(share && {
+        plantNotes: plant.notes?.slice(0, 1000),
+        journal: plant.journalEntries.map(({ day, kind, text }) => ({ day, kind, text: text.slice(0, 600) })),
+      }),
       outdoor: carePlan.outdoor, baseCheckDays: baseWateringFrequency,
       daysSinceLastLoggedWater: lastWater ? dayDistance(gardenDay(lastWater), gardenDay()) : null,
       soil: carePlan.signal,

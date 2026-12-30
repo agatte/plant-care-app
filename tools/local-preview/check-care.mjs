@@ -85,6 +85,22 @@ export async function checkCare({ request, token, origin, prisma, cloud }) {
   } })
   const otherPath = '/api/plants/' + foreign.id
   const damp = { method: 'touch', condition: 'damp', depthInches: 2, note: 'sample private note' }
+  const note = { day: date(older), kind: 'Plan', text: 'Consider a support' }
+  const batch = { entries: [note, note] }
+  await send('/journal', batch, 404, 'POST', otherPath)
+  await send('/journal', { entries: [note, { ...note, day: '2025-02-30' }] }, 400)
+  assert.deepEqual(await send('/journal', batch, 201), { added: 1, skipped: 1 })
+  assert.deepEqual(await send('/journal', batch, 201), { added: 0, skipped: 2 })
+  const noteId = (await detail()).journalEntries[0].id
+  await send('/journal/' + noteId, note, 404, 'PUT', otherPath)
+  await send('/journal/' + noteId, { ...note, text: 'Consider a stake' }, 200, 'PUT')
+  assert.equal((await detail()).journalEntries[0].text, 'Consider a stake')
+  assert.ok(!(await call('/api/plants')).some(p => 'journalEntries' in p))
+  await consistent(date(older.getTime() + 13 * 86400000), 2)
+  const air = (await call('/api/plants', 'POST', { ...fields, type: 'Tillandsia ionantha' })).plant
+  const airPath = '/api/plants/' + air.id
+  assert.equal((await call(airPath)).carePlan.soilApplicable, false)
+  await send('/moisture', damp, 400, 'POST', airPath)
   await send('/moisture', damp, 404, 'POST', otherPath)
   assert.equal(await prisma.moistureReading.count({ where: { plantId: foreign.id } }), 0)
   for (const invalid of [
@@ -236,6 +252,7 @@ export async function checkCare({ request, token, origin, prisma, cloud }) {
     assert.equal(checked.wateringLogs.length, 3)
     assert.equal(providerBody.text.format.name, 'plant_health')
     assert.match(providerBody.input[0].content[0].image_url, /^data:image\/png;base64,/)
+    assert.ok(!JSON.stringify(providerBody).includes('Consider a stake'))
     assert.ok(!JSON.stringify(providerBody).includes(damp.note))
     assert.ok(!JSON.stringify(providerBody).includes('Leave my interval alone'))
     assert.equal((await call('/api/plants')).find(p => p.id === plant.id).healthChecks[0].status, 'Needs Attention')
@@ -359,8 +376,13 @@ export async function checkCare({ request, token, origin, prisma, cloud }) {
       const analysis = { status: 'Needs Attention', issues: ['Yellow leaf'], recommendations: ['Check drainage'], suggestedWateringFrequencyDays: 16 }
       return openAIReply(analysis)
     }
-    await send('/analyze', image(), 200)
+    const withNotes = image()
+    withNotes.append('includeJournal', 'true')
+    await send('/analyze', withNotes, 200)
     const context = providerBody.input[0].content[1].text
+    assert.deepEqual(JSON.parse(context).journal, [{ ...note, text: 'Consider a stake' }])
+    assert.equal(JSON.parse(context).loggedWaterings.length, 3)
+    assert.ok(JSON.parse(context).readings.some(row => row.depthInches === 3))
     assert.ok(context.includes('"scheduledLightHours":10') && context.includes('"soilMix":"fast"'))
     assert.ok(context.includes('"soil":"damp"') && context.includes('"depthInches":3'))
     assert.ok(!context.includes(damp.note) && !context.includes(plant.id) && !context.includes(fields.name))

@@ -56,10 +56,26 @@ model Plant {
   moistureReadings   MoistureReading[]
   healthChecks       HealthCheck[]
   growthPhotos       GrowthPhoto[]
+  journalEntries     JournalEntry[]
 
   @@index([userId])
   @@index([nextWateringDate])
   @@map("plants")
+}
+
+model JournalEntry {
+  id        String   @id @default(uuid())
+  plantId   String
+  day       String
+  kind      String
+  text      String
+  digest    String
+  createdAt DateTime @default(now())
+  plant     Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
+
+  @@unique([plantId, digest])
+  @@index([plantId, day])
+  @@map("journal_entries")
 }
 
 model WateringLog {

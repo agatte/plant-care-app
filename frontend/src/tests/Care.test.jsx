@@ -123,6 +123,61 @@ describe('Growing conditions', () => {
     });
   });
 
+  it.each(['Tillandsia spp.', 'Air Plant'])('recognizes %s and retains the original name', async type => {
+    api.get.mockResolvedValue({ data: { ...sample, type } });
+    api.put.mockResolvedValue({});
+    render(<MemoryRouter initialEntries={['/plants/a/edit']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Routes>
+        <Route path="/plants/:id/edit" element={<EditPlant />} />
+        <Route path="*" element={<p>Saved</p>} />
+      </Routes>
+    </MemoryRouter>);
+    expect(await screen.findByRole('button', { name: /Tillandsia/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByLabelText('Potting mix')).toBeNull();
+    fireEvent.click(button('Save Changes'));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/plants/a', expect.objectContaining({ type, soilMix: null })));
+  });
+
+  it('reviews overlaps before importing only the selected notes', async () => {
+    const note = { day: '2025-03-01', kind: 'Observation', text: 'New bud' };
+    const fresh = { ...note, day: '2025-03-02', text: 'Larger bud' };
+    api.get.mockResolvedValue({ data: { ...sample, wateringLogs: [{ wateredAt: '2025-03-02T01:00:00Z' }] } });
+    api.post.mockResolvedValue({ data: { added: 1, skipped: 0 } });
+    await mountDetail();
+    fireEvent.click(screen.getByText('Care journal'));
+    const text = async () => JSON.stringify({ version: 1, plant: 'Vine', entries: [note, fresh, fresh] });
+    fireEvent.change(screen.getByLabelText('Import notes'), { target: { files: [{ text }] } });
+    expect(await screen.findByText(/Existing · Watered/)).toBeInTheDocument();
+    expect(screen.getByText(/Duplicate/)).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText(/These notes belong/));
+    fireEvent.click(button('Import 1'));
+    expect(await screen.findByText(/1 saved/)).toBeInTheDocument();
+    expect(api.post).toHaveBeenCalledWith('/plants/a/journal', { entries: [fresh] });
+  });
+
+  it('adds and edits journal notes and offers a private summary with sharing off', async () => {
+    const note = { day: gardenDay(), kind: 'Observation', text: 'New leaf' };
+    api.post.mockResolvedValue({ data: { added: 1, skipped: 0 } });
+    await mountDetail();
+    fireEvent.click(screen.getByText('Care journal'));
+    fireEvent.click(button('Add note'));
+    change(screen.getByLabelText('Journal note'), note.text);
+    api.get.mockResolvedValue({ data: { ...sample, healthAnalysisAvailable: true, journalEntries: [{ ...note, id: 'n' }] } });
+    fireEvent.click(button('Save note'));
+    expect(await screen.findByText('New leaf', { selector: 'p' })).toBeInTheDocument();
+    expect(api.post).toHaveBeenCalledWith('/plants/a/journal', { entries: [note] });
+    expect(screen.getByLabelText(/Include plant notes/)).not.toBeChecked();
+    fireEvent.click(button('Review summary'));
+    expect(screen.getByLabelText('Plant summary').value).toContain(note.text);
+    fireEvent.click(button('Close summary'));
+    fireEvent.click(button('Edit note'));
+    change(screen.getByLabelText('Journal note'), 'Second leaf');
+    fireEvent.click(button('Save note'));
+    expect(await screen.findByText('Note updated.')).toBeInTheDocument();
+    expect(api.put).toHaveBeenCalledWith('/plants/a/journal/n', { ...note, text: 'Second leaf' });
+  });
+
   it('shows the saved lamp schedule and clears obsolete timer and mix settings on edit', async () => {
     api.get.mockResolvedValue({ data: { ...sample, lightSource: 'mixed', growLightHours: 10, soilMix: 'fast' } });
     api.put.mockResolvedValue({});

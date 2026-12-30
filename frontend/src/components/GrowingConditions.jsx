@@ -1,8 +1,8 @@
-import { growingConditions, hasLamp, isOutside, LIGHT_SOURCES, SOIL_MIXES } from '../utils/plantOptions';
+import { isAirPlant, growingConditions, hasLamp, isOutside, LIGHT_SOURCES, SOIL_MIXES } from '../utils/plantOptions';
 
 export default function GrowingConditions({ form, onChange }) {
   const { lightSource, growLightHours, soilMix } = growingConditions(form);
-  const hasSoil = (form.type === 'Other' ? form.customType : form.type)?.trim().toLowerCase() !== 'air plant';
+  const hasSoil = !isAirPlant(form.type === 'Other' ? form.customType : form.type);
   const outside = isOutside(form.location);
   const invalid = growLightHours != null && !(growLightHours >= 0 && growLightHours <= 24);
   if (!hasSoil && outside) return null;

@@ -45,7 +45,7 @@ export default function CareAdvice({ plant }) {
     plan.temperature != null && `${plan.temperature}°F`,
     plan.humidity != null && `${plan.humidity}% humidity`,
   ].filter(Boolean).join(' · ');
-  const setup = [lightSetup(plant), SOIL_MIXES[plant.soilMix] && `${SOIL_MIXES[plant.soilMix]} mix`].filter(Boolean).join(' · ');
+  const setup = [lightSetup(plant), plan.soilApplicable && SOIL_MIXES[plant.soilMix] && `${SOIL_MIXES[plant.soilMix]} mix`].filter(Boolean).join(' · ');
   const saved = plant.wateringOverrideDays != null;
   const lastDays = last && -daysUntil(last.wateredAt);
   return (
@@ -56,7 +56,7 @@ export default function CareAdvice({ plant }) {
           {damp && `You recorded ${plan.signal} soil${plan.signalDepth > 0 ? ` at ${plan.signalDepth} inches` : ''} on ${shortDate(plan.signalAt)}. Check again ${due ? 'today' : `on ${shortDate(plant.nextWateringDate)}`}. `}
           {damp && plan.dryAbove && 'The shallower dry spot doesn’t tell us the deeper mix has dried. Recheck at the same depth. '}
           {dry && 'You found a dry spot. Confirm that the rest of the pot is ready before watering. '}
-          {firstCheck && 'No watering is logged yet. Check the pot or enter a date you know. '}
+          {firstCheck && (plan.soilApplicable ? 'No watering is logged yet. Check the pot or enter a date you know. ' : 'No watering is logged yet. ')}
           {plan.tip}
         </p>
         {damp && repeatedMoisture(plant.moistureReadings, plan, last) && (

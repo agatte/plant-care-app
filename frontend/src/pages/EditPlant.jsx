@@ -4,7 +4,7 @@ import { ArrowLeft, Save, Check } from 'lucide-react';
 import api from '../utils/api';
 
 import GrowingConditions from '../components/GrowingConditions';
-import { growingConditions, COMMON_PLANTS, PLANT_EMOJIS, POT_SIZES, POT_SIZE_INFO, LOCATIONS, LOCATION_EMOJIS, LIGHT_LEVELS, LIGHT_INFO } from '../utils/plantOptions';
+import { isAirPlant, growingConditions, COMMON_PLANTS, PLANT_EMOJIS, POT_SIZES, POT_SIZE_INFO, LOCATIONS, LOCATION_EMOJIS, LIGHT_LEVELS, LIGHT_INFO } from '../utils/plantOptions';
 
 const EditPlant = () => {
   const { id } = useParams();
@@ -35,10 +35,12 @@ const EditPlant = () => {
     try {
       const response = await api.get(`/plants/${id}`);
       const plant = response.data;
-      const isOtherType = !COMMON_PLANTS.includes(plant.type);
+      const preset = isAirPlant(plant.type) ? 'Air Plant' : plant.type;
+      const isOtherType = !COMMON_PLANTS.includes(preset);
       setFormData({
         name: plant.name || '',
-        type: isOtherType ? 'Other' : plant.type,
+        type: isOtherType ? 'Other' : preset,
+        originalType: plant.type,
         customType: isOtherType ? plant.type : '',
         wateringOverrideDays: plant.wateringOverrideDays ?? '',
         potSize: plant.potSize || '',
@@ -76,7 +78,8 @@ const EditPlant = () => {
     try {
       await api.put(`/plants/${id}`, {
         name: formData.name,
-        type: formData.type === 'Other' ? formData.customType : formData.type,
+        type: formData.type === 'Other' ? formData.customType :
+          formData.type === 'Air Plant' && isAirPlant(formData.originalType) ? formData.originalType : formData.type,
         potSize: formData.potSize,
         location: formData.location,
         lightLevel: formData.lightLevel,
@@ -163,6 +166,7 @@ const EditPlant = () => {
                   return (
                     <button
                       key={plant}
+                      aria-pressed={selected}
                       type="button"
                       onClick={() => handleChange('type', plant)}
                       className={`relative flex flex-col items-center gap-1 p-2.5 rounded-xl border-2 transition-all duration-200 ${
@@ -180,7 +184,7 @@ const EditPlant = () => {
                       <span className={`text-[10px] font-medium text-center leading-tight ${
                         selected ? 'text-primary-700 dark:text-primary-300' : 'text-stone-600 dark:text-gray-400'
                       }`}>
-                        {plant}
+                        {plant === 'Air Plant' ? 'Air Plant (Tillandsia)' : plant}
                       </span>
                     </button>
                   );

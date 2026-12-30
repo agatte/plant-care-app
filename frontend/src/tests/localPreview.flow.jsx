@@ -32,6 +32,14 @@ it('renews a local session and saves the first photo from the detail form throug
     <Routes><Route path="/plants/:id" element={<PlantDetail />} /></Routes>
   </MemoryRouter>);
   await screen.findByRole('button', { name: 'Add Photo' });
+  fireEvent.click(screen.getByText('Care journal'));
+  fireEvent.click(screen.getByRole('button', { name: 'Add note' }));
+  fireEvent.change(screen.getByLabelText('Journal note'), { target: { value: 'A second shoot' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+  await screen.findByText('A second shoot', { selector: 'p' });
+  const afterNote = (await api.get(path)).data;
+  expect(afterNote.journalEntries.some(e => e.text === 'A second shoot')).toBe(true);
+  expect(afterNote.nextWateringDate).toBe(plant.nextWateringDate);
   const bytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR7sAAAAASUVORK5CYII='), c => c.charCodeAt(0));
   const image = new File([bytes], 'leaf.png', { type: 'image/png' });
   fireEvent.change(screen.getByLabelText('Plant photo'), { target: { files: [image] } });

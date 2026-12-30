@@ -1,5 +1,6 @@
 // The home garden keeps Eastern calendar days even when the phone travels or the server runs in UTC.
 const calendar = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York' });
+export const isAirPlant = type => /^(?:air\s+plant|tillandsia)(?:\s|$)/i.test(type?.trim() || '');
 export const gardenDay = (instant = new Date()) => calendar.format(new Date(instant));
 export const dayStamp = day => new Date(day + 'T12:00:00Z');
 export const dayDistance = (from, to) => (dayStamp(to) - dayStamp(from)) / 86400000;
@@ -65,7 +66,7 @@ export function careSchedule(plant, weather = null, now = new Date()) {
   const season = month === 12 || month <= 2 ? 'winter' : month >= 6 && month <= 8 ? 'summer' :
     month < 6 ? 'spring' : 'fall';
   const type = plant.type.trim().toLowerCase().replace(/\s+/g, ' ');
-  const species = aliases.get(type) ?? type;
+  const species = isAirPlant(type) ? 'air plant' : aliases.get(type) ?? type;
   const guide = guides.get(species) ?? tropical;
   const seasonal = guide[season === 'winter' ? 1 : season === 'summer' ? 2 : 0];
   const pot = plant.potSize.startsWith('Small') ? 0.8 : plant.potSize.startsWith('Extra Large') ? 1.3 :
@@ -90,7 +91,7 @@ export function careSchedule(plant, weather = null, now = new Date()) {
   };
   const afterWater = r => !last || new Date(r.observedAt) > new Date(last);
   // A raw instrument value must not clear an interpretation or room measurement.
-  const recent = readings.filter(r => r.condition && within(r, 48) && afterWater(r));
+  const recent = species === 'air plant' ? [] : readings.filter(r => r.condition && within(r, 48) && afterWater(r));
   let reading = recent[0];
   // A dry surface or unknown depth cannot undo a recent, deeper damp check.
   // The readings arrive newest first. A dry recheck at depth can clear the hold.

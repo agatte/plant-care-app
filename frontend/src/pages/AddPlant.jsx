@@ -198,7 +198,7 @@ const AddPlant = () => {
                           <span className={`text-[10px] font-medium text-center leading-tight ${
                             selected ? 'text-primary-700 dark:text-primary-300' : 'text-stone-600 dark:text-gray-400'
                           }`}>
-                            {plant}
+                        {plant === 'Air Plant' ? 'Air Plant (Tillandsia)' : plant}
                           </span>
                         </button>
                       );

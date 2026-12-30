@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, MapPin, Sun, Calendar, Droplets, Camera, Trash2, Edit, X, Lightbulb, BarChart, Leaf, AlertTriangle, CheckCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import CareJournal from '../components/CareJournal';
+import { isAirPlant } from '../utils/plantOptions';
 import api from '../utils/api';
 import useGardenReturn from '../utils/useGardenReturn';
 import { plantCareTips } from '../utils/plantCareTips';
@@ -124,6 +126,7 @@ const PlantDetail = () => {
 
 const PlantView = ({ id }) => {
   const navigate = useNavigate();
+  const [shareFor, setShareFor] = useState(null);
   const [plant, setPlant] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -203,6 +206,8 @@ const PlantView = ({ id }) => {
       }
       const formData = new FormData();
       formData.append('image', upload, 'plant.jpg');
+      if (shareFor === id) formData.append('includeJournal', 'true');
+      setShareFor(null);
       const response = await api.post(`/plants/${id}/analyze`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
       setHealthAnalysisResult(response.data.healthCheck);
       setShowHealthAnalysis(true);
@@ -252,7 +257,7 @@ const PlantView = ({ id }) => {
 
   const daysUntilWatering = daysUntil(plant.nextWateringDate);
   const latestHealthCheck = plant.healthChecks?.[0];
-  const tipKey = plant.carePlan?.guideKey ?? plant.type.trim().toLowerCase();
+  const tipKey = isAirPlant(plant.type) ? 'air plant' : plant.carePlan?.guideKey ?? plant.type.trim().toLowerCase();
   const plantTips = Object.hasOwn(plantCareTips, tipKey) ? plantCareTips[tipKey] : null;
 
   return (
@@ -330,7 +335,7 @@ const PlantView = ({ id }) => {
           <div className="bg-white dark:bg-surface-darkCard rounded-organic max-w-sm w-full shadow-natural-lg p-6">
             <h2 id="delete-confirm-title" className="text-lg font-serif font-bold text-stone-900 dark:text-gray-100 mb-2">Delete Plant</h2>
             <p id="delete-confirm-desc" className="text-sm text-stone-600 dark:text-gray-400 mb-6">
-              Are you sure you want to delete this plant? This action cannot be undone and all watering history, soil readings, health checks and growth photos will be permanently removed.
+              Are you sure you want to delete this plant? This action cannot be undone and all journal entries, watering history, soil readings, health checks and growth photos will be permanently removed.
             </p>
             <div className="flex gap-3">
               <button
@@ -453,6 +458,8 @@ const PlantView = ({ id }) => {
           </div>
         )}
 
+        <CareJournal key={plant.id} plant={plant} onUpdate={fetchPlant} />
+
         <div className="grid grid-cols-1 md:grid-cols-5 gap-5 items-start">
           <div className="md:col-span-3 min-w-0 space-y-5">
             <section className="card min-w-0 !p-4 sm:!p-6" aria-label="Watering">
@@ -483,7 +490,7 @@ const PlantView = ({ id }) => {
                 {waterConfirmation && <p role="status" className="mt-2 text-sm text-primary-700 dark:text-primary-300">{waterConfirmation}</p>}
               </div>
             </section>
-            {(plant.carePlan?.soilApplicable !== false || plant.moistureReadings?.length > 0) &&
+            {(!isAirPlant(plant.type) && plant.carePlan?.soilApplicable !== false) &&
               <SoilMoisture key={id} plant={plant} onUpdate={fetchPlant} />}
           </div>
 
@@ -493,10 +500,16 @@ const PlantView = ({ id }) => {
             <div className="card">
               <SectionHeading icon={CheckCircle} title="Health Check" iconColor="text-emerald-600 dark:text-emerald-400" />
               {!plant.healthAnalysisAvailable ? (
-                <p className="text-sm text-stone-600 dark:text-gray-300">Photo analysis is unavailable. It needs OpenAI and photo storage. You can still log soil readings.</p>
+                <p className="text-sm text-stone-600 dark:text-gray-300">Photo analysis is unavailable. It needs OpenAI and photo storage. {isAirPlant(plant.type) ? 'You can still add journal notes.' : 'You can still log soil readings.'}</p>
               ) : (
                 <>
                 <p className="text-sm text-stone-600 dark:text-gray-300 mb-3">OpenAI analyzes your photo using the plant type, pot, lighting, soil mix, recent care and past health results. Plant Care saves the photo with the report.</p>
+                {(plant.notes || plant.journalEntries?.length > 0) && (
+                  <label className="flex gap-2 text-sm mb-3 items-start">
+                    <input type="checkbox" checked={shareFor === id} onChange={e => setShareFor(e.target.checked ? id : null)} />
+                    Include plant notes and excerpts from up to 8 recent journal entries with this OpenAI check
+                  </label>
+                )}
               <input aria-label="Health check photo" type="file" ref={healthImageInputRef} onChange={handleHealthAnalysis} accept="image/*" className="hidden" />
               <button
                 onClick={() => healthImageInputRef.current?.click()}

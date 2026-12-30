@@ -1,3 +1,4 @@
+export const isAirPlant = type => /^(?:air\s+plant|tillandsia)(?:\s|$)/i.test(type?.trim() || '');
 export const COMMON_PLANTS = [
   'Pothos',
   'Snake Plant',
@@ -123,7 +124,7 @@ export function growingConditions(form) {
   return {
     lightSource,
     growLightHours: hasLamp(lightSource) && hours != null && hours !== '' ? Number(hours) : null,
-    soilMix: type?.trim().toLowerCase() === 'air plant' ? null : form.soilMix || null,
+    soilMix: isAirPlant(type) ? null : form.soilMix || null,
   };
 }
 

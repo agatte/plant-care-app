@@ -1,5 +1,6 @@
 import express from 'express';
 import {
+  addJournal, editJournal,
   getAllPlants,
   getPlantById,
   createPlant,
@@ -19,10 +20,14 @@ import { authenticate } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { createPlantSchema, updatePlantSchema, waterPlantSchema, moistureSchema, growthPhotoSchema } from '../schemas/plant.js';
 
+import { entrySchema, journalSchema } from '../schemas/journal.js';
+
 const router = express.Router();
 
 // All routes require authentication
 router.use(authenticate);
+router.post('/:id/journal', validate(journalSchema), addJournal);
+router.put('/:id/journal/:entryId', validate(entrySchema), editJournal);
 
 /**
  * @openapi

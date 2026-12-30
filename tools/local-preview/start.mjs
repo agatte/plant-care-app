@@ -134,7 +134,7 @@ async function start() {
     } else document.body.textContent = 'Could not open the sample garden. Restart the local preview.'
     </script></body>`))
   preview.use((req, res, next) => {
-    if (req.path === '/health' || /^\/api\/(auth\/(login|logout|refresh|profile)|weather|recommendations\/recommend|plants(?:\/[^/]+(?:\/(water|apply-watering-suggestion|watering\/[^/]+|moisture|photo|growth-photos|analyze))?)?)\/?$/.test(req.path)) {
+    if (req.path === '/health' || /^\/api\/(auth\/(login|logout|refresh|profile)|weather|recommendations\/recommend|plants(?:\/[^/]+(?:\/(journal(?:\/[^/]+)?|water|apply-watering-suggestion|watering\/[^/]+|moisture|photo|growth-photos|analyze))?)?)\/?$/.test(req.path)) {
       return app(req, res, next)
     }
     if (req.path.startsWith('/api/')) return res.status(503).json({ error: 'This integration is off in the local preview.' })
@@ -151,7 +151,7 @@ async function start() {
   })
   if (checking) {
     await check(origin, enableSamples)
-    console.log('OK: ' + migrations.length + ' migrations, legacy upgrade, web build, mobile CSS, auth, watering, soil, daylight, weather, session renewal, photo form, analysis, quiz and sample restore.')
+    console.log('OK: ' + migrations.length + ' migrations, legacy upgrade, web build, mobile CSS, auth, watering, journal, soil, daylight, weather, session renewal, photo form, analysis, quiz and sample restore.')
   } else {
     console.log('Plant Care local sample garden: ' + origin + '/')
     console.log('Use sample data only. Ctrl+C stops the preview. External integrations are off.')
@@ -258,11 +258,18 @@ async function checkRecovery(plant) {
     users: 1, plants: 5, waterings: 5, checks: 1, photos: 1, subscriptions: 0, sessions: 1,
     unowned_plants: 0, unlinked_history: 0,
   })
+  await prisma.journalEntry.create({ data: {
+    plantId: plant.id, day: '2025-10-10', kind: 'Observation', text: 'Sample note', digest: 'sample',
+  } })
   const snapshot = await db.dumpDataDir('none')
   const restored = await PGlite.create('memory://', { loadDataDir: snapshot })
   try {
     assert.deepEqual((await restored.query(sql)).rows, [counts])
     assert.deepEqual((await restored.query(soilSql)).rows, [soilCounts])
+    const journalSql = readFileSync(new URL('journal-recovery-check.sql', import.meta.url), 'utf8')
+    assert.deepEqual((await restored.query(journalSql)).rows, [{ journal: 1, unlinked_journal: 0 }])
+    const notes = await restored.query('SELECT day, kind, text FROM journal_entries WHERE "plantId" = $1', [plant.id])
+    assert.deepEqual(notes.rows, [{ day: '2025-10-10', kind: 'Observation', text: 'Sample note' }])
     const reading = await restored.query('SELECT method, unit, value, "depthInches" FROM moisture_readings WHERE "plantId" = $1', [plant.id])
     assert.deepEqual(reading.rows, [{ method: 'meter', unit: '1-10', value: 4.5, depthInches: 2 }])
     // Prisma stores UTC in timestamp columns without a time zone.
